@@ -1,0 +1,533 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Def_P3_Webhook" targetNamespace="http://teecraft.local/bpmn/p3" exporter="Camunda Modeler" exporterVersion="5.44.0">
+  <bpmn:collaboration id="Collab_P3_Webhook">
+    <bpmn:participant id="Pool_P3_Ful" name="TeeCraft – Quy trình Đồng bộ Sản xuất &amp; Hủy đơn" processRef="Proc_P3_Ful" />
+    <bpmn:participant id="Pool_Fac" name="Xưởng in đối tác" processRef="Proc_Fac" />
+    <bpmn:messageFlow id="mf_w6" name="Gửi lệnh in" sourceRef="W_Dispatch" targetRef="F_Start" />
+    <bpmn:messageFlow id="mf_w7" name="Xác nhận tiếp nhận" sourceRef="F_Ack" targetRef="W_Ack" />
+    <bpmn:messageFlow id="mf_w8" name="Báo đang in" sourceRef="F_Print" targetRef="W_CatchInProd" />
+    <bpmn:messageFlow id="mf_w9" name="Báo đã đóng gói" sourceRef="F_Pack" targetRef="W_CatchPacked" />
+    <bpmn:messageFlow id="mf_w10" name="Yêu cầu thu hồi" sourceRef="W_CallRev" targetRef="F_Rev" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_P3_Ful" isExecutable="false">
+    <bpmn:laneSet id="Proc_P3_Ful_laneset">
+      <bpmn:lane id="Lane_Ops" name="Quản trị vận hành">
+        <bpmn:flowNodeRef>O_Inspect</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Reconcile</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_GwAct</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_RetryFailover</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_SafeRevoke</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_End</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Worker" name="Hệ thống Điều phối Sản xuất">
+        <bpmn:flowNodeRef>W_Lookup</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_Timer5m</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_Retrying</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_GwRet</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_FailedFinal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_Preflight</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_CreatePO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_Dispatch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_GwDisp</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_Ack</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_EbGw</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_CatchInProd</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_Guard1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_CatchPacked</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_Packed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_EndOk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_CatchCancel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_CallRev</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_GwRev</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_RevOk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_RevNo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_EndRev</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>W_Timeout15</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:serviceTask id="W_Lookup" name="Kiểm tra tình trạng đơn &amp; Làm mới tệp in" />
+    <bpmn:intermediateCatchEvent id="W_Timer5m" name="Chờ 5 phút trước khi thử lại">
+      <bpmn:timerEventDefinition id="W_Timer5m_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="W_Retrying" name="Xếp lịch gửi lại tự động (tối đa 3 lần)" />
+    <bpmn:exclusiveGateway id="W_GwRet" name="Còn lượt thử lại?" />
+    <bpmn:serviceTask id="W_FailedFinal" name="Cảnh báo lỗi gửi xưởng cần xử lý" />
+    <bpmn:startEvent id="W_Start" name="Nhận đơn đã duyệt">
+      <bpmn:messageEventDefinition id="W_Start_def" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="W_Preflight" name="Kiểm tra phôi áo &amp; Xưởng sẵn sàng" />
+    <bpmn:serviceTask id="W_CreatePO" name="Tạo lệnh sản xuất &amp; Cấp liên kết tệp in" />
+    <bpmn:serviceTask id="W_Dispatch" name="Gửi lệnh sản xuất sang xưởng in" />
+    <bpmn:exclusiveGateway id="W_GwDisp" name="Kết quả?" />
+    <bpmn:serviceTask id="W_Ack" name="Lưu mã đơn xưởng &amp; Xác nhận tiếp nhận" />
+    <bpmn:eventBasedGateway id="W_EbGw" name="Chờ tiến độ xưởng / Yêu cầu hủy" />
+    <bpmn:intermediateCatchEvent id="W_CatchInProd" name="Báo đang in">
+      <bpmn:messageEventDefinition id="W_CatchInProd_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="W_Guard1" name="Xác thực tiến độ &amp; Chuyển Đang in" />
+    <bpmn:intermediateCatchEvent id="W_CatchPacked" name="Báo đã đóng gói">
+      <bpmn:messageEventDefinition id="W_CatchPacked_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="W_Packed" name="Cập nhật Đã đóng gói &amp; Chuyển Giao vận" />
+    <bpmn:endEvent id="W_EndOk" name="Sẵn sàng bàn giao vận chuyển" />
+    <bpmn:intermediateCatchEvent id="W_CatchCancel" name="Khách yêu cầu hủy đơn">
+      <bpmn:messageEventDefinition id="W_CatchCancel_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="W_CallRev" name="Gửi yêu cầu thu hồi lệnh in" />
+    <bpmn:exclusiveGateway id="W_GwRev" name="Phản hồi?" />
+    <bpmn:serviceTask id="W_RevOk" name="Thu hồi thành công &amp; Hủy đơn khách" />
+    <bpmn:serviceTask id="W_RevNo" name="Xưởng đã vào chuyền in (Từ chối hủy)" />
+    <bpmn:endEvent id="W_EndRev" name="Kết thúc hủy" />
+    <bpmn:userTask id="O_Inspect" name="Kiểm tra cảnh báo &amp; Nhật ký đối tác" />
+    <bpmn:userTask id="O_Reconcile" name="Đối soát thực tế với xưởng" />
+    <bpmn:exclusiveGateway id="O_GwAct" name="Hướng xử lý?" />
+    <bpmn:userTask id="O_RetryFailover" name="Gửi lại hoặc Chuyển xưởng dự phòng" />
+    <bpmn:serviceTask id="O_SafeRevoke" name="Chốt hủy lệnh &amp; Báo về đơn hàng" />
+    <bpmn:endEvent id="O_End" name="Xong Ops" />
+    <bpmn:boundaryEvent id="W_Timeout15" name="Quá hạn phản hồi" attachedToRef="W_Dispatch">
+      <bpmn:timerEventDefinition id="W_Timeout15_def" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="sf_w25" sourceRef="W_Timer5m" targetRef="W_Lookup" />
+    <bpmn:sequenceFlow id="sf_w26" sourceRef="W_Lookup" targetRef="W_Dispatch" />
+    <bpmn:sequenceFlow id="sf_w24" sourceRef="W_Retrying" targetRef="W_Timer5m" />
+    <bpmn:sequenceFlow id="sf_w22" name="Còn lượt" sourceRef="W_GwRet" targetRef="W_Retrying" />
+    <bpmn:sequenceFlow id="sf_w19" name="Timeout" sourceRef="W_Timeout15" targetRef="W_GwRet" />
+    <bpmn:sequenceFlow id="sf_w20" name="Lỗi tạm thời" sourceRef="W_GwDisp" targetRef="W_GwRet" />
+    <bpmn:sequenceFlow id="sf_w23" name="Hết 3 lần" sourceRef="W_GwRet" targetRef="W_FailedFinal" />
+    <bpmn:sequenceFlow id="sf_w21" name="Lỗi dữ liệu" sourceRef="W_GwDisp" targetRef="W_FailedFinal" />
+    <bpmn:sequenceFlow id="sf_o1" sourceRef="W_FailedFinal" targetRef="O_Inspect" />
+    <bpmn:sequenceFlow id="sf_w1" sourceRef="W_Start" targetRef="W_Preflight" />
+    <bpmn:sequenceFlow id="sf_w2" sourceRef="W_Preflight" targetRef="W_CreatePO" />
+    <bpmn:sequenceFlow id="sf_w3" sourceRef="W_CreatePO" targetRef="W_Dispatch" />
+    <bpmn:sequenceFlow id="sf_o5" sourceRef="O_RetryFailover" targetRef="W_Dispatch" />
+    <bpmn:sequenceFlow id="sf_w4" sourceRef="W_Dispatch" targetRef="W_GwDisp" />
+    <bpmn:sequenceFlow id="sf_w5" name="Tiếp nhận" sourceRef="W_GwDisp" targetRef="W_Ack" />
+    <bpmn:sequenceFlow id="sf_w6" sourceRef="W_Ack" targetRef="W_EbGw" />
+    <bpmn:sequenceFlow id="sf_w7" sourceRef="W_EbGw" targetRef="W_CatchInProd" />
+    <bpmn:sequenceFlow id="sf_w12" sourceRef="W_EbGw" targetRef="W_CatchCancel" />
+    <bpmn:sequenceFlow id="sf_w8" sourceRef="W_CatchInProd" targetRef="W_Guard1" />
+    <bpmn:sequenceFlow id="sf_w9" sourceRef="W_Guard1" targetRef="W_CatchPacked" />
+    <bpmn:sequenceFlow id="sf_w10" sourceRef="W_CatchPacked" targetRef="W_Packed" />
+    <bpmn:sequenceFlow id="sf_w11" sourceRef="W_Packed" targetRef="W_EndOk" />
+    <bpmn:sequenceFlow id="sf_w13" sourceRef="W_CatchCancel" targetRef="W_CallRev" />
+    <bpmn:sequenceFlow id="sf_w14" sourceRef="W_CallRev" targetRef="W_GwRev" />
+    <bpmn:sequenceFlow id="sf_w15" name="Chấp nhận hủy" sourceRef="W_GwRev" targetRef="W_RevOk" />
+    <bpmn:sequenceFlow id="sf_w16" name="Đang in (từ chối)" sourceRef="W_GwRev" targetRef="W_RevNo" />
+    <bpmn:sequenceFlow id="sf_w17" sourceRef="W_RevOk" targetRef="W_EndRev" />
+    <bpmn:sequenceFlow id="sf_w18" sourceRef="W_RevNo" targetRef="W_EndRev" />
+    <bpmn:sequenceFlow id="sf_o2" sourceRef="O_Inspect" targetRef="O_Reconcile" />
+    <bpmn:sequenceFlow id="sf_o3" sourceRef="O_Reconcile" targetRef="O_GwAct" />
+    <bpmn:sequenceFlow id="sf_o4" name="Gửi lại / Đổi xưởng" sourceRef="O_GwAct" targetRef="O_RetryFailover" />
+    <bpmn:sequenceFlow id="sf_o6" name="Hủy an toàn" sourceRef="O_GwAct" targetRef="O_SafeRevoke" />
+    <bpmn:sequenceFlow id="sf_o7" sourceRef="O_SafeRevoke" targetRef="O_End" />
+  </bpmn:process>
+  <bpmn:process id="Proc_Fac" isExecutable="false">
+    <bpmn:startEvent id="F_Start" name="Nhận lệnh đơn">
+      <bpmn:messageEventDefinition id="F_Start_def" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="F_Ack" name="Tiếp nhận lệnh &amp; Cấp mã đơn xưởng" />
+    <bpmn:serviceTask id="F_Print" name="Đưa áo lên chuyền in &amp; Báo tiến độ" />
+    <bpmn:serviceTask id="F_Pack" name="Kiểm tra chất lượng, Đóng gói &amp; Báo xong" />
+    <bpmn:serviceTask id="F_Rev" name="Kiểm tra tiến độ &amp; Phản hồi yêu cầu hủy" />
+    <bpmn:sequenceFlow id="sf_f1" sourceRef="F_Start" targetRef="F_Ack" />
+    <bpmn:sequenceFlow id="sf_f2" sourceRef="F_Ack" targetRef="F_Print" />
+    <bpmn:sequenceFlow id="sf_f3" sourceRef="F_Print" targetRef="F_Pack" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Def_P3_Webhook_di">
+    <bpmndi:BPMNPlane id="Collab_P3_Webhook_plane" bpmnElement="Collab_P3_Webhook">
+      <bpmndi:BPMNShape id="Pool_P3_Ful_di" bpmnElement="Pool_P3_Ful" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="2760" height="1050" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Ops_di" bpmnElement="Lane_Ops" isHorizontal="true">
+        <dc:Bounds x="196" y="790" width="2724" height="340" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Worker_di" bpmnElement="Lane_Worker" isHorizontal="true">
+        <dc:Bounds x="196" y="80" width="2724" height="710" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_Lookup_di" bpmnElement="W_Lookup">
+        <dc:Bounds x="615" y="142" width="195" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_Timer5m_di" bpmnElement="W_Timer5m">
+        <dc:Bounds x="885" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="859" y="198" width="89" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_Retrying_di" bpmnElement="W_Retrying">
+        <dc:Bounds x="1005" y="142" width="185" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_GwRet_di" bpmnElement="W_GwRet" isMarkerVisible="true">
+        <dc:Bounds x="1260" y="155" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1325" y="118" width="48" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_FailedFinal_di" bpmnElement="W_FailedFinal">
+        <dc:Bounds x="1420" y="142" width="190" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_Start_di" bpmnElement="W_Start">
+        <dc:Bounds x="320" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="299" y="418" width="78" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_Preflight_di" bpmnElement="W_Preflight">
+        <dc:Bounds x="425" y="360" width="185" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_CreatePO_di" bpmnElement="W_CreatePO">
+        <dc:Bounds x="690" y="360" width="185" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_Dispatch_di" bpmnElement="W_Dispatch">
+        <dc:Bounds x="950" y="360" width="195" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_GwDisp_di" bpmnElement="W_GwDisp" isMarkerVisible="true">
+        <dc:Bounds x="1260" y="375" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1199" y="426" width="45" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_Ack_di" bpmnElement="W_Ack">
+        <dc:Bounds x="1420" y="360" width="190" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_EbGw_di" bpmnElement="W_EbGw">
+        <dc:Bounds x="1695" y="375" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1681" y="348" width="74" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_CatchInProd_di" bpmnElement="W_CatchInProd">
+        <dc:Bounds x="1830" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1817" y="346" width="63" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_Guard1_di" bpmnElement="W_Guard1">
+        <dc:Bounds x="1960" y="360" width="215" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_CatchPacked_di" bpmnElement="W_CatchPacked">
+        <dc:Bounds x="2265" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2242" y="353" width="83" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_Packed_di" bpmnElement="W_Packed">
+        <dc:Bounds x="2395" y="360" width="215" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_EndOk_di" bpmnElement="W_EndOk">
+        <dc:Bounds x="2720" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2693" y="433" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_CatchCancel_di" bpmnElement="W_CatchCancel">
+        <dc:Bounds x="1960" y="587" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1935" y="623" width="87" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_CallRev_di" bpmnElement="W_CallRev">
+        <dc:Bounds x="2065" y="565" width="185" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_GwRev_di" bpmnElement="W_GwRev" isMarkerVisible="true">
+        <dc:Bounds x="2325" y="580" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2325" y="556" width="50" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_RevOk_di" bpmnElement="W_RevOk">
+        <dc:Bounds x="2450" y="569" width="210" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_RevNo_di" bpmnElement="W_RevNo">
+        <dc:Bounds x="2450" y="685" width="215" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_EndRev_di" bpmnElement="W_EndRev">
+        <dc:Bounds x="2720" y="587" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2707" y="573" width="62" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Inspect_di" bpmnElement="O_Inspect">
+        <dc:Bounds x="1300" y="845" width="175" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Reconcile_di" bpmnElement="O_Reconcile">
+        <dc:Bounds x="1110" y="845" width="155" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_GwAct_di" bpmnElement="O_GwAct" isMarkerVisible="true">
+        <dc:Bounds x="940" y="860" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="931" y="836" width="69" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_RetryFailover_di" bpmnElement="O_RetryFailover">
+        <dc:Bounds x="580" y="845" width="210" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_SafeRevoke_di" bpmnElement="O_SafeRevoke">
+        <dc:Bounds x="865" y="1020" width="200" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_End_di" bpmnElement="O_End">
+        <dc:Bounds x="1140" y="1037" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1134" y="1073" width="49" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="W_Timeout15_di" bpmnElement="W_Timeout15">
+        <dc:Bounds x="1092" y="342" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1136.0" y="320.0" width="68.0" height="14.0" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="sf_w1_di" bpmnElement="sf_w1">
+        <di:waypoint x="356" y="400" />
+        <di:waypoint x="425" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w2_di" bpmnElement="sf_w2">
+        <di:waypoint x="610" y="400" />
+        <di:waypoint x="690" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w3_di" bpmnElement="sf_w3">
+        <di:waypoint x="875" y="400" />
+        <di:waypoint x="950" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w4_di" bpmnElement="sf_w4">
+        <di:waypoint x="1145" y="400" />
+        <di:waypoint x="1260" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w5_di" bpmnElement="sf_w5">
+        <di:waypoint x="1310" y="400" />
+        <di:waypoint x="1420" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1306" y="350" width="41" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w6_di" bpmnElement="sf_w6">
+        <di:waypoint x="1610" y="400" />
+        <di:waypoint x="1695" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w7_di" bpmnElement="sf_w7">
+        <di:waypoint x="1745" y="400" />
+        <di:waypoint x="1830" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w8_di" bpmnElement="sf_w8">
+        <di:waypoint x="1866" y="400" />
+        <di:waypoint x="1960" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w9_di" bpmnElement="sf_w9">
+        <di:waypoint x="2175" y="400" />
+        <di:waypoint x="2265" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w10_di" bpmnElement="sf_w10">
+        <di:waypoint x="2301" y="400" />
+        <di:waypoint x="2395" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w11_di" bpmnElement="sf_w11">
+        <di:waypoint x="2610" y="400" />
+        <di:waypoint x="2720" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w19_di" bpmnElement="sf_w19">
+        <di:waypoint x="1110" y="342" />
+        <di:waypoint x="1110" y="310" />
+        <di:waypoint x="580" y="310" />
+        <di:waypoint x="580" y="110" />
+        <di:waypoint x="1285" y="110" />
+        <di:waypoint x="1285" y="155" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="912" y="84" width="41" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w20_di" bpmnElement="sf_w20">
+        <di:waypoint x="1285" y="375" />
+        <di:waypoint x="1285" y="205" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1205" y="280" width="61" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w21_di" bpmnElement="sf_w21">
+        <di:waypoint x="1285" y="425" />
+        <di:waypoint x="1285" y="485" />
+        <di:waypoint x="1365" y="485" />
+        <di:waypoint x="1365" y="275" />
+        <di:waypoint x="1515" y="275" />
+        <di:waypoint x="1515" y="218" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1386" y="370" width="19" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w22_di" bpmnElement="sf_w22">
+        <di:waypoint x="1260" y="180" />
+        <di:waypoint x="1190" y="180" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1206" y="154" width="38" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w23_di" bpmnElement="sf_w23">
+        <di:waypoint x="1310" y="180" />
+        <di:waypoint x="1420" y="180" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1343" y="154" width="45" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w24_di" bpmnElement="sf_w24">
+        <di:waypoint x="1005" y="180" />
+        <di:waypoint x="921" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w25_di" bpmnElement="sf_w25">
+        <di:waypoint x="885" y="180" />
+        <di:waypoint x="810" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w26_di" bpmnElement="sf_w26">
+        <di:waypoint x="712.5" y="218" />
+        <di:waypoint x="712.5" y="282" />
+        <di:waypoint x="1047.5" y="282" />
+        <di:waypoint x="1047.5" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w12_di" bpmnElement="sf_w12">
+        <di:waypoint x="1720" y="425" />
+        <di:waypoint x="1720" y="605" />
+        <di:waypoint x="1960" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w13_di" bpmnElement="sf_w13">
+        <di:waypoint x="1996" y="605" />
+        <di:waypoint x="2065" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w14_di" bpmnElement="sf_w14">
+        <di:waypoint x="2250" y="605" />
+        <di:waypoint x="2325" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w15_di" bpmnElement="sf_w15">
+        <di:waypoint x="2375" y="605" />
+        <di:waypoint x="2450" y="605" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2403" y="579" width="19" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w16_di" bpmnElement="sf_w16">
+        <di:waypoint x="2350" y="630" />
+        <di:waypoint x="2350" y="721" />
+        <di:waypoint x="2450" y="721" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2391" y="695" width="19" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w17_di" bpmnElement="sf_w17">
+        <di:waypoint x="2660" y="605" />
+        <di:waypoint x="2720" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_w18_di" bpmnElement="sf_w18">
+        <di:waypoint x="2665" y="721" />
+        <di:waypoint x="2738" y="721" />
+        <di:waypoint x="2738" y="623" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_o1_di" bpmnElement="sf_o1">
+        <di:waypoint x="1610" y="180" />
+        <di:waypoint x="1650" y="180" />
+        <di:waypoint x="1650" y="770" />
+        <di:waypoint x="1387.5" y="770" />
+        <di:waypoint x="1387.5" y="845" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_o2_di" bpmnElement="sf_o2">
+        <di:waypoint x="1300" y="885" />
+        <di:waypoint x="1265" y="885" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_o3_di" bpmnElement="sf_o3">
+        <di:waypoint x="1110" y="885" />
+        <di:waypoint x="990" y="885" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_o4_di" bpmnElement="sf_o4">
+        <di:waypoint x="940" y="885" />
+        <di:waypoint x="790" y="885" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="830" y="859" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_o5_di" bpmnElement="sf_o5">
+        <di:waypoint x="580" y="885" />
+        <di:waypoint x="535" y="885" />
+        <di:waypoint x="535" y="480" />
+        <di:waypoint x="1018.2" y="480" />
+        <di:waypoint x="1018.2" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_o6_di" bpmnElement="sf_o6">
+        <di:waypoint x="965" y="910" />
+        <di:waypoint x="965" y="1020" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="984" y="955" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_o7_di" bpmnElement="sf_o7">
+        <di:waypoint x="1065" y="1055" />
+        <di:waypoint x="1140" y="1055" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Fac_di" bpmnElement="Pool_Fac" isHorizontal="true">
+        <dc:Bounds x="160" y="1270" width="2760" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_Start_di" bpmnElement="F_Start">
+        <dc:Bounds x="1059" y="1342" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1041" y="1378" width="73" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_Ack_di" bpmnElement="F_Ack">
+        <dc:Bounds x="1420" y="1320" width="190" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_Print_di" bpmnElement="F_Print">
+        <dc:Bounds x="1748" y="1320" width="200" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_Pack_di" bpmnElement="F_Pack">
+        <dc:Bounds x="2183" y="1320" width="200" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_Rev_di" bpmnElement="F_Rev">
+        <dc:Bounds x="2500" y="1320" width="200" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="sf_f1_di" bpmnElement="sf_f1">
+        <di:waypoint x="1095" y="1360" />
+        <di:waypoint x="1420" y="1360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_f2_di" bpmnElement="sf_f2">
+        <di:waypoint x="1610" y="1360" />
+        <di:waypoint x="1748" y="1360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sf_f3_di" bpmnElement="sf_f3">
+        <di:waypoint x="1948" y="1360" />
+        <di:waypoint x="2183" y="1360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="mf_w6_di" bpmnElement="mf_w6">
+        <di:waypoint x="1076.8" y="440" />
+        <di:waypoint x="1077" y="1342" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1124" y="746" width="89" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="mf_w7_di" bpmnElement="mf_w7">
+        <di:waypoint x="1515" y="1320" />
+        <di:waypoint x="1515" y="440" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1555" y="870" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="mf_w8_di" bpmnElement="mf_w8">
+        <di:waypoint x="1848" y="1320" />
+        <di:waypoint x="1848" y="418" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1898" y="859" width="63" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="mf_w9_di" bpmnElement="mf_w9">
+        <di:waypoint x="2283" y="1320" />
+        <di:waypoint x="2283" y="418" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2304" y="859" width="83" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="mf_w10_di" bpmnElement="mf_w10">
+        <di:waypoint x="2157.5" y="645" />
+        <di:waypoint x="2157.5" y="1205" />
+        <di:waypoint x="2600" y="1205" />
+        <di:waypoint x="2600" y="1320" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2052" y="915" width="69" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

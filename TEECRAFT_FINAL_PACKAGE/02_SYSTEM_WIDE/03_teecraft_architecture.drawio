@@ -1,0 +1,170 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="TeeCraft-SystemWide" version="24.7.17">
+  <diagram id="TeeCraft_Architecture" name="TeeCraft_Architecture">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1915" pageHeight="1150" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;b&gt;KIẾN TRÚC HỆ THỐNG TEECRAFT: LAYERED ARCHITECTURE + MODULAR MONOLITH (DOCKER COMPOSE)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=2;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="1820" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="L1" value="Tầng 1: Presentation Layer (React Vite + Tailwind + Konva mockup-canvas)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="135.0" width="1410" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_p1" value="&lt;b&gt;Designer Portal (/designer/*)&lt;/b&gt;&lt;br&gt;• Upload Wizard 3 bước &amp;amp; Mockup Editor&lt;br&gt;• Thư viện mẫu &amp;amp; Phản hồi duyệt P3" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="55" y="175.0" width="420" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_p24" value="&lt;b&gt;Customer Storefront (/shop, /cart, /checkout, /track, /returns)&lt;/b&gt;&lt;br&gt;• Catalog ~500 mẫu + `mockup-canvas` (read-only P1)&lt;br&gt;• Checkout NĐ 13 + Track OTP (&amp;lt;=2s) + Đổi/trả 7 ngày" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="510" y="175.0" width="460" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_admin" value="&lt;b&gt;Admin &amp;amp; Fulfillment Console (/admin/*)&lt;/b&gt;&lt;br&gt;• `/admin/review` (Signed URL 15p) &amp;amp; `/admin/production` (Webhook)&lt;br&gt;• `/admin/shipments` (3PL) &amp;amp; `/admin/returns` &amp;amp; `/admin/finance` (Escrow T+7)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1005" y="175.0" width="415" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="L2" value="Tầng 2: Edge Gateway, Bảo mật &amp;amp; Inbound Webhooks" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="305.0" width="1410" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="gw_nginx" value="&lt;b&gt;Reverse Proxy &amp;amp; HTTPS&lt;/b&gt;&lt;br&gt;• Rate limit OTP (3/15p)&lt;br&gt;• Routing `/api/*`" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="55" y="345.0" width="290" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="gw_rbac" value="&lt;b&gt;Auth &amp;amp; RBAC Guard (NFR-07/08)&lt;/b&gt;&lt;br&gt;• 5 Roles: CUSTOMER, DESIGNER,&lt;br&gt;  REVIEWER, OPS, ADMIN" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="375" y="345.0" width="320" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="gw_hmac" value="&lt;b&gt;HMAC &amp;amp; Idempotency Guard&lt;/b&gt;&lt;br&gt;• `timingSafeEqual` + `X-Timestamp &amp;lt;=300s`&lt;br&gt;• `Idempotency-Key` &amp;amp; `X-Event-Id`" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="725" y="345.0" width="335" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="gw_inb" value="&lt;b&gt;Inbound Webhook Endpoints&lt;/b&gt;&lt;br&gt;• `POST /api/payments/ipn`&lt;br&gt;• `POST /api/partner/callback` &amp;amp; `/3pl`" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="345.0" width="330" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="L3" value="Tầng 3: Business Layer – Modular Monolith (4 Phân hệ Độc lập Quyền Ghi &amp;amp; Giao tiếp qua Port / Domain Event)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="475.0" width="1410" height="395" as="geometry" />
+        </mxCell>
+        <mxCell id="m_p1" value="&lt;b&gt;Module P1: Designer &amp;amp; Catalog&lt;/b&gt;&lt;hr&gt;• `FileValidator` (PNG/SVG, 300DPI, SHA-256)&lt;br&gt;• `MockupService` (&amp;lt;3s) &amp;amp; `DesignService`&lt;br&gt;• `IModerationGateway`, `IStorageService`&lt;hr&gt;&lt;b&gt;Ghi độc quyền:&lt;/b&gt; 8 bảng P1&lt;br&gt;&lt;i&gt;(Design 6 trạng thái; DesignVersion bất biến)&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="55" y="515.0" width="315" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="m_p2" value="&lt;b&gt;Module P2: Storefront &amp;amp; Order&lt;/b&gt;&lt;hr&gt;• `CartService` &amp;amp; `OrderCheckoutService`&lt;br&gt;• `PaymentService` &amp;amp; `IPaymentGateway`&lt;br&gt;  (VNPay/MoMo/VietQR Strategy NFR-10)&lt;hr&gt;&lt;b&gt;Ghi độc quyền:&lt;/b&gt; 10 bảng (3 Identity + 7 Order)&lt;br&gt;&lt;i&gt;(Auto-approve SYSTEM; Order &amp;amp; Payment)&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="395" y="515.0" width="335" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="m_p3" value="&lt;b&gt;Module P3: Moderation &amp;amp; Fulfillment&lt;/b&gt;&lt;hr&gt;• `ApprovalService` (Checklist 5 tiêu chí)&lt;br&gt;• `ProductionService` &amp;amp; `WebhookHandler`&lt;br&gt;• `IPartnerAdapter` (MockFactory Strategy)&lt;hr&gt;&lt;b&gt;Ghi độc quyền:&lt;/b&gt; 7 bảng P3&lt;br&gt;&lt;i&gt;(Timeout 15s, Retry 3×5m, REVOKE 2 pha)&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="755" y="515.0" width="330" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="m_p4" value="&lt;b&gt;Module P4: Logistics &amp;amp; After-sales&lt;/b&gt;&lt;hr&gt;• `ShipmentService` &amp;amp; `I3PLAdapter` (3 lần fail)&lt;br&gt;• `OtpService` (5p / sai 5 khóa 15p)&lt;br&gt;• `ReturnService`, `RefundService` &amp;amp; `LedgerService`&lt;hr&gt;&lt;b&gt;Ghi độc quyền:&lt;/b&gt; 10 bảng P4&lt;br&gt;&lt;i&gt;(CS 7 ngày, Escrow T+7, Payout &amp;amp; Đối soát)&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="515.0" width="310" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="bus_ports" value="&lt;b&gt;Inter-Module Application Ports &amp;amp; Domain Event Bus (Cấm ghi thẳng chéo bảng phân hệ khác)&lt;/b&gt;&lt;br&gt;• &lt;b&gt;P1 ↔ P3:&lt;/b&gt; `approval.requested` / `approval.approved` / `approval.rejected` / `design.takedown` &amp;nbsp;|&amp;nbsp; &lt;b&gt;P1 → P2:&lt;/b&gt; `Design.Published` + `mockup-canvas` (read-only) &amp;amp; ẩn `TakenDown`&lt;br&gt;• &lt;b&gt;P2 ↔ P3:&lt;/b&gt; `Order.Approved (actor=SYSTEM)` / `[PHASE 2] UC-C09` / `OrderProductionStatusPort` (`InProduction`/`Packed`) / `IOrderRevokePort` (`REVOKE_ORDER`)&lt;br&gt;• &lt;b&gt;P3 → P4 ↔ P2:&lt;/b&gt; `production.order.packed` (`shipping_address_ref`) / `IOrderAfterSalesPort` (`Shipping`/`Completed`/`Refunded`) / `IPaymentRefundPort` (`Payment.Refunded`)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;dashed=1;dashPattern=5 4;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="55" y="750.0" width="1365" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="L4" value="Tầng 4: Data, Queue &amp;amp; Storage Infrastructure (Docker Compose Single-Command Deployment – NFR-12)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="910.0" width="1410" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="inf_pg" value="&lt;b&gt;PostgreSQL 16 (35 Bảng – 3NF – 100% UUID)&lt;/b&gt;&lt;br&gt;• Phân vùng quyền ghi P1(8) | P2(10) | P3(7) | P4(10)&lt;br&gt;• Trigger bất biến `design_versions` &amp;amp; 6 bảng Append-Only&lt;br&gt;• Partial Unique Index chống trùng Webhook (`event_id`)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="55" y="952.0" width="460" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="inf_redis" value="&lt;b&gt;Redis + BullMQ Async Workers&lt;/b&gt;&lt;br&gt;• Hàng đợi gửi Webhook xưởng (Timeout 15s, Retry 3×5 phút)&lt;br&gt;• Gửi Email/OTP 5 phút &amp;amp; Cảnh báo `FailedFinal` / `DL-07`&lt;br&gt;• Render Mockup preview &amp;amp; Đối soát `Timeout` thanh toán" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="540" y="952.0" width="430" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="inf_minio" value="&lt;b&gt;MinIO / S3 Object Storage (NFR-02)&lt;/b&gt;&lt;br&gt;• Private Bucket: File High-res thiết kế &amp;amp; `return_evidences`&lt;br&gt;• Signed URL 15 phút (Reviewer/Ops) &amp;amp; 24 giờ (Xưởng in)&lt;br&gt;• Public WebP Bucket: Thumbnail catalog ~500 mẫu" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="995" y="952.0" width="425" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="EXT" value="Hệ thống Ngoài &amp;amp; Mock Partners" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1545" y="135.0" width="340" height="975" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_pg" value="&lt;b&gt;Payment Gateway&lt;/b&gt;&lt;br&gt;&lt;i&gt;VNPay / MoMo / VietQR Sandbox&lt;/i&gt;&lt;br&gt;• Redirect thanh toán &amp;amp; IPN HMAC&lt;br&gt;• VNPay Refund API (`vnp_RequestId`)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;dashed=1;dashPattern=5 4;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1570" y="195.0" width="290" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_fac" value="&lt;b&gt;Print Factory Partner&lt;/b&gt;&lt;br&gt;&lt;i&gt;Mock Print Factory Service&lt;/i&gt;&lt;br&gt;• Nhận Webhook (`TeeCraft Protocol`)&lt;br&gt;• Callback `InProduction`/`Packed` &amp;amp; `REVOKE`" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;dashed=1;dashPattern=5 4;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1570" y="430.0" width="290" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_3pl" value="&lt;b&gt;3PL Shipping Carrier&lt;/b&gt;&lt;br&gt;&lt;i&gt;Mock 3PL (Mở rộng GHN / GHTK)&lt;/i&gt;&lt;br&gt;• Tạo vận đơn `tracking_number`&lt;br&gt;• Callback `PickedUp`..`DeliveryFailed`" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;dashed=1;dashPattern=5 4;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1570" y="670.0" width="290" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_mail" value="&lt;b&gt;Email / ZNS Service&lt;/b&gt;&lt;br&gt;&lt;i&gt;Mailpit Sandbox&lt;/i&gt;&lt;br&gt;• Gửi OTP 5 phút (`otp_hash`)&lt;br&gt;• Thông báo duyệt, hủy, đổi trả (Mask PII)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;dashed=1;dashPattern=5 4;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1570" y="910.0" width="290" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="a_l1_l2" value="HTTPS / REST JSON" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" edge="1" parent="1" source="L1" target="L2">
+          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
+          <mxPoint as="offset" x="63.5" y="0.0" /></mxGeometry>
+        </mxCell>
+        <mxCell id="a_l2_l3" value="Validated Requests &amp;&lt;br&gt;Webhooks" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" edge="1" parent="1" source="L2" target="L3">
+          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
+          <mxPoint as="offset" x="64.5" y="0.0" /></mxGeometry>
+        </mxCell>
+        <mxCell id="a_m_p1_bus" value="" style="startArrow=block;startFill=1;endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0.15;entryY=0;" edge="1" parent="1" source="m_p1" target="bus_ports">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a_m_p2_bus" value="" style="startArrow=block;startFill=1;endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0.39;entryY=0;" edge="1" parent="1" source="m_p2" target="bus_ports">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a_m_p3_bus" value="" style="startArrow=block;startFill=1;endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0.65;entryY=0;" edge="1" parent="1" source="m_p3" target="bus_ports">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a_m_p4_bus" value="" style="startArrow=block;startFill=1;endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0.89;entryY=0;" edge="1" parent="1" source="m_p4" target="bus_ports">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a_l3_pg" value="ACID Write (Module-owned)" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=0.2;exitY=1;entryX=0.5;entryY=0;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" edge="1" parent="1" source="L3" target="inf_pg">
+          <mxGeometry relative="1" as="geometry" x="0.0" y="0">
+          <Array as="points">
+            <mxPoint x="312" y="890.0" />
+            <mxPoint x="285" y="890.0" />
+          </Array>
+          <mxPoint as="offset" x="-80" y="-14" /></mxGeometry>
+        </mxCell>
+        <mxCell id="a_l3_rd" value="Enqueue / Consume Jobs" style="startArrow=block;startFill=1;endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=0.52;exitY=1;entryX=0.5;entryY=0;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" edge="1" parent="1" source="L3" target="inf_redis">
+          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
+          <mxPoint as="offset" x="76.0" y="14.0" /></mxGeometry>
+        </mxCell>
+        <mxCell id="a_l3_s3" value="Signed URL 15p / 24h" style="startArrow=block;startFill=1;endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=0.83;exitY=1;entryX=0.5;entryY=0;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" edge="1" parent="1" source="L3" target="inf_minio">
+          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
+          <mxPoint as="offset" x="76.0" y="14.0" /></mxGeometry>
+        </mxCell>
+        <mxCell id="a_ext_pg" value="Pay / IPN / Refund" style="startArrow=block;startFill=1;endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=1;exitY=0.14;entryX=0;entryY=0.5;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" edge="1" parent="1" source="L3" target="ext_pg">
+          <mxGeometry relative="1" as="geometry" x="-0.5125" y="0">
+          <Array as="points">
+            <mxPoint x="1470" y="530.0" />
+            <mxPoint x="1470" y="260.0" />
+          </Array>
+          <mxPoint as="offset" x="-57.5" y="0.0" /></mxGeometry>
+        </mxCell>
+        <mxCell id="a_ext_inb" value="Inbound Callbacks" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=0;exitY=0.25;entryX=1;entryY=0.5;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" edge="1" parent="1" source="EXT" target="gw_inb">
+          <mxGeometry relative="1" as="geometry" x="0.2969" y="0">
+          <Array as="points">
+            <mxPoint x="1510" y="379.0" />
+            <mxPoint x="1510" y="382.0" />
+          </Array>
+          <mxPoint as="offset" x="-105.0" y="-56.0" /></mxGeometry>
+        </mxCell>
+        <mxCell id="a_ext_fac" value="Webhook / Revoke" style="startArrow=block;startFill=1;endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=1;exitY=0.42;entryX=0;entryY=0.6;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" edge="1" parent="1" source="L3" target="ext_fac">
+          <mxGeometry relative="1" as="geometry" x="-0.0769" y="0">
+          <Array as="points">
+            <mxPoint x="1495" y="641.0" />
+            <mxPoint x="1495" y="511.0" />
+          </Array>
+          <mxPoint as="offset" x="105.0" y="14.0" /></mxGeometry>
+        </mxCell>
+        <mxCell id="a_ext_3pl" value="3PL Waybill / Tracking" style="startArrow=block;startFill=1;endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=1;exitY=0.68;entryX=0;entryY=0.5;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" edge="1" parent="1" source="L3" target="ext_3pl">
+          <mxGeometry relative="1" as="geometry" x="0.4118" y="0">
+          <Array as="points">
+            <mxPoint x="1490" y="743.0" />
+            <mxPoint x="1490" y="737.0" />
+          </Array>
+          <mxPoint as="offset" x="105.0" y="14.0" /></mxGeometry>
+        </mxCell>
+        <mxCell id="a_ext_mail" value="SMTP / OTP / Alerts" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0;entryY=0.5;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" edge="1" parent="1" source="inf_redis" target="ext_mail">
+          <mxGeometry relative="1" as="geometry" x="-0.1858" y="0">
+          <Array as="points">
+            <mxPoint x="755" y="1132.0" />
+            <mxPoint x="1495" y="1132.0" />
+            <mxPoint x="1495" y="977.0" />
+          </Array>
+          <mxPoint as="offset" x="0.0" y="74.0" /></mxGeometry>
+        </mxCell>
+        <mxCell id="leg" value="&lt;b&gt;Chú giải Kiến trúc:&lt;/b&gt; Layered Architecture (Presentation → Edge/Security → Modular Monolith → Data/Queue/Storage) | &lt;b&gt;Nguyên tắc Modular Monolith:&lt;/b&gt; P1/P2/P3/P4 dùng chung 1 PostgreSQL nhưng &lt;b&gt;tách biệt hoàn toàn quyền ghi bảng&lt;/b&gt; và chỉ giao tiếp qua Application Port / Domain Event." style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="30" y="1135.0" width="1855" height="44" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

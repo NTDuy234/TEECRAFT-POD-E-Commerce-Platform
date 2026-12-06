@@ -1,0 +1,132 @@
+import { Icon } from "../ui/Icon";
+import type { IconName } from "../../assets/icons";
+
+export function Sidebar({
+  role,
+  active,
+  setActive,
+  pendingApprovalCount = 0,
+  failedProductionCount = 0,
+}: {
+  role: "designer" | "admin" | "factory";
+  active: string;
+  setActive: (x: string) => void;
+  pendingApprovalCount?: number;
+  failedProductionCount?: number;
+}) {
+  const designerGroups: Array<{ label: string; items: Array<[string, IconName]> }> = [
+    {
+      label: "Sáng tạo & Quản lý mẫu",
+      items: [
+        ["Tổng quan", "grid"],
+        ["Thư viện mẫu", "image"],
+        ["Tải mẫu mới", "upload"],
+        ["Trạng thái duyệt", "clock"],
+      ],
+    },
+  ];
+
+  const factoryGroups: Array<{ label: string; items: Array<[string, IconName]> }> = [
+    {
+      label: "Điều hành xưởng in",
+      items: [
+        ["Tổng quan sản xuất", "grid"],
+        ["Hàng đợi sản xuất", "orders"],
+        ["Yêu cầu hủy & In lại", "refresh"],
+        ["Đối soát thu nhập", "lock"],
+      ],
+    },
+  ];
+
+  const adminGroups: Array<{ label: string; items: Array<[string, IconName]> }> = [
+    {
+      label: "Vận hành & Sản xuất",
+      items: [
+        ["Tổng quan", "grid"],
+        ["Duyệt thiết kế", "image"],
+        ["Đơn hàng", "orders"],
+        ["Đơn sản xuất", "truck"],
+        ["Kết nối xưởng in", "webhook"],
+        ["Danh mục & Biến thể", "edit"],
+      ],
+    },
+    {
+      label: "Hậu mãi & Tài chính",
+      items: [
+        ["Vận chuyển", "truck"],
+        ["Đổi trả & hoàn tiền", "arrow"],
+        ["Tài chính & Đối soát", "lock"],
+      ],
+    },
+  ];
+
+  const groups =
+    role === "designer" ? designerGroups : role === "factory" ? factoryGroups : adminGroups;
+
+  const subTitle =
+    role === "designer"
+      ? "Không gian sáng tạo"
+      : role === "factory"
+        ? "Đối tác sản xuất POD"
+        : "Trung tâm vận hành";
+
+  const heading =
+    role === "designer"
+      ? "Kênh Designer"
+      : role === "factory"
+        ? "Xưởng in CoolXPrint"
+        : "Quản trị TeeCraft";
+
+  const avatar = role === "designer" ? "LN" : role === "factory" ? "XP" : "QT";
+  const userName =
+    role === "designer"
+      ? "Linh Nguyễn"
+      : role === "factory"
+        ? "Xưởng in CoolXPrint"
+        : "Quản trị viên";
+  const userDesc =
+    role === "designer"
+      ? "Hoa hồng 18% doanh thu áo"
+      : role === "factory"
+        ? "Khu vực TP. Hồ Chí Minh"
+        : "Vận hành & Tài chính";
+
+  return (
+    <aside className="side-nav">
+      <div>
+        <p>{subTitle}</p>
+        <h2>{heading}</h2>
+      </div>
+      <nav>
+        {groups.map((grp) => (
+          <div key={grp.label} className="tc-nav-group">
+            <span className="tc-nav-group-label">{grp.label}</span>
+            {grp.items.map((x) => (
+              <button
+                key={x[0]}
+                className={active === x[0] ? "active" : ""}
+                onClick={() => setActive(x[0])}
+              >
+                <Icon name={x[1]} size={18} />
+                {x[0]}
+                {role === "admin" && x[0] === "Duyệt thiết kế" && pendingApprovalCount > 0 && (
+                  <i>{pendingApprovalCount}</i>
+                )}
+                {role === "admin" && x[0] === "Đơn sản xuất" && failedProductionCount > 0 && (
+                  <i className="badge-danger">{failedProductionCount}</i>
+                )}
+              </button>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div className="profile">
+        <span>{avatar}</span>
+        <div>
+          <b>{userName}</b>
+          <small>{userDesc}</small>
+        </div>
+      </div>
+    </aside>
+  );
+}

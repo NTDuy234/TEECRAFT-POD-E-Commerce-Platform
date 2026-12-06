@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+exec ./node_modules/.bin/vite --port "${PORT:-5173}" --host "${FIGMA_DEV_SERVER_HOST:-0.0.0.0}" --strictPort

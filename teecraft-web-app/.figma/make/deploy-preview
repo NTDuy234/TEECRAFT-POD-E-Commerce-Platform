@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+npm run build -- --mode development
+[[ -d dist ]]
+figma make deploy-preview --build-dir dist

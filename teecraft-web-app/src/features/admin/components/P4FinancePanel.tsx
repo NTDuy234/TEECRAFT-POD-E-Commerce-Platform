@@ -1,0 +1,455 @@
+import { useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import type {
+  DesignerPayout,
+  DesignerPayoutStatus,
+  FinancialLedgerEntry,
+  LedgerEntryType,
+  LedgerSettlementStatus,
+  PartnerSettlement,
+  PartnerSettlementStatus,
+} from "../../../domain/finance";
+import { formatPrice } from "../../../data/products.mock";
+import { Icon } from "../../../components/ui/Icon";
+
+const LEDGER_STATUS_LABEL: Record<LedgerSettlementStatus, string> = {
+  ON_HOLD: "Tạm giữ (7 ngày)",
+  AVAILABLE: "Khả dụng chi trả",
+  SETTLED: "Đã quyết toán",
+  CANCELED: "Đã hủy",
+};
+
+const ENTRY_TYPE_LABEL: Record<LedgerEntryType, string> = {
+  ORDER_REVENUE: "Doanh thu đơn hàng",
+  FACTORY_COST: "Chi phí xưởng in",
+  CARRIER_FEE: "Phí vận chuyển",
+  GATEWAY_FEE: "Phí cổng thanh toán",
+  DESIGNER_ROYALTY: "Hoa hồng thiết kế",
+  PLATFORM_MARGIN: "Lợi nhuận sàn",
+  REFUND_CUSTOMER: "Hoàn tiền khách",
+  FACTORY_CLAWBACK: "Cấn trừ lỗi xưởng",
+  CARRIER_CLAIM: "Bồi thường giao vận",
+  DESIGNER_CLAWBACK: "Truy thu bản quyền",
+  RESHIP_FEE: "Phí gửi lại hàng",
+  ORDER_CANCEL_REVERSAL: "Hoàn tác hủy đơn",
+};
+
+const PAYOUT_STATUS_LABEL: Record<DesignerPayoutStatus, string> = {
+  Pending: "Chờ chi trả",
+  Processing: "Đang chuyển",
+  Paid: "Đã chuyển khoản",
+  RolledOver: "Cộng dồn kỳ sau",
+  Failed: "Chuyển lỗi",
+};
+
+const SETTLEMENT_STATUS_LABEL: Record<PartnerSettlementStatus, string> = {
+  Draft: "Bản nháp",
+  Reconciling: "Đang đối soát",
+  Approved: "Đã duyệt bảng kê",
+  Settled: "Đã quyết toán",
+};
+
+function ledgerBadge(st: LedgerSettlementStatus) {
+  if (st === "SETTLED") return "packed";
+  if (st === "AVAILABLE") return "info";
+  if (st === "ON_HOLD") return "warning";
+  return "neutral";
+}
+
+export function P4FinancePanel({
+  ledgerEntries,
+  setLedgerEntries,
+  payouts,
+  setPayouts,
+  settlements,
+  setSettlements,
+}: {
+  ledgerEntries: FinancialLedgerEntry[];
+  setLedgerEntries: Dispatch<SetStateAction<FinancialLedgerEntry[]>>;
+  payouts: DesignerPayout[];
+  setPayouts: Dispatch<SetStateAction<DesignerPayout[]>>;
+  settlements: PartnerSettlement[];
+  setSettlements: Dispatch<SetStateAction<PartnerSettlement[]>>;
+}) {
+  const [subTab, setSubTab] = useState<"Ledger" | "Payouts" | "Settlements">("Ledger");
+  const [statusFilter, setStatusFilter] = useState<"Tất cả" | LedgerSettlementStatus>("Tất cả");
+  const [jobMessage, setJobMessage] = useState<string>("");
+
+  const onHoldEntries = ledgerEntries.filter((e) => e.settlementStatus === "ON_HOLD");
+  const onHoldTotal = onHoldEntries.reduce((s, e) => s + e.amount, 0);
+  const availableEntries = ledgerEntries.filter((e) => e.settlementStatus === "AVAILABLE");
+  const availableTotal = availableEntries.reduce((s, e) => s + e.amount, 0);
+  const payableDesignerTotal = payouts
+    .filter((p) => p.status === "Pending")
+    .reduce((s, p) => s + p.netAmount, 0);
+  const partnerPayableTotal = settlements.reduce((s, x) => s + x.netPayable, 0);
+
+  const filteredLedger =
+    statusFilter === "Tất cả"
+      ? ledgerEntries
+      : ledgerEntries.filter((e) => e.settlementStatus === statusFilter);
+
+  const releaseHoldAfter7Days = () => {
+    if (onHoldEntries.length === 0) {
+      setJobMessage("Hiện không có khoản hoa hồng tạm giữ nào đủ hạn 7 ngày để mở khóa.");
+      return;
+    }
+    setLedgerEntries((prev) =>
+      prev.map((e) =>
+        e.settlementStatus === "ON_HOLD"
+          ? {
+              ...e,
+              settlementStatus: "AVAILABLE",
+              note: "Đã qua thời hạn 7 ngày không có khiếu nại — Sẵn sàng chi trả.",
+            }
+          : e,
+      ),
+    );
+    setJobMessage(`Đã mở khóa ${onHoldEntries.length} khoản hoa hồng đủ hạn 7 ngày sang Sẵn sàng chi trả.`);
+  };
+
+  const markPayoutPaid = (id: string) => {
+    setPayouts((prev) =>
+      prev.map((p) =>
+        p.id === id
+          ? {
+              ...p,
+              status: "Paid",
+              bankRef: `VCB-${Date.now().toString().slice(-6)}`,
+              paidAt: "06/12/2026 15:30",
+            }
+          : p,
+      ),
+    );
+  };
+
+  const advanceSettlement = (id: string) => {
+    setSettlements((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const next =
+          s.status === "Draft"
+            ? "Reconciling"
+            : s.status === "Reconciling"
+              ? "Approved"
+              : "Settled";
+        return {
+          ...s,
+          status: next,
+          settledAt: next === "Settled" ? "06/12/2026 15:40" : s.settledAt,
+        };
+      }),
+    );
+  };
+
+  return (
+    <div className="p3-panel">
+      <div className="dash-head admin-page-head">
+        <div>
+          <p>Kế toán & Đối soát</p>
+          <h1>Tài chính, Tạm giữ 7 ngày & Công nợ Đối tác</h1>
+          <span>
+            Phân chia dòng tiền 4 bên (Khách – Xưởng – Giao vận – Nhà thiết kế – Sàn), tạm giữ hoa hồng 7 ngày và chi trả định kỳ ngày 15.
+          </span>
+        </div>
+        <div className="p3-head-actions">
+          <button className="primary" style={{ margin: 0 }} onClick={releaseHoldAfter7Days}>
+            Mở khóa khoản giữ đủ 7 ngày ({onHoldEntries.length})
+          </button>
+        </div>
+      </div>
+
+      {jobMessage && (
+        <div className="p3-signed-bar" style={{ background: "var(--brand-primary-soft)", borderColor: "var(--brand-primary)" }}>
+          <span>
+            <Icon name="check" size={14} /> {jobMessage}
+          </span>
+          <button className="outline" onClick={() => setJobMessage("")}>
+            Đóng
+          </button>
+        </div>
+      )}
+
+      {/* Shopee Seller Centre My Income 2-Column Overview */}
+      <section className="admin-surface tc-shopee-income-overview">
+        <div className="tc-shopee-income-head">
+          <h2>Tổng quan doanh thu</h2>
+          <span>Tạm giữ 7 ngày trước khi chuyển sang sẵn sàng chi trả</span>
+        </div>
+
+        <div className="tc-shopee-income-grid">
+          <div className="tc-shopee-income-col">
+            <div className="tc-shopee-income-subhead">
+              <b>Sẽ thanh toán</b>
+              <small>Đang tạm giữ (Đối soát 7 ngày)</small>
+            </div>
+            <div className="tc-shopee-income-main-val">{formatPrice(onHoldTotal)}</div>
+            <div className="tc-shopee-income-meta">
+              <span>{onHoldEntries.length} khoản đang chờ hết hạn 7 ngày</span>
+              <button
+                type="button"
+                className="tc-shopee-filter-link"
+                onClick={() => {
+                  setSubTab("Ledger");
+                  setStatusFilter("ON_HOLD");
+                }}
+              >
+                Lọc khoản tạm giữ →
+              </button>
+            </div>
+          </div>
+
+          <div className="tc-shopee-income-col">
+            <div className="tc-shopee-income-subhead">
+              <b>Đã thanh toán &amp; Khả dụng</b>
+              <small>Chu kỳ chi trả ngày 15 (từ 200.000đ)</small>
+            </div>
+            <div className="tc-shopee-income-triple">
+              <button
+                type="button"
+                className={`tc-shopee-mini-stat ${subTab === "Ledger" && statusFilter === "AVAILABLE" ? "active" : ""}`}
+                onClick={() => {
+                  setSubTab("Ledger");
+                  setStatusFilter("AVAILABLE");
+                }}
+              >
+                <span>Sẵn sàng chi trả</span>
+                <strong>{formatPrice(availableTotal)}</strong>
+                <small>{availableEntries.length} khoản khả dụng</small>
+              </button>
+
+              <button
+                type="button"
+                className={`tc-shopee-mini-stat ${subTab === "Payouts" ? "active" : ""}`}
+                onClick={() => setSubTab("Payouts")}
+              >
+                <span>Chi trả Nhà thiết kế</span>
+                <strong>{formatPrice(payableDesignerTotal)}</strong>
+                <small>Kỳ 15/12 hàng tháng</small>
+              </button>
+
+              <button
+                type="button"
+                className={`tc-shopee-mini-stat ${subTab === "Settlements" ? "active" : ""}`}
+                onClick={() => setSubTab("Settlements")}
+              >
+                <span>Công nợ Xưởng &amp; 3PL</span>
+                <strong>{formatPrice(partnerPayableTotal)}</strong>
+                <small>Đã cấn trừ sự cố</small>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="tc-shopee-tabs" style={{ marginBottom: "18px" }}>
+        <button
+          type="button"
+          className={subTab === "Ledger" ? "active" : ""}
+          onClick={() => setSubTab("Ledger")}
+        >
+          <span>Chi tiết sổ cái</span>
+          <em className="tc-tab-count">{ledgerEntries.length}</em>
+        </button>
+        <button
+          type="button"
+          className={subTab === "Payouts" ? "active" : ""}
+          onClick={() => setSubTab("Payouts")}
+        >
+          <span>Chi trả Nhà thiết kế</span>
+          <em className="tc-tab-count">{payouts.length}</em>
+        </button>
+        <button
+          type="button"
+          className={subTab === "Settlements" ? "active" : ""}
+          onClick={() => setSubTab("Settlements")}
+        >
+          <span>Đối soát Xưởng &amp; Giao vận</span>
+          <em className="tc-tab-count">{settlements.length}</em>
+        </button>
+      </div>
+
+      {subTab === "Ledger" && (
+        <section className="admin-surface admin-data-section" style={{ margin: 0 }}>
+          <div className="admin-section-head">
+            <div>
+              <p>Nhật ký hạch toán minh bạch</p>
+              <h2>{filteredLedger.length} bút toán</h2>
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <button
+                className={statusFilter === "Tất cả" ? "primary" : "outline"}
+                style={{ margin: 0, padding: "6px 12px", fontSize: 12 }}
+                onClick={() => setStatusFilter("Tất cả")}
+              >
+                Tất cả
+              </button>
+              {(["ON_HOLD", "AVAILABLE", "SETTLED", "CANCELED"] as const).map((st) => (
+                <button
+                  key={st}
+                  className={statusFilter === st ? "primary" : "outline"}
+                  style={{ margin: 0, padding: "6px 12px", fontSize: 12 }}
+                  onClick={() => setStatusFilter(st)}
+                >
+                  {LEDGER_STATUS_LABEL[st]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="admin-table-wrap">
+            <div
+              className="admin-order-row admin-table-head"
+              style={{ gridTemplateColumns: "120px 1.2fr 150px 115px 135px 1.4fr" }}
+            >
+              <span>Đơn hàng</span>
+              <span>Đối tượng</span>
+              <span>Khoản mục</span>
+              <span>Số tiền</span>
+              <span>Trạng thái</span>
+              <span>Diễn giải</span>
+            </div>
+            {filteredLedger.map((e) => (
+              <div
+                key={e.id}
+                className="admin-order-row"
+                style={{ gridTemplateColumns: "120px 1.2fr 150px 115px 135px 1.4fr" }}
+              >
+                <b>{e.orderId}</b>
+                <b>{e.partyLabel}</b>
+                <span>{ENTRY_TYPE_LABEL[e.entryType]}</span>
+                <b style={{ color: e.direction === "DEBIT" ? "var(--color-danger)" : "var(--color-success)" }}>
+                  {e.direction === "DEBIT" ? "−" : "+"}{formatPrice(e.amount)}
+                </b>
+                <i className={`p3-badge ${ledgerBadge(e.settlementStatus)}`}>
+                  {LEDGER_STATUS_LABEL[e.settlementStatus]}
+                </i>
+                <span style={{ fontSize: 12 }}>
+                  {e.note}
+                  {e.holdUntil && (
+                    <small style={{ display: "block", color: "var(--color-warning)" }}>
+                      Giữ đến: {e.holdUntil}
+                    </small>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {subTab === "Payouts" && (
+        <section className="admin-surface admin-data-section" style={{ margin: 0 }}>
+          <div className="admin-section-head">
+            <div>
+              <p>Chu kỳ ngày 15 hàng tháng</p>
+              <h2>Bảng chi trả hoa hồng (Tối thiểu 200.000đ)</h2>
+            </div>
+          </div>
+          <div className="admin-table-wrap">
+            <div
+              className="admin-order-row admin-table-head"
+              style={{ gridTemplateColumns: "1.3fr 100px 120px 120px 120px 135px 160px" }}
+            >
+              <span>Nhà thiết kế</span>
+              <span>Kỳ tháng</span>
+              <span>Hoa hồng</span>
+              <span>Truy thu</span>
+              <span>Thực nhận</span>
+              <span>Trạng thái</span>
+              <span>Thao tác</span>
+            </div>
+            {payouts.map((p) => (
+              <div
+                key={p.id}
+                className="admin-order-row"
+                style={{ gridTemplateColumns: "1.3fr 100px 120px 120px 120px 135px 160px" }}
+              >
+                <span>
+                  <b>{p.designerName}</b>
+                  <small style={{ display: "block", color: "var(--color-text-secondary)" }}>{p.note}</small>
+                </span>
+                <span>{p.periodMonth}</span>
+                <span>{formatPrice(p.grossRoyalty)}</span>
+                <span style={{ color: p.clawbackAmount > 0 ? "var(--color-danger)" : undefined }}>
+                  {p.clawbackAmount > 0 ? `−${formatPrice(p.clawbackAmount)}` : "0 ₫"}
+                </span>
+                <b>{formatPrice(p.netAmount)}</b>
+                <i className={`p3-badge ${p.status === "Paid" ? "packed" : p.status === "RolledOver" ? "warning" : "info"}`}>
+                  {PAYOUT_STATUS_LABEL[p.status]}
+                </i>
+                <span>
+                  {p.status === "Pending" ? (
+                    <button
+                      className="primary"
+                      style={{ margin: 0, padding: "7px 12px", fontSize: 12 }}
+                      onClick={() => markPayoutPaid(p.id)}
+                    >
+                      Xác nhận chuyển khoản
+                    </button>
+                  ) : (
+                    <small className="p3-mono">{p.bankRef || "Chuyển kỳ sau"}</small>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {subTab === "Settlements" && (
+        <section className="admin-surface admin-data-section" style={{ margin: 0 }}>
+          <div className="admin-section-head">
+            <div>
+              <p>Đối soát định kỳ đối tác</p>
+              <h2>Công nợ Xưởng in & Đơn vị giao vận</h2>
+            </div>
+          </div>
+          <div className="admin-table-wrap">
+            <div
+              className="admin-order-row admin-table-head"
+              style={{ gridTemplateColumns: "1.3fr 145px 120px 135px 125px 135px 150px" }}
+            >
+              <span>Đối tác</span>
+              <span>Kỳ đối soát</span>
+              <span>Phát sinh</span>
+              <span>Cấn trừ / Bồi thường</span>
+              <span>Thực trả ròng</span>
+              <span>Trạng thái</span>
+              <span>Thao tác</span>
+            </div>
+            {settlements.map((s) => (
+              <div
+                key={s.id}
+                className="admin-order-row"
+                style={{ gridTemplateColumns: "1.3fr 145px 120px 135px 125px 135px 150px" }}
+              >
+                <span>
+                  <b>{s.partnerName}</b>
+                  <small style={{ display: "block", color: "var(--color-text-secondary)" }}>{s.note}</small>
+                </span>
+                <span>{s.periodStart} – {s.periodEnd}</span>
+                <span>{formatPrice(s.grossPayable)}</span>
+                <span style={{ color: "var(--color-danger)" }}>
+                  −{formatPrice(s.debitNoteClawback + s.carrierClaimRecovered)}
+                </span>
+                <b>{formatPrice(s.netPayable)}</b>
+                <i className={`p3-badge ${s.status === "Settled" ? "packed" : s.status === "Approved" ? "info" : "warning"}`}>
+                  {SETTLEMENT_STATUS_LABEL[s.status]}
+                </i>
+                <span>
+                  {s.status !== "Settled" ? (
+                    <button className="outline" onClick={() => advanceSettlement(s.id)}>
+                      {s.status === "Reconciling" ? "Duyệt bảng kê" : "Chốt quyết toán"}
+                    </button>
+                  ) : (
+                    <small>{s.settledAt}</small>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
