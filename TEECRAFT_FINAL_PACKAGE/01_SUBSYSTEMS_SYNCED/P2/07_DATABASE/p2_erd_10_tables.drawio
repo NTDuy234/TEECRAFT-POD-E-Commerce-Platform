@@ -1,0 +1,150 @@
+<mxfile host="Electron" agent="TeeCraft-Sync">
+  <diagram id="P2_ERD_10_Tables" name="P2_ERD_10_Tables">
+    <mxGraphModel dx="1241" dy="754" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2340" pageHeight="1280" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=2;fontSize=14;" value="&lt;b&gt;ERD PHÂN HỆ P2 – ĐÚNG 10 BẢNG SỞ HỮU ĐỘC QUYỀN &amp;amp; THAM CHIẾU P1 (POSTGRESQL UUID)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="44" width="2057" x="38" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=10;spacingTop=8;fontSize=12;fontStyle=1;" value="Cụm 1: Identity dùng chung &amp;amp; Catalog Read (5 bảng P2 + Tham chiếu P1)" vertex="1">
+          <mxGeometry height="860" width="1015" x="38" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=10;spacingTop=8;fontSize=12;fontStyle=1;" value="Cụm 2: Giỏ hàng, Đơn hàng &amp;amp; Thanh toán (5 bảng P2)" vertex="1">
+          <mxGeometry height="860" width="983" x="1112" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="ref_p1_des" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;dashed=1;dashPattern=5 4;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;designs (P1)&lt;/b&gt;&lt;br&gt;PK design_id: UUID" vertex="1">
+          <mxGeometry height="56" width="180" x="68.8" y="156.2" as="geometry" />
+        </mxCell>
+        <mxCell id="ref_p1_dv" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;dashed=1;dashPattern=5 4;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;design_versions (P1)&lt;/b&gt;&lt;br&gt;PK version_id: UUID" vertex="1">
+          <mxGeometry height="56" width="195" x="318.8" y="156.2" as="geometry" />
+        </mxCell>
+        <mxCell id="ref_p1_mk" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;dashed=1;dashPattern=5 4;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;mockups (P1)&lt;/b&gt;&lt;br&gt;PK mockup_id: UUID" vertex="1">
+          <mxGeometry height="56" width="180" x="587.5" y="156.2" as="geometry" />
+        </mxCell>
+        <mxCell id="ref_p1_bp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.4;dashed=1;dashPattern=5 4;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;blank_products (P1)&lt;/b&gt;&lt;br&gt;PK blank_product_id: UUID" vertex="1">
+          <mxGeometry height="56" width="175" x="837.5" y="156.2" as="geometry" />
+        </mxCell>
+        <mxCell id="t_prod" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;4. products&lt;/b&gt;&lt;hr&gt;PK product_id: UUID&lt;br&gt;FK design_id (UQ), design_version_id (P1)&lt;br&gt;FK mockup_id, blank_product_id (P1)&lt;br&gt;• title, base_price: NUMERIC(12,2)&lt;br&gt;• status: Published|TakenDown|Inactive" vertex="1">
+          <mxGeometry height="155" width="355" x="68.8" y="281.2" as="geometry" />
+        </mxCell>
+        <mxCell id="t_pvar" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;5. product_variants&lt;/b&gt;&lt;hr&gt;PK variant_id: UUID&lt;br&gt;FK product_id: UUID → products&lt;br&gt;FK blank_product_id (P1)&lt;br&gt;• sku: VARCHAR(100) (UQ)&lt;br&gt;• size, color (UQ combo), stock, is_available" vertex="1">
+          <mxGeometry height="150" width="355" x="68.8" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="t_roles" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;1. roles&lt;/b&gt;&lt;hr&gt;PK role_id: UUID&lt;br&gt;• code: VARCHAR(30) (UQ)&lt;br&gt;  (CUSTOMER|DESIGNER|REVIEWER|OPS|ADMIN)&lt;br&gt;• name: VARCHAR(100)" vertex="1">
+          <mxGeometry height="118" width="355" x="587.5" y="281.2" as="geometry" />
+        </mxCell>
+        <mxCell id="t_users" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;2. users&lt;/b&gt;&lt;hr&gt;PK user_id: UUID&lt;br&gt;FK role_id: UUID → roles&lt;br&gt;• email: VARCHAR(255) (UQ)&lt;br&gt;• phone, full_name, password_hash&lt;br&gt;• consent_nd13_at: TIMESTAMPTZ (NFR-08)&lt;br&gt;• status: ACTIVE|LOCKED|INACTIVE" vertex="1">
+          <mxGeometry height="155" width="355" x="587.5" y="481.2" as="geometry" />
+        </mxCell>
+        <mxCell id="t_addr" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;3. addresses&lt;/b&gt;&lt;hr&gt;PK address_id: UUID&lt;br&gt;FK user_id: UUID → users&lt;br&gt;• recipient_name, phone&lt;br&gt;• street_address, ward, district, province&lt;br&gt;• is_default: BOOLEAN" vertex="1">
+          <mxGeometry height="145" width="355" x="587.5" y="731.2" as="geometry" />
+        </mxCell>
+        <mxCell id="t_carts" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;6. carts&lt;/b&gt;&lt;hr&gt;PK cart_id: UUID&lt;br&gt;FK user_id: UUID (UQ) → users&lt;br&gt;• created_at, updated_at" vertex="1">
+          <mxGeometry height="110" width="285" x="1156.2" y="156.2" as="geometry" />
+        </mxCell>
+        <mxCell id="t_citems" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;7. cart_items&lt;/b&gt;&lt;hr&gt;PK cart_item_id: UUID&lt;br&gt;FK cart_id → carts&lt;br&gt;FK product_id, variant_id → P2&lt;br&gt;FK design_version_id → P1&lt;br&gt;• quantity (1..99), UQ(cart_id, variant_id)" vertex="1">
+          <mxGeometry height="145" width="415" x="1625" y="156.2" as="geometry" />
+        </mxCell>
+        <mxCell id="t_orders" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;8. orders&lt;/b&gt;&lt;hr&gt;PK order_id: UUID&lt;br&gt;FK user_id: UUID → users&lt;br&gt;• order_code: VARCHAR(32) (UQ – cho P4 OTP)&lt;br&gt;• shipping_address_ref: VARCHAR(120) (cho P3/P4)&lt;br&gt;• shipping_address_snapshot: JSONB&lt;br&gt;• policy_version, policy_accepted_at&lt;br&gt;• subtotal, shipping_fee, total_amount&lt;br&gt;• status (11 trạng thái), approval_actor" vertex="1">
+          <mxGeometry height="225" width="415" x="1156.2" y="393.8" as="geometry" />
+        </mxCell>
+        <mxCell id="t_oitems" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;9. order_items&lt;/b&gt;&lt;hr&gt;PK order_item_id: UUID&lt;br&gt;FK order_id → orders; variant_id → P2&lt;br&gt;FK design_version_id, mockup_id → P1&lt;br&gt;• title_snapshot, sku_snapshot, unit_price, quantity&lt;br&gt;• item_source: PUBLISHED_CATALOG | CUSTOMER_UPLOAD_PHASE2&lt;br&gt;• custom_file_key (MinIO – [PHASE 2])" vertex="1">
+          <mxGeometry height="175" width="420" x="1631.2" y="731.2" as="geometry" />
+        </mxCell>
+        <mxCell id="t_pay" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontSize=11;" value="&lt;b&gt;10. payments&lt;/b&gt;&lt;hr&gt;PK payment_id: UUID&lt;br&gt;FK order_id: UUID → orders&lt;br&gt;• gateway: VNPAY|MOMO|VIETQR&lt;br&gt;• gateway_txn_id (UQ), idempotency_key (UQ)&lt;br&gt;• amount, status: Pending|Success|Failed|Timeout|Refunded&lt;br&gt;• paid_at, refunded_at" vertex="1">
+          <mxGeometry height="165" width="345" x="1156.2" y="743.8" as="geometry" />
+        </mxCell>
+        <mxCell id="r9" edge="1" parent="1" source="ref_p1_des" style="endArrow=open;dashed=1;dashPattern=5 4;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;edgeStyle=orthogonalEdgeStyle;fontSize=10;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0.25;entryY=0;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" target="t_prod" value="design_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="36.5" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r3" edge="1" parent="1" source="t_prod" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.3;edgeStyle=orthogonalEdgeStyle;fontSize=10;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" target="t_pvar" value="1..*">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="22" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r1" edge="1" parent="1" source="t_roles" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.3;edgeStyle=orthogonalEdgeStyle;fontSize=10;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" target="t_users" value="1..*">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="22" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r2" edge="1" parent="1" source="t_users" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.3;edgeStyle=orthogonalEdgeStyle;fontSize=10;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" target="t_addr" value="1..*">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="22" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r4" edge="1" parent="1" source="t_users" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.3;edgeStyle=orthogonalEdgeStyle;fontSize=10;labelBackgroundColor=none;exitX=1;exitY=0.25;entryX=0;entryY=0.5;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" target="t_carts" value="1..1">
+          <mxGeometry relative="1" x="0.3206" as="geometry">
+            <mxPoint x="41" as="offset" />
+            <Array as="points">
+              <mxPoint x="1040" y="520" />
+              <mxPoint x="1040" y="450" />
+              <mxPoint x="1093.8" y="450" />
+              <mxPoint x="1093.8" y="211.2" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r5" edge="1" parent="1" source="t_carts" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.3;edgeStyle=orthogonalEdgeStyle;fontSize=10;labelBackgroundColor=none;exitX=1;exitY=0.5;entryX=0;entryY=0.38;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" target="t_citems" value="1..*">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-15.5" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r6" edge="1" parent="1" source="t_users" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.3;edgeStyle=orthogonalEdgeStyle;fontSize=10;labelBackgroundColor=none;exitX=1;exitY=0.7;entryX=0;entryY=0.35;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" target="t_orders" value="1..*">
+          <mxGeometry relative="1" x="-0.5889" as="geometry">
+            <mxPoint x="-3.8" y="19.1" as="offset" />
+            <Array as="points">
+              <mxPoint x="942.5" y="550" />
+              <mxPoint x="1081.2" y="550" />
+              <mxPoint x="1081.2" y="472.6" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r7" edge="1" parent="1" source="t_orders" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.3;edgeStyle=orthogonalEdgeStyle;fontSize=10;labelBackgroundColor=none;exitX=1;exitY=0.7;entryX=0.3;entryY=0;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" target="t_oitems" value="1..*">
+          <mxGeometry relative="1" x="-0.2894" as="geometry">
+            <mxPoint x="-3.4" y="19.2" as="offset" />
+            <Array as="points">
+              <mxPoint x="1571.2" y="590" />
+              <mxPoint x="1757.2" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r8" edge="1" parent="1" source="t_orders" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.3;edgeStyle=orthogonalEdgeStyle;fontSize=10;labelBackgroundColor=none;exitX=0.42;exitY=1;entryX=0.5;entryY=0;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" target="t_pay" value="1..*">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="22" as="offset" />
+            <Array as="points">
+              <mxPoint x="1328.7" y="618.8" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r11" edge="1" parent="1" source="t_pvar" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.3;edgeStyle=orthogonalEdgeStyle;fontSize=10;labelBackgroundColor=none;exitX=1;exitY=0.35;entryX=0;entryY=0.82;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" target="t_citems" value="variant_id">
+          <mxGeometry relative="1" x="-0.1121" as="geometry">
+            <mxPoint y="-16.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="423.8" y="615" />
+              <mxPoint x="550" y="615" />
+              <mxPoint x="550" y="250" />
+              <mxPoint x="1000" y="250" />
+              <mxPoint x="1000" y="356.2" />
+              <mxPoint x="1581.2" y="356.2" />
+              <mxPoint x="1581.2" y="275.1" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r10" edge="1" parent="1" source="t_pvar" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontColor=#000000;strokeWidth=1.3;edgeStyle=orthogonalEdgeStyle;fontSize=10;labelBackgroundColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=1;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" target="t_oitems" value="variant_id">
+          <mxGeometry relative="1" x="-0.1455" as="geometry">
+            <mxPoint y="-34.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="290" y="981.2" />
+              <mxPoint x="1893.8" y="981.2" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="leg" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1;fontSize=11;" value="&lt;b&gt;Chú giải (Trắng Đen Chuẩn):&lt;/b&gt; [Viền liền] 10 bảng sở hữu độc quyền P2 (UUID PK/FK) | [Viền đứt] Tham chiếu FK sang P1 | &lt;i&gt;Ghi chú: `order_events` trong prototype SQLite là Outbox kỹ thuật, không nằm trong 35 bảng nghiệp vụ chuẩn hóa.&lt;/i&gt;" vertex="1">
+          <mxGeometry height="42" width="2057" x="38" y="1015" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

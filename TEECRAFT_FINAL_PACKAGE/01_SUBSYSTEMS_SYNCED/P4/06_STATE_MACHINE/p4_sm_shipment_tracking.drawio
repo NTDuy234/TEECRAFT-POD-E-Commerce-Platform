@@ -1,0 +1,180 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron" agent="TeeCraft-P4-Builder">
+  <diagram id="p4-sm-shipment" name="State Machine Shipment &amp; TrackingRequest">
+    <mxGraphModel dx="2240" dy="1080" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2240" pageHeight="1080" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=#000000;strokeWidth=1.5;fillColor=none;fontColor=#000000;fontSize=14;fontFamily=Arial;rounded=0;" value="&lt;b&gt;STATE MACHINE: VÒNG ĐỜI SHIPMENT (5 TRẠNG THÁI 3PL) &amp; TRACKINGREQUEST (3 TRẠNG THÁI OTP)&lt;/b&gt;" vertex="1">
+          <mxGeometry x="30" y="15" width="2180" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_ship" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=12.5;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;1. Vòng đời Shipment (Bảng shipments – Đồng bộ 3PL GHN/GHTK &amp; Giao thất bại tối đa 3 lần G4)&lt;/b&gt;" vertex="1">
+          <mxGeometry x="30" y="75" width="2180" height="520" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_otp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=12.5;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;2. Vòng đời TrackingRequest (Bảng tracking_requests – OTP 5 phút &amp; Khóa 15 phút NFR-05)&lt;/b&gt;" vertex="1">
+          <mxGeometry x="30" y="625" width="2180" height="425" as="geometry" />
+        </mxCell>
+        <mxCell id="s_s0" parent="1" style="shape=startState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry x="65" y="248" width="32" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="Created" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Created&lt;/b&gt;&#10;(Có tracking_number)" vertex="1">
+          <mxGeometry x="220" y="226" width="210" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="PickedUp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;PickedUp&lt;/b&gt;&#10;(3PL đã lấy hàng)" vertex="1">
+          <mxGeometry x="570" y="226" width="205" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="InTransit" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;InTransit&lt;/b&gt;&#10;(Order=Shipping)" vertex="1">
+          <mxGeometry x="920" y="226" width="205" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="Delivered" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.5;double=1;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Delivered [TERMINAL]&lt;/b&gt;&#10;(Order=Completed; mở 7d)" vertex="1">
+          <mxGeometry x="1340" y="226" width="230" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e0" parent="1" style="shape=endState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry x="1690" y="247" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="DeliveryFailed" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;dashed=1;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;DeliveryFailed&lt;/b&gt;&#10;(failed_attempts: 1..3)" vertex="1">
+          <mxGeometry x="910" y="435" width="225" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="FailedEnd" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.5;double=1;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;[CANH BAO] Hoàn kho / Đóng&lt;/b&gt;&#10;(Sau 3 lần – Lỗi khách G4)" vertex="1">
+          <mxGeometry x="1340" y="435" width="235" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e1" parent="1" style="shape=endState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry x="1690" y="456" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="note_ship" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="&lt;b&gt;State Guard &amp; Tham chiếu GHN/GHTK/BurgerPrints:&lt;/b&gt;&#10;• Chặn nhảy bước (VD: Delivered trước PickedUp) &amp; Dedup event_id.&#10;• failed_attempts &lt; 3: tự hẹn giao lại (InTransit) + báo khách.&#10;• failed_attempts == 3: Cảnh báo Ops 48h (G4): lỗi 3PL → giao lại/hoàn;&#10;  lỗi khách (sai địa chỉ/bom hàng) → hoàn kho &amp; đóng." vertex="1">
+          <mxGeometry x="1775" y="195" width="410" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="t_s0" parent="1" style="shape=startState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry x="65" y="815" width="32" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="OTPSent" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;OTPSent&lt;/b&gt;&#10;(otp_hash; hạn 5 phút)" vertex="1">
+          <mxGeometry x="245" y="793" width="225" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="Verified" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.5;double=1;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Verified [TERMINAL]&lt;/b&gt;&#10;(Render Timeline &lt;= 2s)" vertex="1">
+          <mxGeometry x="715" y="715" width="240" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="Locked" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;dashed=1;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;[CANH BAO] Locked&lt;/b&gt;&#10;(Khóa 15p khi sai &gt;= 5 lần)" vertex="1">
+          <mxGeometry x="715" y="900" width="240" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="t_e0" parent="1" style="shape=endState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry x="1080" y="736" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="note_otp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="&lt;b&gt;Bảo mật OTP (NFR-05 &amp; NĐ 13/2023):&lt;/b&gt;&#10;• OTP lưu dạng băm (otp_hash), không lưu plaintext.&#10;• Hết hạn &gt; 5 phút hoặc Resend (cooldown 60s, max 3/15p) → sinh OTPSent mới.&#10;• Nhập sai &gt;= 5 lần → Locked trong 15 phút (locked_until).&#10;• Tham chiếu: Coolmate (/order-tracking OTP) &amp; Redbubble (Order + Email)." vertex="1">
+          <mxGeometry x="1210" y="735" width="950" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="se0" edge="1" parent="1" source="s_s0" target="Created" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_se0" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="P3 Packed&#10;&amp; Tạo 3PL" vertex="1">
+          <mxGeometry x="110" y="226" width="95" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="se1" edge="1" parent="1" source="Created" target="PickedUp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_se1" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Webhook&#10;PickedUp" vertex="1">
+          <mxGeometry x="455" y="226" width="90" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="se2" edge="1" parent="1" source="PickedUp" target="InTransit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_se2" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Webhook&#10;InTransit" vertex="1">
+          <mxGeometry x="805" y="226" width="90" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="se3" edge="1" parent="1" source="InTransit" target="Delivered" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_se3" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Webhook Delivered&#10;(delivered_at)" vertex="1">
+          <mxGeometry x="1165" y="226" width="135" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="se4" edge="1" parent="1" source="Delivered" target="s_e0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="se5" edge="1" parent="1" source="InTransit" target="DeliveryFailed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;dashed=1;exitX=0.65;exitY=1;entryX=0.65;entryY=0;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_se5" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Giao thất bại&#10;(failed_attempts++)" vertex="1">
+          <mxGeometry x="1070" y="345" width="125" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="se6" edge="1" parent="1" source="DeliveryFailed" target="InTransit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=0.35;exitY=0;entryX=0.35;entryY=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_se6" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="failed &lt; 3 hoặc&#10;Ops cho giao lại" vertex="1">
+          <mxGeometry x="845" y="345" width="118" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="se7" edge="1" parent="1" source="DeliveryFailed" target="FailedEnd" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_se7" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="failed == 3 &amp;&#10;Lỗi khách (G4)" vertex="1">
+          <mxGeometry x="1170" y="435" width="125" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="se8" edge="1" parent="1" source="FailedEnd" target="s_e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="te0" edge="1" parent="1" source="t_s0" target="OTPSent" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_te0" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Mã đơn + Email&#10;khớp hợp lệ" vertex="1">
+          <mxGeometry x="112" y="793" width="115" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="te1" edge="1" parent="1" source="OTPSent" target="Verified" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.25;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="812" />
+              <mxPoint x="580" y="753" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_te1" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="OTP đúng&#10;&amp; &lt;= 5 phút" vertex="1">
+          <mxGeometry x="550" y="715" width="110" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="te2" edge="1" parent="1" source="OTPSent" target="Locked" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;dashed=1;exitX=1;exitY=0.75;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="850" />
+              <mxPoint x="580" y="938" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_te2" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Nhập sai&#10;&gt;= 5 lần" vertex="1">
+          <mxGeometry x="550" y="945" width="100" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="te3" edge="1" parent="1" source="OTPSent" target="OTPSent" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=0.5;exitY=0;entryX=0.25;entryY=0;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="358" y="730" />
+              <mxPoint x="301" y="730" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_te3" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Resend OTP (cooldown 60s) / Hết hạn 5p" vertex="1">
+          <mxGeometry x="215" y="695" width="240" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="te4" edge="1" parent="1" source="Locked" target="OTPSent" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="835" y="1010" />
+              <mxPoint x="358" y="1010" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_te4" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Sau 15 phút (NOW() &gt; locked_until) → Cho phép gửi OTP mới" vertex="1">
+          <mxGeometry x="425" y="1012" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="te5" edge="1" parent="1" source="Verified" target="t_e0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

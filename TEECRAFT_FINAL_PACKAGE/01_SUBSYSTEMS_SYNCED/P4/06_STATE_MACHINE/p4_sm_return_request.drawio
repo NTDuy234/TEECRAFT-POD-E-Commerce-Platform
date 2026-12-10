@@ -1,0 +1,191 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron" agent="TeeCraft-P4-Builder">
+  <diagram id="p4-sm-return" name="State Machine ReturnRequest &amp; Refund">
+    <mxGraphModel dx="2240" dy="1080" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2240" pageHeight="1080" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=#000000;strokeWidth=1.5;fillColor=none;fontColor=#000000;fontSize=14;fontFamily=Arial;rounded=0;" value="&lt;b&gt;STATE MACHINE: VÒNG ĐỜI RETURNREQUEST (7 TRẠNG THÁI) &amp; REFUND (3 TRẠNG THÁI)&lt;/b&gt;" vertex="1">
+          <mxGeometry x="30" y="15" width="2180" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_ret" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=12.5;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;1. Vòng đời ReturnRequest (Bảng return_requests – Chính sách POD 2.5)&lt;/b&gt;" vertex="1">
+          <mxGeometry x="30" y="75" width="2180" height="565" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_ref" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=12.5;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;2. Vòng đời con Refund (Bảng refunds – Gọi P2 Payment Service / VNPay Refund API)&lt;/b&gt;" vertex="1">
+          <mxGeometry x="30" y="670" width="2180" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="r_s0" parent="1" style="shape=startState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry x="65" y="290" width="32" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="Submitted" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Submitted&lt;/b&gt;&#10;(Khách gửi + Evidence)" vertex="1">
+          <mxGeometry x="200" y="268" width="210" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="UnderReview" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;UnderReview&lt;/b&gt;&#10;(Ops mở xem Signed URL)" vertex="1">
+          <mxGeometry x="530" y="268" width="215" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="Approved" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Approved&lt;/b&gt;&#10;(Chốt fault_party)" vertex="1">
+          <mxGeometry x="875" y="268" width="200" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="Rejected" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;dashed=1;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Rejected&lt;/b&gt;&#10;(Đổi ý / Sai size / Sai ảnh)" vertex="1">
+          <mxGeometry x="875" y="485" width="220" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="RefundPending" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;RefundPending&lt;/b&gt;&#10;(Đang gọi P2 / VNPay)" vertex="1">
+          <mxGeometry x="1215" y="268" width="215" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="Refunded" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Refunded&lt;/b&gt;&#10;(P2 xác nhận &amp; Order=Refunded)" vertex="1">
+          <mxGeometry x="1555" y="268" width="220" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="Closed" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.5;double=1;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Closed [TERMINAL]&lt;/b&gt;&#10;(Đóng hồ sơ đổi/trả)" vertex="1">
+          <mxGeometry x="1895" y="268" width="200" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="r_e0" parent="1" style="shape=endState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry x="2150" y="289" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="note_ret" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="&lt;b&gt;State Guard &amp; Tham chiếu POD (NFR-P4-02):&lt;/b&gt;&#10;• Chỉ mở Submitted trong 7 ngày từ delivered_at + bắt buộc &gt;= 1 ReturnEvidence (Printway / CoolXPrint).&#10;• Đổi ý thẩm mỹ / Khách chọn sai size → Rejected → Closed (CoolXPrint / Luật BVQLNTD Đ.37-38).&#10;• Nhánh REPRINT: Approved → Tạo đơn in bù (không thu hồi áo lỗi – BurgerPrints) → Closed." vertex="1">
+          <mxGeometry x="65" y="465" width="730" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="f_s0" parent="1" style="shape=startState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry x="65" y="815" width="32" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="Processing" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Processing&lt;/b&gt;&#10;(idempotency_key UQ)" vertex="1">
+          <mxGeometry x="250" y="793" width="230" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="Succeeded" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.5;double=1;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Succeeded [TERMINAL]&lt;/b&gt;&#10;(vnp_ResponseCode=00)" vertex="1">
+          <mxGeometry x="720" y="725" width="230" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="Failed" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;dashed=1;fontColor=#000000;fontSize=12;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;[CANH BAO] Failed&lt;/b&gt;&#10;(Lỗi gateway / Timeout)" vertex="1">
+          <mxGeometry x="720" y="910" width="230" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e0" parent="1" style="shape=endState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry x="1055" y="746" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="note_ref" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="&lt;b&gt;Quy tắc Toàn vẹn Hoàn tiền (NFR-09 / NFR-P4-02):&lt;/b&gt;&#10;• UNIQUE(return_request_id) đảm bảo 1 ReturnRequest chỉ sinh tối đa 1 bản ghi Refund.&#10;• Khi Failed: Ops đối soát và Retry thủ công BẮT BUỘC giữ nguyên idempotency_key (vnp_RequestId) tránh hoàn tiền 2 lần.&#10;• Hỗ trợ FULL (02) và PARTIAL (03) tùy fault_party (Redbubble / VNPay Refund API) + Takedown &gt;= InProduction (DL-07)." vertex="1">
+          <mxGeometry x="1180" y="755" width="980" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="re0" edge="1" parent="1" source="r_s0" target="Submitted" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_re0" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="&lt;=7 ngày&#10;+ Evidence" vertex="1">
+          <mxGeometry x="105" y="268" width="90" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="re1" edge="1" parent="1" source="Submitted" target="UnderReview" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_re1" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Ops mở&#10;hồ sơ" vertex="1">
+          <mxGeometry x="435" y="268" width="76" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="re2" edge="1" parent="1" source="UnderReview" target="Approved" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_re2" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Đạt CS 2.5&#10;(+ fault_party)" vertex="1">
+          <mxGeometry x="760" y="268" width="100" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="re3" edge="1" parent="1" source="UnderReview" target="Rejected" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;dashed=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="638" y="430" />
+              <mxPoint x="835" y="430" />
+              <mxPoint x="835" y="523" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_re3" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Đổi ý / Sai size&#10;(+ reject_reason)" vertex="1">
+          <mxGeometry x="690" y="392" width="115" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="re4" edge="1" parent="1" source="Rejected" target="Closed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;dashed=1;exitX=1;exitY=0.5;entryX=0.5;entryY=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1995" y="523" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_re4" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Gửi Email thông báo&#10;&amp; Đóng hồ sơ" vertex="1">
+          <mxGeometry x="1450" y="490" width="140" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="re5" edge="1" parent="1" source="Approved" target="RefundPending" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_re5" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="REFUND&#10;(Tạo Refund)" vertex="1">
+          <mxGeometry x="1092" y="268" width="105" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="re6" edge="1" parent="1" source="Approved" target="Closed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;dashed=1;exitX=0.5;exitY=0;entryX=0.5;entryY=0;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="975" y="165" />
+              <mxPoint x="1995" y="165" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_re6" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="REPRINT (In bù – không thu hồi áo lỗi) → Xong" vertex="1">
+          <mxGeometry x="1360" y="134" width="290" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="re7" edge="1" parent="1" source="RefundPending" target="Refunded" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_re7" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="P2 xác nhận&#10;Refund.Succeeded" vertex="1">
+          <mxGeometry x="1438" y="268" width="110" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="re8" edge="1" parent="1" source="Refunded" target="Closed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_re8" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Order=Refunded&#10;&amp; Email GD" vertex="1">
+          <mxGeometry x="1785" y="268" width="100" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="re9" edge="1" parent="1" source="Closed" target="r_e0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fe0" edge="1" parent="1" source="f_s0" target="Processing" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_fe0" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="initiateRefund&#10;(type 02|03)" vertex="1">
+          <mxGeometry x="115" y="793" width="110" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="fe1" edge="1" parent="1" source="Processing" target="Succeeded" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.25;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="812" />
+              <mxPoint x="580" y="763" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_fe1" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="VNPay 00&#10;Payment.Refunded" vertex="1">
+          <mxGeometry x="550" y="725" width="130" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="fe2" edge="1" parent="1" source="Processing" target="Failed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;dashed=1;exitX=1;exitY=0.75;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="850" />
+              <mxPoint x="580" y="948" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_fe2" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Gateway lỗi /&#10;Timeout" vertex="1">
+          <mxGeometry x="550" y="955" width="115" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="fe3" edge="1" parent="1" source="Failed" target="Processing" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="835" y="1020" />
+              <mxPoint x="365" y="1020" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_fe3" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Ops Retry (Giữ nguyên idempotency_key)" vertex="1">
+          <mxGeometry x="475" y="1022" width="240" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="fe4" edge="1" parent="1" source="Succeeded" target="f_e0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
