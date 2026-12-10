@@ -2,7 +2,7 @@
 
 Hệ thống thương mại điện tử **Print-on-Demand (POD)** xây dựng theo kiến trúc **Layered Architecture + Modular Monolith**, tích hợp **35 bảng CSDL** chuẩn hóa theo nguyên tắc Single-Writer giữa 4 phân hệ **P1 – P2 – P3 – P4**.
 
-- **Figma Make Reference UI (bản mới nhất):** https://www.figma.com/make/jfyOkFGK8NEqQjF8CIrgfM
+- **Figma Make Reference UI (bản FINAL CLEAN):** https://www.figma.com/make/HMFttvu8zX7BF1VB4BUDsY
 - **GitHub Repository:** https://github.com/NTDuy234/TEECRAFT-POD-E-Commerce-Platform
 
 ---

@@ -15,38 +15,63 @@ export function Home({
 
   return (
     <main>
-      {/* Clean Bright TeeFury-Styled Hero */}
-      <section className="tf-home-hero" style={{ marginTop: 24 }}>
-        <div className="tf-home-hero-copy">
-          <p className="page-kicker">Thiết kế độc bản từ họa sĩ Việt</p>
-          <h1>
-            Áo thun nghệ sĩ độc bản.
-            <br />
-            In sắc nét theo từng đơn hàng.
-          </h1>
-          <p className="tf-home-hero-desc">
-            Chọn thiết kế sáng tạo, ướm thử màu phôi áo trực tiếp và nhận sản phẩm in sắc nét, bền màu.
-          </p>
-          <div className="tf-home-hero-actions">
-            <button className="primary" onClick={onProducts}>
-              Khám phá bộ sưu tập <Icon name="arrow" size={16} />
-            </button>
-            <button className="outline" onClick={() => onSelect(products[0].id)}>
-              Xem mẫu nổi bật
-            </button>
+      {/* Full-Bleed TeeFury Graphic Hero Banner (matching g1_teefury_home.png) */}
+      <section className="tf-home-hero-full">
+        <div className="tf-hero-burst-inner">
+          <div className="tf-hero-copy-center">
+            <span className="tf-hero-promo-badge">BỘ SƯU TẬP MỚI · IN THEO ĐƠN</span>
+            <h1>
+              ÁO THUN ĐỒ HỌA ĐỘC BẢN
+              <br />
+              ƯU ĐÃI ĐẶC BIỆT TRONG NGÀY
+            </h1>
+            <p>
+              Hơn 500 thiết kế từ cộng đồng họa sĩ độc lập Việt Nam · In DTG sắc nét trên phôi
+              Cotton 250gsm.
+            </p>
+            <div className="tf-hero-cta-row">
+              <button className="tf-hero-code-btn" onClick={onProducts}>
+                MÃ GIẢM 15%: <b>TEECRAFT</b>
+              </button>
+              <button className="tf-hero-shop-btn" onClick={onProducts}>
+                MUA NGAY <Icon name="arrow" size={16} />
+              </button>
+            </div>
+          </div>
+
+          <div className="tf-hero-visual">
+            {heroPair.map((item) => (
+              <button key={item.id} className="tf-hero-card" onClick={() => onSelect(item.id)}>
+                <img src={item.image} alt={item.name} />
+                <span className="tf-hero-card-meta">bởi {item.designer}</span>
+                <strong>{item.name}</strong>
+              </button>
+            ))}
           </div>
         </div>
-
-        <div className="tf-hero-visual">
-          {heroPair.map((item) => (
-            <button key={item.id} className="tf-hero-card" onClick={() => onSelect(item.id)}>
-              <img src={item.image} alt={item.name} />
-              <span className="tf-hero-card-meta">bởi {item.designer}</span>
-              <strong>{item.name}</strong>
-            </button>
-          ))}
-        </div>
       </section>
+
+      {/* Full-width Black Countdown Strip (matching TeeFury Battle/Deal bar) */}
+      <div className="tf-countdown-bar">
+        <span className="tf-countdown-label">ƯU ĐÃI TRONG NGÀY KẾT THÚC SAU:</span>
+        <div className="tf-countdown-tiles">
+          <div className="tf-cd-tile">
+            <b>15</b>
+            <small>GIỜ</small>
+          </div>
+          <div className="tf-cd-tile">
+            <b>40</b>
+            <small>PHÚT</small>
+          </div>
+          <div className="tf-cd-tile">
+            <b>06</b>
+            <small>GIÂY</small>
+          </div>
+        </div>
+        <button className="tf-cd-link" onClick={onProducts}>
+          XEM TẤT CẢ MẪU HÔM NAY →
+        </button>
+      </div>
 
       <section className="category-strip">
         {["Mới ra mắt", "Nghệ thuật Việt", "Đồ họa tối giản", "Văn hóa Gen Z"].map((c, i) => (

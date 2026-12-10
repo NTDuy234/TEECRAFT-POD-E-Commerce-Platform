@@ -5,8 +5,7 @@ import type { StoreOrder } from "../../../domain/order";
 import { formatPrice } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
 import { Modal } from "../../../components/ui/Modal";
-
-const ORDER_STEPS = ["Đã duyệt", "Đang in", "Đã đóng gói", "Đang giao", "Hoàn tất"] as const;
+import { ShopeeBuyerShell } from "../components/ShopeeBuyerShell";
 
 const BUYER_TABS: Array<{ label: string; match: (status: string) => boolean }> = [
   { label: "Tất cả", match: () => true },
@@ -16,7 +15,7 @@ const BUYER_TABS: Array<{ label: string; match: (status: string) => boolean }> =
     match: (s) => ["Đã duyệt", "Chờ sản xuất", "Đang in", "Đã đóng gói"].includes(s),
   },
   { label: "Đang giao", match: (s) => s === "Đang giao" },
-  { label: "Hoàn tất", match: (s) => s === "Hoàn tất" },
+  { label: "Hoàn thành", match: (s) => s === "Hoàn tất" },
   { label: "Đã hủy", match: (s) => s === "Đã hủy" },
 ];
 
@@ -30,6 +29,7 @@ export function MyOrders({
   setView: (v: View) => void;
 }) {
   const [activeTab, setActiveTab] = useState<string>("Tất cả");
+  const [query, setQuery] = useState("");
   const [cancelTarget, setCancelTarget] = useState<StoreOrder | null>(null);
   const [cancelReason, setCancelReason] = useState("Đổi ý / Muốn đặt mẫu thiết kế khác");
   const [cancelFeedback, setCancelFeedback] = useState<{
@@ -38,17 +38,13 @@ export function MyOrders({
     message: string;
   } | null>(null);
 
-  const badgeTone = (status: string) => {
-    if (status === "Hoàn tất" || status === "Đã duyệt" || status === "Đã đóng gói") return "status-ok";
-    if (status === "Đã hủy" || status === "Từ chối") return "status-fail";
-    if (status === "Chờ thanh toán" || status === "Đang in" || status === "Đang giao")
-      return "status-warn";
-    return "status-neutral";
-  };
-
   const handleConfirmCancel = () => {
     if (!cancelTarget) return;
-    if (cancelTarget.canRevoke === false || cancelTarget.status === "Đang in" || cancelTarget.status === "Đã đóng gói") {
+    if (
+      cancelTarget.canRevoke === false ||
+      cancelTarget.status === "Đang in" ||
+      cancelTarget.status === "Đã đóng gói"
+    ) {
       setCancelFeedback({
         orderId: cancelTarget.id,
         ok: false,
@@ -81,152 +77,168 @@ export function MyOrders({
     setCancelTarget(null);
   };
 
+  const currentTab = BUYER_TABS.find((t) => t.label === activeTab) || BUYER_TABS[0];
+  const filteredOrders = orders.filter((o) => {
+    if (!currentTab.match(o.status)) return false;
+    if (!query.trim()) return true;
+    const q = query.trim().toLowerCase();
+    return (
+      o.id.toLowerCase().includes(q) ||
+      o.lines.some((line) => line.name.toLowerCase().includes(q))
+    );
+  });
+
   return (
-    <main className="service-page">
-      <div className="service-intro">
-        <p className="page-kicker">Khách hàng</p>
-        <h1>Đơn hàng của tôi</h1>
-        <span>
-          Theo dõi tiến độ từ lúc thanh toán đến khi giao hàng. Hỗ trợ hủy đơn trước khi xưởng bắt
-          đầu in.
-        </span>
+    <ShopeeBuyerShell activeView="my-orders" setView={setView}>
+      <div className="tc-sh-tabs-bar" role="tablist" aria-label="Trạng thái đơn mua">
+        {BUYER_TABS.map((tab) => {
+          const count = orders.filter((o) => tab.match(o.status)).length;
+          return (
+            <button
+              key={tab.label}
+              type="button"
+              className={activeTab === tab.label ? "active" : ""}
+              onClick={() => setActiveTab(tab.label)}
+            >
+              {tab.label} {count > 0 ? `(${count})` : ""}
+            </button>
+          );
+        })}
       </div>
 
-      {(() => {
-        const currentTab = BUYER_TABS.find((t) => t.label === activeTab) || BUYER_TABS[0];
-        const filteredOrders = orders.filter((o) => currentTab.match(o.status));
-        return (
-          <>
-            <div className="tc-shopee-tabs" style={{ maxWidth: "1040px", margin: "0 auto 20px" }}>
-              {BUYER_TABS.map((tab) => {
-                const count = orders.filter((o) => tab.match(o.status)).length;
-                return (
-                  <button
-                    key={tab.label}
-                    type="button"
-                    className={activeTab === tab.label ? "active" : ""}
-                    onClick={() => setActiveTab(tab.label)}
-                  >
-                    <span>{tab.label}</span>
-                    <em className="tc-tab-count">{count}</em>
-                  </button>
-                );
-              })}
-            </div>
+      <div className="tc-sh-search-box">
+        <Icon name="search" size={16} />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Bạn có thể tìm kiếm theo tên nghệ sĩ, mã đơn hàng hoặc tên sản phẩm"
+        />
+      </div>
 
-            {cancelFeedback && (
-              <div
-                className={`tc-alert-banner ${cancelFeedback.ok ? "success" : "danger"}`}
-                style={{ maxWidth: "1040px", margin: "0 auto 20px" }}
-              >
-                <Icon name={cancelFeedback.ok ? "check" : "alert"} size={18} />
-                <div>
-                  <b>
-                    {cancelFeedback.ok
-                      ? `Hủy đơn ${cancelFeedback.orderId} thành công`
-                      : `Không thể hủy đơn ${cancelFeedback.orderId}`}
-                  </b>
-                  <p>{cancelFeedback.message}</p>
-                </div>
-              </div>
-            )}
+      {cancelFeedback && (
+        <div
+          className={`tc-alert-banner ${cancelFeedback.ok ? "success" : "danger"}`}
+          style={{ marginBottom: 12 }}
+        >
+          <Icon name={cancelFeedback.ok ? "check" : "alert"} size={18} />
+          <div>
+            <b>
+              {cancelFeedback.ok
+                ? `Hủy đơn ${cancelFeedback.orderId} thành công`
+                : `Không thể hủy đơn ${cancelFeedback.orderId}`}
+            </b>
+            <p>{cancelFeedback.message}</p>
+          </div>
+        </div>
+      )}
 
-            <div className="tc-my-orders-list">
-              {filteredOrders.length === 0 ? (
-                <div className="admin-surface" style={{ padding: "36px 24px", textAlign: "center" }}>
-                  <b style={{ display: "block", marginBottom: "6px" }}>
-                    Chưa có đơn hàng ở trạng thái "{activeTab}"
-                  </b>
-                  <span style={{ color: "var(--color-text-secondary)", fontSize: "14px" }}>
-                    Bạn có thể chuyển sang tab "Tất cả" hoặc tiếp tục khám phá các mẫu áo mới.
-                  </span>
-                </div>
-              ) : (
-                filteredOrders.map((order) => {
-          const stepIdx = ORDER_STEPS.indexOf(order.status as (typeof ORDER_STEPS)[number]);
-          const isCanceled = order.status === "Đã hủy";
-          const canRequestCancel =
-            !isCanceled && order.status !== "Đang giao" && order.status !== "Hoàn tất";
+      <div className="tc-sh-order-list">
+        {filteredOrders.length === 0 ? (
+          <div className="tc-sh-empty-card">
+            <Icon name="orders" size={40} />
+            <b>Chưa có đơn hàng ở mục "{activeTab}"</b>
+            <span>Hãy thử chuyển sang tab "Tất cả" hoặc tiếp tục khám phá mẫu áo mới.</span>
+          </div>
+        ) : (
+          filteredOrders.map((order) => {
+            const isCanceled = order.status === "Đã hủy";
+            const canRequestCancel =
+              !isCanceled && order.status !== "Đang giao" && order.status !== "Hoàn tất";
 
-          return (
-            <article className="admin-surface tc-order-card" key={order.id}>
-              <div className="tc-order-card-head">
-                <div>
-                  <b>{order.id}</b>
-                  <small>
-                    Đặt lúc {order.date} · {order.paymentMethod} ({order.payment})
-                  </small>
-                </div>
-                <div className="tc-order-head-right">
-                  <i className={`tc-status-badge ${badgeTone(order.status)}`}>{order.status}</i>
-                  <strong>{formatPrice(order.total)}</strong>
-                </div>
-              </div>
-
-              <div className="tc-order-lines">
-                {order.lines.map((line) => (
-                  <div className="tc-order-line" key={`${line.productId}-${line.color}-${line.size}`}>
-                    <img src={line.image} alt={line.name} />
-                    <div>
-                      <b>{line.name}</b>
-                      <small>
-                        {line.color} · Size {line.size} · {line.printSide || "Mặt trước"} · SL{" "}
-                        {line.quantity}
-                      </small>
-                    </div>
-                    <span>{formatPrice(line.unitPrice * line.quantity)}</span>
+            return (
+              <article className="tc-sh-order-card" key={order.id}>
+                <div className="tc-sh-order-head">
+                  <div className="tc-sh-shop-left">
+                    <span className="tc-sh-mall-badge">TeeCraft Studio</span>
+                    <b>Đơn hàng {order.id}</b>
+                    <button
+                      type="button"
+                      className="tc-sh-shop-btn"
+                      onClick={() => setView("products")}
+                    >
+                      Xem Shop
+                    </button>
                   </div>
-                ))}
-              </div>
+                  <div className="tc-sh-status-right">
+                    <span className="tc-sh-delivery-hint">
+                      <Icon name="truck" size={14} />
+                      {order.status === "Hoàn tất"
+                        ? "Giao hàng thành công"
+                        : order.status === "Đang in"
+                          ? "Xưởng đang in — không thể hủy"
+                          : `Thanh toán: ${order.payment}`}
+                    </span>
+                    <span className="tc-sh-status-sep">|</span>
+                    <strong className="tc-sh-status-upper">{order.status.toUpperCase()}</strong>
+                  </div>
+                </div>
 
-              {!isCanceled && (
-                <div className="tc-order-progress">
-                  {ORDER_STEPS.map((st, idx) => (
-                    <div key={st} className={idx <= stepIdx ? "done" : ""}>
-                      <i>{idx <= stepIdx ? "✓" : idx + 1}</i>
-                      <span>{st}</span>
+                <div className="tc-sh-order-body">
+                  {order.lines.map((line) => (
+                    <div
+                      className="tc-sh-order-line"
+                      key={`${line.productId}-${line.color}-${line.size}`}
+                    >
+                      <img src={line.image} alt={line.name} />
+                      <div className="tc-sh-line-info">
+                        <b>{line.name}</b>
+                        <small>
+                          Phân loại hàng: {line.color}, Size {line.size} ·{" "}
+                          {line.printSide || "Mặt trước"}
+                        </small>
+                        <span>x{line.quantity}</span>
+                      </div>
+                      <div className="tc-sh-line-price">
+                        {formatPrice(line.unitPrice * line.quantity)}
+                      </div>
                     </div>
                   ))}
                 </div>
-              )}
 
-              {order.status === "Đang in" && (
-                <div className="tc-alert-banner warning" style={{ marginTop: "12px" }}>
-                  <Icon name="alert" size={16} />
-                  <span>
-                    Đơn hàng đang được in tại xưởng — không thể hủy đơn lúc này.
-                  </span>
+                <div className="tc-sh-order-footer">
+                  <div className="tc-sh-total-row">
+                    <span>Thành tiền:</span>
+                    <strong>{formatPrice(order.total)}</strong>
+                  </div>
+
+                  <div className="tc-sh-footer-actions">
+                    <span className="tc-sh-date-note">
+                      Đặt lúc {order.date} · {order.paymentMethod}
+                    </span>
+                    <div className="tc-sh-btn-group">
+                      <button
+                        type="button"
+                        className="tc-sh-btn-primary"
+                        onClick={() => setView("tracking")}
+                      >
+                        Theo dõi hành trình
+                      </button>
+                      {order.status === "Hoàn tất" && (
+                        <button
+                          type="button"
+                          className="tc-sh-btn-outline"
+                          onClick={() => setView("returns")}
+                        >
+                          Yêu cầu Đổi/Trả
+                        </button>
+                      )}
+                      {canRequestCancel && (
+                        <button
+                          type="button"
+                          className="tc-sh-btn-outline"
+                          onClick={() => setCancelTarget(order)}
+                        >
+                          {order.canRevoke ? "Hủy đơn hàng" : "Thử hủy (Đang in)"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              )}
-
-              <div className="tc-order-card-actions">
-                <button className="outline" onClick={() => setView("tracking")}>
-                  Tra cứu Timeline OTP
-                </button>
-                {order.status === "Hoàn tất" && (
-                  <button className="primary dark" onClick={() => setView("returns")}>
-                    Yêu cầu Đổi/Trả (7 ngày)
-                  </button>
-                )}
-                {canRequestCancel && (
-                  <button
-                    className={order.canRevoke ? "reject-button" : "outline"}
-                    onClick={() => setCancelTarget(order)}
-                  >
-                    {order.canRevoke
-                      ? "Yêu cầu hủy đơn"
-                      : "Thử hủy đơn (Xưởng đang in)"}
-                  </button>
-                )}
-              </div>
-            </article>
-          );
-        })
-              )}
-            </div>
-          </>
-        );
-      })()}
+              </article>
+            );
+          })
+        )}
+      </div>
 
       <Modal open={Boolean(cancelTarget)} onClose={() => setCancelTarget(null)}>
         <p className="page-kicker">Xác nhận thu hồi đơn trước khi in</p>
@@ -252,6 +264,6 @@ export function MyOrders({
           </button>
         </div>
       </Modal>
-    </main>
+    </ShopeeBuyerShell>
   );
 }

@@ -593,22 +593,24 @@ export function Designer({
         )}
 
         {activeStep === 2 && (
-          <div className="tc-mockup-editor-layout">
-            <section className="designer-panel tc-mockup-canvas-panel">
-              <div className="tc-mockup-toolbar">
-                <div className="mockup-switch">
-                  {(["Mặt trước", "Mặt sau"] as const).map((side) => (
-                    <button
-                      className={mockupSide === side ? "active" : ""}
-                      onClick={() => setMockupSide(side)}
-                      key={side}
-                    >
-                      {side}
-                    </button>
-                  ))}
-                </div>
+          <div className="tc-pr-editor-wrap">
+            <div className="tc-pr-editor-main">
+              {/* Left 72px Printify Vertical Tool Rail */}
+              <div className="tc-pr-tool-rail">
                 <button
-                  className="outline"
+                  type="button"
+                  title="Quay lại Bước 1"
+                  onClick={() => {
+                    setActive("Tải mẫu mới");
+                    setWizardStep(1);
+                  }}
+                >
+                  <Icon name="arrow" size={16} />
+                  <span>Tải file</span>
+                </button>
+                <button
+                  type="button"
+                  className="active"
                   onClick={() => {
                     setOffsetX(0);
                     setOffsetY(-6);
@@ -616,122 +618,185 @@ export function Designer({
                     setRotationDeg(0);
                   }}
                 >
-                  Căn giữa vùng in
+                  <Icon name="image" size={16} />
+                  <span>Vùng in</span>
                 </button>
-              </div>
-
-              <div className="tc-editor-stage">
-                <MockupCanvas
-                  shirtColor={activePreviewColor}
-                  artworkSrc={photos[2]}
-                  artworkAlt="Xem trước artwork trên áo"
-                  printSide={mockupSide}
-                  offsetX={offsetX}
-                  offsetY={offsetY}
-                  scale={scale}
-                  rotationDeg={rotationDeg}
-                  showSafeZone
-                />
-              </div>
-            </section>
-
-            <aside className="tc-mockup-controls">
-              <div className="mockup-title">
-                <div>
-                  <p>Cấu hình phôi & vị trí in</p>
-                  <span>Cập nhật xem trước tức thì</span>
-                </div>
-                <Icon name="edit" size={18} />
-              </div>
-
-              <label className="tc-editor-label">
-                Chọn dòng phôi áo
-                <select value={blankProduct} onChange={(e) => setBlankProduct(e.target.value)}>
-                  {BLANK_PRODUCTS.map((bp) => (
-                    <option key={bp} value={bp}>
-                      {bp}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <div className="tc-selling-colors-block">
-                <span>Bật/tắt màu phôi bán ra ({sellingColors.length} màu)</span>
-                <div className="tc-selling-colors-grid">
-                  {COLOR_SWATCHES.map((c) => {
-                    const enabled = sellingColors.includes(c.hex);
-                    return (
-                      <button
-                        key={c.hex}
-                        type="button"
-                        className={`tc-selling-color-chip ${enabled ? "enabled" : ""} ${
-                          activePreviewColor === c.hex ? "previewing" : ""
-                        }`}
-                        onClick={() => toggleSellingColor(c.hex)}
-                      >
-                        <i style={{ backgroundColor: c.hex }} />
-                        <span>{c.name}</span>
-                        <b>{enabled ? "Bật" : "Tắt"}</b>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="tc-sliders-box">
-                <label>
-                  Dịch ngang (X): <b>{offsetX} px</b>
-                  <input
-                    type="range"
-                    min={-40}
-                    max={40}
-                    value={offsetX}
-                    onChange={(e) => setOffsetX(Number(e.target.value))}
-                  />
-                </label>
-                <label>
-                  Dịch dọc (Y): <b>{offsetY} px</b>
-                  <input
-                    type="range"
-                    min={-40}
-                    max={40}
-                    value={offsetY}
-                    onChange={(e) => setOffsetY(Number(e.target.value))}
-                  />
-                </label>
-                <label>
-                  Tỉ lệ hình in: <b>{scale}%</b>
-                  <input
-                    type="range"
-                    min={60}
-                    max={130}
-                    value={scale}
-                    onChange={(e) => setScale(Number(e.target.value))}
-                  />
-                </label>
-                <label>
-                  Góc xoay: <b>{rotationDeg}°</b>
-                  <input
-                    type="range"
-                    min={-15}
-                    max={15}
-                    value={rotationDeg}
-                    onChange={(e) => setRotationDeg(Number(e.target.value))}
-                  />
-                </label>
-              </div>
-
-              <div className="tc-wizard-footer vertical">
                 <button
-                  className="add-main"
-                  onClick={() => {
-                    setActive("Tải mẫu mới");
-                    setWizardStep(3);
-                  }}
+                  type="button"
+                  onClick={() => setMockupSide(mockupSide === "Mặt trước" ? "Mặt sau" : "Mặt trước")}
                 >
-                  Tiếp tục: Nhập thông tin & Gửi duyệt <Icon name="arrow" />
+                  <Icon name="refresh" size={16} />
+                  <span>Đổi mặt</span>
                 </button>
+              </div>
+
+              {/* Center #F7F7F2 Printify Garment Canvas */}
+              <section className="tc-pr-canvas-area">
+                <div className="tc-pr-canvas-topbar">
+                  <button
+                    type="button"
+                    className="outline"
+                    style={{ padding: "5px 12px", fontSize: 12 }}
+                    onClick={() => {
+                      setOffsetX(0);
+                      setOffsetY(-6);
+                      setScale(100);
+                      setRotationDeg(0);
+                    }}
+                  >
+                    Căn giữa vùng in
+                  </button>
+                  <div className="tc-pr-mode-seg">
+                    <button
+                      type="button"
+                      className="active"
+                      onClick={() => setMockupSide("Mặt trước")}
+                    >
+                      Chỉnh sửa
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOffsetX(0);
+                        setOffsetY(-6);
+                      }}
+                    >
+                      Xem trước
+                    </button>
+                  </div>
+                </div>
+
+                <div className="tc-pr-stage-center">
+                  <MockupCanvas
+                    shirtColor={activePreviewColor}
+                    artworkSrc={photos[2]}
+                    artworkAlt="Xem trước artwork trên áo"
+                    printSide={mockupSide}
+                    offsetX={offsetX}
+                    offsetY={offsetY}
+                    scale={scale}
+                    rotationDeg={rotationDeg}
+                    showSafeZone
+                  />
+                </div>
+
+                <div className="tc-pr-view-pills">
+                  {(["Mặt trước", "Mặt sau"] as const).map((side) => (
+                    <button
+                      key={side}
+                      type="button"
+                      className={mockupSide === side ? "active" : ""}
+                      onClick={() => setMockupSide(side)}
+                    >
+                      {side}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              {/* Right Printify Inspector (Compact Circular Swatches + Transform Sliders) */}
+              <aside className="tc-pr-inspector">
+                <div className="mockup-title">
+                  <div>
+                    <p>Cấu hình phôi &amp; vị trí in</p>
+                    <span>Vùng in 35×45 cm · {mockupSide}</span>
+                  </div>
+                  <Icon name="edit" size={16} />
+                </div>
+
+                <label className="tc-editor-label">
+                  Dòng phôi áo
+                  <select value={blankProduct} onChange={(e) => setBlankProduct(e.target.value)}>
+                    {BLANK_PRODUCTS.map((bp) => (
+                      <option key={bp} value={bp}>
+                        {bp}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="tc-selling-colors-block">
+                  <span>Màu phôi bán ra ({sellingColors.length} màu đã chọn)</span>
+                  <div className="tc-pr-swatch-circles">
+                    {COLOR_SWATCHES.map((c) => {
+                      const enabled = sellingColors.includes(c.hex);
+                      return (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          title={`${c.name} (${enabled ? "Đang bật" : "Đang tắt"})`}
+                          className={`tc-pr-circle-swatch ${enabled ? "enabled" : ""} ${
+                            activePreviewColor === c.hex ? "previewing" : ""
+                          }`}
+                          style={{ backgroundColor: c.hex }}
+                          onClick={() => toggleSellingColor(c.hex)}
+                        >
+                          {enabled && <Icon name="check" size={12} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="tc-sliders-box">
+                  <label>
+                    Dịch ngang (X): <b>{offsetX} px</b>
+                    <input
+                      type="range"
+                      min={-40}
+                      max={40}
+                      value={offsetX}
+                      onChange={(e) => setOffsetX(Number(e.target.value))}
+                    />
+                  </label>
+                  <label>
+                    Dịch dọc (Y): <b>{offsetY} px</b>
+                    <input
+                      type="range"
+                      min={-40}
+                      max={40}
+                      value={offsetY}
+                      onChange={(e) => setOffsetY(Number(e.target.value))}
+                    />
+                  </label>
+                  <label>
+                    Tỉ lệ hình in: <b>{scale}%</b>
+                    <input
+                      type="range"
+                      min={60}
+                      max={130}
+                      value={scale}
+                      onChange={(e) => setScale(Number(e.target.value))}
+                    />
+                  </label>
+                  <label>
+                    Góc xoay: <b>{rotationDeg}°</b>
+                    <input
+                      type="range"
+                      min={-15}
+                      max={15}
+                      value={rotationDeg}
+                      onChange={(e) => setRotationDeg(Number(e.target.value))}
+                    />
+                  </label>
+                </div>
+              </aside>
+            </div>
+
+            {/* Sticky Printify Bottom Action Bar */}
+            <div className="tc-pr-bottom-bar">
+              <div className="tc-pr-zoom-pill">
+                <button type="button" onClick={() => setScale((s) => Math.max(60, s - 10))}>
+                  −
+                </button>
+                <span>{scale}%</span>
+                <button type="button" onClick={() => setScale((s) => Math.min(130, s + 10))}>
+                  +
+                </button>
+              </div>
+              <div style={{ display: "flex", gap: 10 }}>
                 <button
+                  type="button"
                   className="outline"
                   onClick={() => {
                     setActive("Tải mẫu mới");
@@ -740,8 +805,18 @@ export function Designer({
                 >
                   Quay lại Bước 1
                 </button>
+                <button
+                  type="button"
+                  className="tc-pr-save-btn"
+                  onClick={() => {
+                    setActive("Tải mẫu mới");
+                    setWizardStep(3);
+                  }}
+                >
+                  Lưu sản phẩm &amp; Tiếp tục →
+                </button>
               </div>
-            </aside>
+            </div>
           </div>
         )}
 

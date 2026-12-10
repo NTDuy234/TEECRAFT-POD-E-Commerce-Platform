@@ -87,6 +87,10 @@ export function Cart({
       ) : (
         <div className="cart-layout">
           <div className="cart-list">
+            <div className="tc-cart-col-header">
+              <span>Sản phẩm</span>
+              <span>Thành tiền</span>
+            </div>
             {enriched.map(({ entry, product }) => {
               const blocked = !entry.isAvailable || entry.isTakenDown;
               return (
@@ -136,6 +140,16 @@ export function Cart({
           </div>
           <aside className="summary">
             <h2>Tóm tắt đơn hàng</h2>
+            <div className="tc-free-ship-bar">
+              <span>
+                {subtotal >= 499000
+                  ? "Bạn đã đủ điều kiện Miễn phí vận chuyển!"
+                  : `Mua thêm ${formatPrice(499000 - subtotal)} để được Miễn phí vận chuyển`}
+              </span>
+              <div className="tc-free-ship-track">
+                <i style={{ width: `${Math.min(100, Math.round((subtotal / 499000) * 100))}%` }} />
+              </div>
+            </div>
             <div>
               <span>Tạm tính</span>
               <b>{formatPrice(subtotal)}</b>

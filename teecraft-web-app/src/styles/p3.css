@@ -1809,3 +1809,1200 @@ header.tc-portal-header {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =========================================================
+   Batch 1 — 85–90% TeeFury Storefront Alignment
+   ========================================================= */
+.tc-role-fab-wrap {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.tc-role-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #18181b;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+}
+.tc-fab-demo-dot {
+  font-style: normal;
+  background: #5534eb;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.tc-role-popover {
+  width: 256px;
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tc-role-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #111827;
+}
+.tc-role-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.tc-role-popover-list button {
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid #e3e8ee;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+}
+.tc-role-popover-list button.active {
+  background: #00b9bd;
+  border-color: #00b9bd;
+  color: #ffffff;
+}
+.tc-demo-switch-btn {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+  font-size: 12px;
+  color: #334155;
+  text-align: left;
+}
+.tc-demo-switch-btn.active {
+  background: #eef2ff;
+  border-color: #5534eb;
+  color: #5534eb;
+}
+
+/* Full-bleed TeeFury Home Hero & Countdown Strip */
+.tf-home-hero-full {
+  width: 100%;
+  background: linear-gradient(125deg, #0d2235 0%, #104e5b 54%, #008c92 100%);
+  color: #ffffff;
+  padding: 40px 5vw;
+}
+.tf-hero-burst-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 32px;
+  align-items: center;
+}
+.tf-hero-copy-center h1 {
+  margin: 10px 0 12px;
+  font-size: clamp(28px, 3.2vw, 44px);
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+.tf-hero-copy-center p {
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.92);
+  max-width: 520px;
+}
+.tf-hero-promo-badge {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ccfbf1;
+  border: 1px solid rgba(204, 251, 241, 0.35);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+.tf-hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.tf-hero-code-btn {
+  background: #5534eb;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  padding: 11px 22px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tf-hero-shop-btn {
+  background: #ffffff;
+  color: #111827;
+  border: none;
+  border-radius: 999px;
+  padding: 11px 22px;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tf-countdown-bar {
+  width: 100%;
+  background: #0a0a0a;
+  color: #ffffff;
+  padding: 12px 5vw;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.tf-countdown-label {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #f8fafc;
+}
+.tf-countdown-tiles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tf-cd-tile {
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  padding: 4px 10px;
+  text-align: center;
+  min-width: 52px;
+}
+.tf-cd-tile b {
+  display: block;
+  font-size: 16px;
+  line-height: 1.1;
+  color: #ffffff;
+}
+.tf-cd-tile small {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: #9ca3af;
+}
+.tf-cd-link {
+  background: transparent;
+  border: none;
+  color: #00b9bd;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Full-bleed TeeFury Catalog & Dropdown Filter Bar */
+.catalog-page.tf-catalog-full {
+  padding: 0 0 64px;
+  max-width: 100%;
+}
+.tf-catalog-banner.tf-catalog-banner-bleed {
+  border-radius: 0;
+  margin: 0 0 24px;
+  padding: 28px 5vw;
+  background: linear-gradient(110deg, #007e82 0%, #00b9bd 55%, #0e7490 100%);
+}
+.tf-catalog-banner-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.tf-catalog-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.tf-dropdown-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0 18px;
+  border-bottom: 1px solid #e3e8ee;
+  margin-bottom: 18px;
+}
+.tf-catalog-search {
+  flex: 1 1 210px;
+  min-width: 180px;
+  background: #ffffff;
+  border-radius: 4px;
+  height: 38px;
+}
+.tf-catalog-search input {
+  width: 100%;
+}
+.tf-select-filter {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+  cursor: pointer;
+}
+.tf-unfilter-btn {
+  height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 4px;
+  background: #00b9bd;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.tf-results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.tf-results-left {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.tf-results-left h2.tf-results-count {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #111827;
+}
+.tf-results-left span {
+  font-size: 13px;
+  color: #64748b;
+}
+.tf-pager-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.tf-pager-sq {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.tf-pager-sq.active {
+  background: #00b9bd;
+  border-color: #00b9bd;
+  color: #ffffff;
+}
+.tf-pager-sq:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* PDP Left-Gutter Gallery & 2-Col Fit Grid */
+.tf-pdp-gallery-grid {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.tf-pdp-gallery-grid .tf-pdp-float-actions {
+  position: static;
+}
+.tf-pdp-gallery-grid .tf-main-photo {
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+.tf-artist-support-card {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1px solid #e3e8ee;
+  border-radius: 10px;
+  background: #ffffff;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: #334155;
+}
+.tf-artist-support-card b {
+  display: block;
+  color: #111827;
+  margin-bottom: 2px;
+}
+.tf-pdp-type-links {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+}
+.tf-pdp-type-links span.active {
+  color: #00b9bd;
+  border-bottom: 2px solid #00b9bd;
+  padding-bottom: 2px;
+}
+.tf-fit-grid-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tf-fit-grid-2col button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+@media (max-width: 900px) {
+  .tf-hero-burst-inner {
+    grid-template-columns: 1fr;
+  }
+  .tf-pdp-gallery-grid {
+    grid-template-columns: 1fr;
+  }
+  .tf-pdp-gallery-grid .tf-pdp-float-actions {
+    flex-direction: row;
+  }
+}
+
+
+/* =========================================================
+   Batch 2 — 85–90% Shopee Buyer Shell, Orders & Tracking
+   ========================================================= */
+.tc-shopee-buyer-bg {
+  background: #f5f5f5;
+  padding: 24px 4vw 56px;
+  min-height: 75vh;
+}
+.tc-shopee-shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.tc-shopee-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.tc-shopee-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.tc-shopee-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #00b9bd;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.tc-shopee-profile b {
+  display: block;
+  font-size: 14px;
+  color: #111827;
+}
+.tc-shopee-profile button {
+  background: transparent;
+  border: none;
+  padding: 2px 0 0;
+  font-size: 12px;
+  color: #6b7280;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.tc-shopee-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tc-shopee-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  text-align: left;
+  cursor: pointer;
+}
+.tc-shopee-nav button.active {
+  color: #5534eb;
+  font-weight: 700;
+}
+.tc-shopee-main {
+  min-width: 0;
+}
+.tc-sh-card-intro {
+  background: #ffffff;
+  padding: 18px 22px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  border: 1px solid #ececec;
+}
+.tc-sh-card-intro h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+}
+.tc-sh-card-intro span {
+  font-size: 13px;
+  color: #6b7280;
+}
+.tc-sh-tabs-bar {
+  display: flex;
+  background: #ffffff;
+  border-bottom: 1px solid #ececec;
+  overflow-x: auto;
+}
+.tc-sh-tabs-bar button {
+  flex: 1 0 auto;
+  padding: 14px 16px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tc-sh-tabs-bar button.active {
+  color: #5534eb;
+  font-weight: 700;
+  border-bottom-color: #5534eb;
+}
+.tc-sh-search-box {
+  margin: 12px 0;
+  background: #eaeaea;
+  border-radius: 4px;
+  padding: 0 14px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #6b7280;
+}
+.tc-sh-search-box input {
+  border: none;
+  background: transparent;
+  outline: none;
+  width: 100%;
+  font-size: 13px;
+  color: #111827;
+}
+.tc-sh-order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tc-sh-empty-card {
+  background: #ffffff;
+  padding: 56px 24px;
+  text-align: center;
+  color: #6b7280;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.tc-sh-order-card {
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.tc-sh-order-head {
+  padding: 14px 22px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.tc-sh-shop-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.tc-sh-mall-badge {
+  background: #5534eb;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.tc-sh-shop-btn {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #374151;
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 3px;
+}
+.tc-sh-status-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.tc-sh-delivery-hint {
+  color: #26aa99;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.tc-sh-status-sep {
+  color: #d1d5db;
+}
+.tc-sh-status-upper {
+  color: #5534eb;
+  font-size: 13px;
+}
+.tc-sh-order-body {
+  padding: 12px 22px;
+}
+.tc-sh-order-line {
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 0;
+}
+.tc-sh-order-line img {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border: 1px solid #f1f5f9;
+  border-radius: 4px;
+}
+.tc-sh-line-info b {
+  display: block;
+  font-size: 14px;
+  color: #111827;
+}
+.tc-sh-line-info small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: #6b7280;
+}
+.tc-sh-line-info span {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: #111827;
+}
+.tc-sh-line-price {
+  font-size: 14px;
+  font-weight: 600;
+  color: #5534eb;
+}
+.tc-sh-order-footer {
+  background: #fffefb;
+  border-top: 1px dotted #e5e7eb;
+  padding: 16px 22px;
+}
+.tc-sh-total-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.tc-sh-total-row strong {
+  font-size: 20px;
+  color: #5534eb;
+}
+.tc-sh-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.tc-sh-date-note {
+  font-size: 12px;
+  color: #6b7280;
+}
+.tc-sh-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tc-sh-btn-primary {
+  background: #5534eb;
+  color: #ffffff;
+  border: 1px solid #5534eb;
+  border-radius: 4px;
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tc-sh-btn-outline {
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Shopee Tracking Detail View (g3_shopee_tracking.png) */
+.tc-sh-tracking-wrap {
+  background: #ffffff;
+  border-radius: 4px;
+  padding-bottom: 24px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.tc-sh-track-topbar {
+  padding: 16px 24px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tc-sh-back-link {
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+  cursor: pointer;
+}
+.tc-sh-track-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.tc-sh-track-meta strong {
+  color: #5534eb;
+}
+.tc-sh-stepper {
+  padding: 32px 24px 28px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  position: relative;
+}
+.tc-sh-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+}
+.tc-sh-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  width: 100%;
+  height: 3px;
+  background: #e5e7eb;
+  z-index: 0;
+}
+.tc-sh-step.done:not(:last-child)::after {
+  background: #2dc258;
+}
+.tc-sh-step-circle {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 3px solid #d1d5db;
+  background: #ffffff;
+  color: #9ca3af;
+  display: grid;
+  place-items: center;
+  position: relative;
+  z-index: 1;
+  margin-bottom: 10px;
+}
+.tc-sh-step.done .tc-sh-step-circle {
+  border-color: #2dc258;
+  color: #2dc258;
+}
+.tc-sh-step b {
+  font-size: 13px;
+  color: #111827;
+}
+.tc-sh-step small {
+  font-size: 11px;
+  color: #6b7280;
+  margin-top: 3px;
+}
+.tc-sh-action-strip {
+  background: #fffcf5;
+  border-top: 1px dotted #e5e7eb;
+  padding: 16px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: #4b5563;
+}
+.tc-sh-action-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tc-sh-airmail-stripe {
+  height: 3px;
+  width: 100%;
+  background-image: repeating-linear-gradient(
+    45deg,
+    #6fa6d6,
+    #6fa6d6 33px,
+    transparent 0,
+    transparent 41px,
+    #f18d9b 0,
+    #f18d9b 74px,
+    transparent 0,
+    transparent 82px
+  );
+}
+.tc-sh-track-columns {
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 28px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.tc-sh-address-col {
+  border-right: 1px solid #f1f5f9;
+  padding-right: 20px;
+}
+.tc-sh-address-col h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: #111827;
+}
+.tc-sh-address-col b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.tc-sh-address-col p {
+  margin: 2px 0;
+  font-size: 13px;
+  color: #6b7280;
+  line-height: 1.5;
+}
+.tc-sh-carrier-head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.tc-sh-carrier-head span {
+  color: #26aa99;
+  font-weight: 700;
+}
+.tc-sh-tracking-wrap .tracking-product {
+  margin: 16px 24px 0;
+}
+@media (max-width: 900px) {
+  .tc-shopee-shell {
+    grid-template-columns: 1fr;
+  }
+  .tc-sh-stepper {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .tc-sh-step:not(:last-child)::after {
+    display: none;
+  }
+  .tc-sh-track-columns {
+    grid-template-columns: 1fr;
+  }
+  .tc-sh-address-col {
+    border-right: none;
+    padding-right: 0;
+  }
+}
+
+
+/* =========================================================
+   Batch 3 — 85–90% Printify Sidebar, 2D Editor & Admin Orders
+   ========================================================= */
+.side-nav.tc-pr-sidebar {
+  background: #eaeae4;
+  border-right: 1px solid #dfdfd7;
+}
+.tc-pr-workspace-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid #dfdfd7;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+.tc-pr-ws-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #5a5b47;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.tc-pr-workspace-card b {
+  display: block;
+  font-size: 13px;
+  color: #111827;
+}
+.tc-pr-workspace-card small {
+  display: block;
+  font-size: 11px;
+  color: #6b7280;
+}
+.side-nav.tc-pr-sidebar nav button {
+  border-left: none;
+  border-radius: 8px;
+}
+.side-nav.tc-pr-sidebar nav button.active {
+  background: #dcdcd3;
+  color: #111827;
+  font-weight: 700;
+  border-left: none;
+}
+
+/* Printify 2D Product Creator Studio */
+.tc-pr-editor-wrap {
+  border: 1px solid #dfdfd7;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f7f7f2;
+}
+.tc-pr-editor-main {
+  display: grid;
+  grid-template-columns: 74px 1fr 296px;
+  min-height: 560px;
+}
+.tc-pr-tool-rail {
+  background: #ffffff;
+  border-right: 1px solid #e5e5df;
+  padding: 12px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tc-pr-tool-rail button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #4b5563;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tc-pr-tool-rail button.active,
+.tc-pr-tool-rail button:hover {
+  background: #f3f3ee;
+  color: #111827;
+}
+.tc-pr-canvas-area {
+  background: #f7f7f2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 20px;
+}
+.tc-pr-canvas-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.tc-pr-mode-seg {
+  display: inline-flex;
+  background: #ffffff;
+  border: 1px solid #d4d4cc;
+  border-radius: 999px;
+  padding: 2px;
+}
+.tc-pr-mode-seg button {
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  background: transparent;
+  color: #4b5563;
+  cursor: pointer;
+}
+.tc-pr-mode-seg button.active {
+  background: #5a5b47;
+  color: #ffffff;
+}
+.tc-pr-stage-center {
+  display: grid;
+  place-items: center;
+  padding: 12px 0;
+}
+.tc-pr-view-pills {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.tc-pr-view-pills button {
+  border: 1px solid #d4d4cc;
+  background: #ffffff;
+  color: #374151;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tc-pr-view-pills button.active {
+  background: #5a5b47;
+  border-color: #5a5b47;
+  color: #ffffff;
+}
+.tc-pr-inspector {
+  background: #ffffff;
+  border-left: 1px solid #e5e5df;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tc-pr-swatch-circles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.tc-pr-circle-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #d1d5db;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  cursor: pointer;
+  padding: 0;
+}
+.tc-pr-circle-swatch.enabled {
+  border-color: #111827;
+  box-shadow: 0 0 0 2px rgba(90, 91, 71, 0.25);
+}
+.tc-pr-bottom-bar {
+  background: #ffffff;
+  border-top: 1px solid #e5e5df;
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.tc-pr-zoom-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #d4d4cc;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tc-pr-zoom-pill button {
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tc-pr-save-btn {
+  background: #5a5b47;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Printify Admin Orders & Webhooks */
+.tc-pr-search-row {
+  background: #ffffff;
+  border-bottom: 1px solid #ecece6;
+}
+.p3-subtabs.tc-pr-subtabs button {
+  border-radius: 999px;
+  background: #f3f3ee;
+  border: 1px solid #e5e5df;
+  color: #374151;
+  font-size: 12px;
+  padding: 6px 14px;
+}
+.p3-subtabs.tc-pr-subtabs button.active {
+  background: #5a5b47;
+  border-color: #5a5b47;
+  color: #ffffff;
+}
+.tc-pr-explain-box {
+  background: #f6f6f2;
+  border-radius: 10px;
+  padding: 18px 22px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.tc-pr-explain-box b {
+  font-size: 14px;
+  color: #111827;
+}
+.tc-pr-explain-box ul {
+  margin: 6px 0 0 18px;
+  padding: 0;
+  font-size: 13px;
+  color: #4b5563;
+  line-height: 1.55;
+}
+.tc-pr-explain-stats {
+  display: flex;
+  gap: 18px;
+  font-size: 13px;
+  color: #374151;
+}
+@media (max-width: 1024px) {
+  .tc-pr-editor-main {
+    grid-template-columns: 1fr;
+  }
+  .tc-pr-tool-rail {
+    flex-direction: row;
+    border-right: none;
+    border-bottom: 1px solid #e5e5df;
+  }
+  .tc-pr-inspector {
+    border-left: none;
+    border-top: 1px solid #e5e5df;
+  }
+}
+
+
+/* Shopee/TeeFury Cart Header & Free Shipping Progress */
+.tc-cart-col-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  padding: 12px 18px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4b5563;
+}
+.tc-free-ship-bar {
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  display: block !important;
+}
+.tc-free-ship-bar span {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f766e;
+  margin-bottom: 6px;
+}
+.tc-free-ship-track {
+  width: 100%;
+  height: 6px;
+  background: #ccfbf1;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.tc-free-ship-track i {
+  display: block;
+  height: 100%;
+  background: #00b9bd;
+  border-radius: 999px;
+}

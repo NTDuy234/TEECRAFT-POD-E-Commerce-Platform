@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>So sánh 1:1 — Giao diện TeeCraft vs Website Tham khảo Thực tế</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #f4f6f8;
+        color: #111827;
+      }
+      header {
+        background: #0d2235;
+        color: #ffffff;
+        padding: 24px 32px;
+        border-bottom: 4px solid #00b9bd;
+      }
+      header h1 { margin: 0 0 6px; font-size: 24px; }
+      header p { margin: 0; color: #cbd5e1; font-size: 14px; }
+      main { max-width: 1400px; margin: 28px auto 64px; padding: 0 24px; display: flex; flex-direction: column; gap: 28px; }
+      .pair-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      }
+      .pair-head {
+        padding: 16px 22px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+      .pair-head h2 { margin: 0; font-size: 18px; color: #0f172a; }
+      .badge {
+        background: #eef2ff;
+        color: #5534eb;
+        font-weight: 700;
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+      .pair-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        padding: 18px 22px;
+      }
+      .shot-box {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #ffffff;
+      }
+      .shot-label {
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: 700;
+        background: #f1f5f9;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .shot-label.tc { background: #ecfeff; color: #0f766e; }
+      .shot-box img {
+        width: 100%;
+        height: 400px;
+        object-fit: cover;
+        object-position: top center;
+        display: block;
+        cursor: zoom-in;
+      }
+      .pair-notes {
+        padding: 14px 22px 18px;
+        border-top: 1px solid #f1f5f9;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        font-size: 13px;
+        line-height: 1.55;
+        color: #334155;
+      }
+      .pair-notes div { background: #f8fafc; padding: 10px 14px; border-radius: 8px; }
+      .lightbox {
+        position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85);
+        display: none; align-items: center; justify-content: center; padding: 24px; z-index: 999;
+      }
+      .lightbox.open { display: flex; }
+      .lightbox img { max-width: 95vw; max-height: 90vh; border-radius: 10px; background: #fff; }
+      @media (max-width: 900px) {
+        .pair-grid, .pair-notes { grid-template-columns: 1fr; }
+      }
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+      @media print {
+        body {
+          background: #ffffff;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        main {
+          margin: 14px auto 0;
+          padding: 0;
+          gap: 18px;
+        }
+        .pair-card {
+          break-inside: avoid;
+          page-break-inside: avoid;
+          box-shadow: none;
+        }
+        .shot-box img {
+          height: 320px;
+        }
+        .lightbox {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Đối chiếu 1:1 — Giao diện TeeCraft vs Website Thực tế (08/12/2026)</h1>
+      <p>8 cặp màn hình trọng tâm đối chiếu trực tiếp giữa TeeFury / Shopee / Printify (bên trái) và TeeCraft bản mới nhất (bên phải). Bấm vào ảnh để phóng to.</p>
+    </header>
+    <main>
+      <section class="pair-card">
+        <div class="pair-head">
+          <h2>1. Trang chủ (Home Hero + Thanh đếm ngược + Lưới nổi bật)</h2>
+          <span class="badge">Mức tương đồng: ~88% · Nguồn: TeeFury</span>
+        </div>
+        <div class="pair-grid">
+          <div class="shot-box">
+            <div class="shot-label"><span>Tham khảo: TeeFury Home</span><small>teefury.com</small></div>
+            <img src="./screenshots_ref_v2/g1_teefury_home.png" alt="TeeFury Home" onclick="zoom(this.src)" />
+          </div>
+          <div class="shot-box">
+            <div class="shot-label tc"><span>TeeCraft: Trang chủ (Đã đồng bộ màu Teal-Navy)</span><small>/</small></div>
+            <img src="./screenshots_teecraft_v2/tc_01_home.png" alt="TeeCraft Home" onclick="zoom(this.src)" />
+          </div>
+        </div>
+        <div class="pair-notes">
+          <div><b>Giữ giống gốc:</b> Header `#00B9BD` sát mép trên `top: 0`, Hero Banner tràn viền + mã giảm giá nổi bật, thanh đếm ngược nền đen `#0A0A0A` ngay dưới Hero và lưới sản phẩm 4 cột.</div>
+          <div><b>Tinh chỉnh cho TeeCraft:</b> Phối lại nền Hero sang dải màu xanh teal-navy (`#0D2235 → #008C92`) đồng bộ Header `#00B9BD` và nút Indigo `#5534EB`, bỏ thanh chuyển vai trò khỏi đầu trang.</div>
+        </div>
+      </section>
+
+      <section class="pair-card">
+        <div class="pair-head">
+          <h2>2. Danh mục &amp; Bộ lọc áo thun POD (Catalog + Swatch màu)</h2>
+          <span class="badge">Mức tương đồng: ~90% · Nguồn: TeeFury</span>
+        </div>
+        <div class="pair-grid">
+          <div class="shot-box">
+            <div class="shot-label"><span>Tham khảo: TeeFury Tees Collection</span><small>teefury.com/collections/tees</small></div>
+            <img src="./screenshots_ref_v2/g1_teefury_catalog.png" alt="TeeFury Catalog" onclick="zoom(this.src)" />
+          </div>
+          <div class="shot-box">
+            <div class="shot-label tc"><span>TeeCraft: Cửa hàng &amp; Bộ lọc</span><small>/shop</small></div>
+            <img src="./screenshots_teecraft_v2/tc_02_catalog.png" alt="TeeCraft Catalog" onclick="zoom(this.src)" />
+          </div>
+        </div>
+        <div class="pair-notes">
+          <div><b>Giữ giống gốc:</b> Banner tràn viền, hàng bộ lọc `<select>` ngang + nút `XÓA LỌC` màu `#00B9BD`, thanh kết quả có phân trang vuông `[←] Trang 1/N [→]` và thẻ ảnh vuông `1:1` có chấm màu phôi.</div>
+          <div><b>Tinh chỉnh cho TeeCraft:</b> Việt hóa danh mục (`Nghệ thuật Việt`, `Gen Z`, ...), hiển thị `"bởi <Tác giả>"`, ẩn sạch nhãn kỹ thuật (`IP Verified`, `300 DPI`).</div>
+        </div>
+      </section>
+
+      <section class="pair-card">
+        <div class="pair-head">
+          <h2>3. Chi tiết sản phẩm (PDP 2 cột + Nút trái + Bộ chọn loại áo)</h2>
+          <span class="badge">Mức tương đồng: ~88% · Nguồn: TeeFury PDP</span>
+        </div>
+        <div class="pair-grid">
+          <div class="shot-box">
+            <div class="shot-label"><span>Tham khảo: TeeFury Product Detail</span><small>teefury.com/products/...</small></div>
+            <img src="./screenshots_ref_v2/g2_teefury_pdp.png" alt="TeeFury PDP" onclick="zoom(this.src)" />
+          </div>
+          <div class="shot-box">
+            <div class="shot-label tc"><span>TeeCraft: Chi tiết sản phẩm</span><small>/shop/:id</small></div>
+            <img src="./screenshots_teecraft_v2/tc_03_pdp.png" alt="TeeCraft PDP" onclick="zoom(this.src)" />
+          </div>
+        </div>
+        <div class="pair-notes">
+          <div><b>Giữ giống gốc:</b> Rãnh nút tròn Chia sẻ/Yêu thích bên trái ảnh vuông `1:1`, thẻ ủng hộ họa sĩ độc lập, bộ chọn kiểu áo 2 cột có icon, chọn màu tròn &amp; size `S–3XL`.</div>
+          <div><b>Tinh chỉnh cho TeeCraft:</b> Tích hợp `MockupCanvas` 2D xem trước Mặt trước / Mặt sau, Modal Bảng size và tóm tắt Chính sách đổi trả POD 7 ngày.</div>
+        </div>
+      </section>
+
+      <section class="pair-card">
+        <div class="pair-head">
+          <h2>4. Đơn hàng của tôi (Khung Shopee Buyer 2 cột + Tab ngang)</h2>
+          <span class="badge">Mức tương đồng: ~90% · Nguồn: Shopee Buyer</span>
+        </div>
+        <div class="pair-grid">
+          <div class="shot-box">
+            <div class="shot-label"><span>Tham khảo: Shopee Đơn mua</span><small>shopee.vn/user/purchase/</small></div>
+            <img src="./screenshots_ref_v2/g3_shopee_orders.png" alt="Shopee Orders" onclick="zoom(this.src)" />
+          </div>
+          <div class="shot-box">
+            <div class="shot-label tc"><span>TeeCraft: Đơn hàng của tôi</span><small>/my-orders</small></div>
+            <img src="./screenshots_teecraft_v2/tc_04_my_orders.png" alt="TeeCraft Orders" onclick="zoom(this.src)" />
+          </div>
+        </div>
+        <div class="pair-notes">
+          <div><b>Giữ giống gốc:</b> Sidebar trái `200px` avatar + menu tài khoản, thanh tab ngang gạch chân trên nền trắng, thanh tìm kiếm `#EAEAEA` và thẻ đơn hàng chân `#FFFEFB` hiển thị `Thành tiền`.</div>
+          <div><b>Tinh chỉnh cho TeeCraft:</b> Khóa nút hủy đơn khi xưởng chuyển sang trạng thái `Đang in` (`InProduction`) và giữ nút `Theo dõi hành trình` / `Yêu cầu Đổi/Trả`.</div>
+        </div>
+      </section>
+
+      <section class="pair-card">
+        <div class="pair-head">
+          <h2>5. Chi tiết vận đơn &amp; Stepper 5 chặng ngang</h2>
+          <span class="badge">Mức tương đồng: ~90% · Nguồn: Shopee Tracking</span>
+        </div>
+        <div class="pair-grid">
+          <div class="shot-box">
+            <div class="shot-label"><span>Tham khảo: Shopee Chi tiết vận đơn</span><small>shopee.vn/user/purchase/order/...</small></div>
+            <img src="./screenshots_ref_v2/g3_shopee_tracking.png" alt="Shopee Tracking" onclick="zoom(this.src)" />
+          </div>
+          <div class="shot-box">
+            <div class="shot-label tc"><span>TeeCraft: Tra cứu vận đơn OTP</span><small>/track</small></div>
+            <img src="./screenshots_teecraft_v2/tc_05_tracking.png" alt="TeeCraft Tracking" onclick="zoom(this.src)" />
+          </div>
+        </div>
+        <div class="pair-notes">
+          <div><b>Giữ giống gốc:</b> Thanh `&lt; TRỞ LẠI | MÃ ĐƠN HÀNG | TRẠNG THÁI`, stepper 5 chặng ngang tròn màu xanh lá `#2DC258`, dải hành động `#FFFCF5`, đường kẻ sọc bưu phẩm xanh-đỏ và 2 cột Địa chỉ / Lịch sử vận đơn.</div>
+          <div><b>Tinh chỉnh cho TeeCraft:</b> Bảo vệ bằng cổng OTP 6 số (hiệu lực 5 phút, khóa 15 phút khi sai từ 5 lần) trước khi mở Timeline hợp nhất sản xuất + 3PL.</div>
+        </div>
+      </section>
+
+      <section class="pair-card">
+        <div class="pair-head">
+          <h2>6. Trình dựng Mockup 2D Nhà thiết kế (Product Creator 4 vùng)</h2>
+          <span class="badge">Mức tương đồng: ~86% · Nguồn: Printify</span>
+        </div>
+        <div class="pair-grid">
+          <div class="shot-box">
+            <div class="shot-label"><span>Tham khảo: Printify Product Creator</span><small>printify.com/app/editor/...</small></div>
+            <img src="./screenshots_ref_v2/g4_printify_editor.png" alt="Printify Editor" onclick="zoom(this.src)" />
+          </div>
+          <div class="shot-box">
+            <div class="shot-label tc"><span>TeeCraft: Mockup Editor 2D (Bước 2)</span><small>/designer</small></div>
+            <img src="./screenshots_teecraft_v2/tc_06_designer_editor.png" alt="TeeCraft Editor" onclick="zoom(this.src)" />
+          </div>
+        </div>
+        <div class="pair-notes">
+          <div><b>Giữ giống gốc:</b> Sidebar đá ấm `#EAEAE4`, thanh công cụ dọc bên trái, sân khấu áo nền `#F7F7F2` với khung nét đứt sạch, nút `[ Chỉnh sửa | Xem trước ]`, chấm tròn chọn màu và thanh zoom/lưu dưới đáy.</div>
+          <div><b>Tinh chỉnh cho TeeCraft:</b> Tích hợp vào Upload Wizard 3 bước (`>= 300 DPI`), hỗ trợ 6 trạng thái `Design` và dùng chung `MockupCanvas` với P2.</div>
+        </div>
+      </section>
+
+      <section class="pair-card">
+        <div class="pair-head">
+          <h2>7. Điều phối Đơn sản xuất (Printify Orders Dashboard)</h2>
+          <span class="badge">Mức tương đồng: ~87% · Nguồn: Printify Orders</span>
+        </div>
+        <div class="pair-grid">
+          <div class="shot-box">
+            <div class="shot-label"><span>Tham khảo: Printify Orders</span><small>printify.com/app/store/.../orders</small></div>
+            <img src="./screenshots_ref_v2/g5_printify_orders.png" alt="Printify Orders" onclick="zoom(this.src)" />
+          </div>
+          <div class="shot-box">
+            <div class="shot-label tc"><span>TeeCraft: Quản lý Đơn sản xuất</span><small>/admin/production</small></div>
+            <img src="./screenshots_teecraft_v2/tc_07_admin_orders.png" alt="TeeCraft Production Orders" onclick="zoom(this.src)" />
+          </div>
+        </div>
+        <div class="pair-notes">
+          <div><b>Giữ giống gốc:</b> Sidebar đá ấm `#EAEAE4` + thẻ Workspace trắng, thanh tìm kiếm + chọn xưởng phía trên và hàng pill lọc trạng thái `#5A5B47` gọn sạch.</div>
+          <div><b>Tinh chỉnh cho TeeCraft:</b> Đủ 8 trạng thái `ProductionOrder`, tách rõ `Acknowledged` != `InProduction`, hủy đơn 2 pha (`200 OK` vs `409 Conflict`) và công tắc `Chế độ mô phỏng demo` tắt mặc định.</div>
+        </div>
+      </section>
+
+      <section class="pair-card">
+        <div class="pair-head">
+          <h2>8. Kết nối Đối tác &amp; Nhật ký Webhook</h2>
+          <span class="badge">Mức tương đồng: ~88% · Nguồn: Printify API</span>
+        </div>
+        <div class="pair-grid">
+          <div class="shot-box">
+            <div class="shot-label"><span>Tham khảo: Printify Connections &amp; API</span><small>printify.com/app/account/api</small></div>
+            <img src="./screenshots_ref_v2/g5_printify_webhooks.png" alt="Printify Webhooks" onclick="zoom(this.src)" />
+          </div>
+          <div class="shot-box">
+            <div class="shot-label tc"><span>TeeCraft: Nhật ký kết nối &amp; Đối tác</span><small>/admin/production</small></div>
+            <img src="./screenshots_teecraft_v2/tc_08_admin_webhooks.png" alt="TeeCraft Webhooks" onclick="zoom(this.src)" />
+          </div>
+        </div>
+        <div class="pair-notes">
+          <div><b>Giữ giống gốc:</b> Khung giải thích nền đá nhạt `#F6F6F2` đầu trang, trình bày thông số kết nối sạch sẽ, ẩn toàn bộ secret/token.</div>
+          <div><b>Tinh chỉnh cho TeeCraft:</b> Bảng Webhook Monitor 5 cột chỉ đọc (JSON đóng mặc định), endpoint nhận `POST /api/partner/callback` và Modal Failover có bước đối soát xưởng cũ.</div>
+        </div>
+      </section>
+    </main>
+
+    <div id="lb" class="lightbox" onclick="this.classList.remove('open')">
+      <img id="lb-img" src="" alt="Preview" />
+    </div>
+    <script>
+      function zoom(src) {
+        document.getElementById("lb-img").src = src;
+        document.getElementById("lb").classList.add("open");
+      }
+    </script>
+  </body>
+</html>

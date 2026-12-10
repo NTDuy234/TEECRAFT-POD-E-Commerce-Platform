@@ -136,7 +136,12 @@ function AppContent() {
         />
       )}
       {role === "store" && view === "returns" && (
-        <Returns orders={orders} requests={returnRequests} setRequests={setReturnRequests} />
+        <Returns
+          orders={orders}
+          requests={returnRequests}
+          setRequests={setReturnRequests}
+          setView={setView}
+        />
       )}
       {role === "designer" && (
         <Designer items={designItems} setItems={setDesignItems} demoMode={demoMode} />

@@ -92,10 +92,13 @@ export function Sidebar({
         : "Vận hành & Tài chính";
 
   return (
-    <aside className="side-nav">
-      <div>
-        <p>{subTitle}</p>
-        <h2>{heading}</h2>
+    <aside className="side-nav tc-pr-sidebar">
+      <div className="tc-pr-workspace-card">
+        <span className="tc-pr-ws-avatar">{avatar}</span>
+        <div>
+          <b>{heading}</b>
+          <small>{subTitle}</small>
+        </div>
       </div>
       <nav>
         {groups.map((grp) => (

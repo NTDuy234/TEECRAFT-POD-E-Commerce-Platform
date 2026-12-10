@@ -1,4 +1,4 @@
-import { formatPrice } from "../../data/products.mock";
+import { COLOR_SWATCHES, formatPrice } from "../../data/products.mock";
 import type { Product } from "../../data/products.mock";
 import { Icon } from "../ui/Icon";
 
@@ -36,7 +36,16 @@ export function ProductCard({
         </button>
       </div>
       <button className="product-info" onClick={onSelect}>
-        <small>{product.category}</small>
+        <div className="product-swatches" aria-label="Màu phôi áo">
+          {COLOR_SWATCHES.slice(0, 5).map((sw) => (
+            <span
+              key={sw.name}
+              className="swatch-dot"
+              style={{ backgroundColor: sw.hex }}
+              title={sw.name}
+            />
+          ))}
+        </div>
         <h3>{product.name}</h3>
         <span className="product-designer-by">bởi {product.designer}</span>
         <div className="product-price-row">

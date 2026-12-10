@@ -5,6 +5,7 @@ import type { ReturnRequest } from "../../../domain/return-request";
 import { formatPrice } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
 import { Input } from "../../../components/ui/Input";
+import { ShopeeBuyerShell } from "../../storefront/components/ShopeeBuyerShell";
 
 export function Tracking({
   setView,
@@ -128,14 +129,16 @@ export function Tracking({
   };
 
   return (
-    <main className="service-page">
-      <div className="service-intro">
-        <p className="page-kicker">Tra cứu bảo mật bằng OTP</p>
-        <h1>Theo dõi hành trình đơn hàng</h1>
-        <span>
-          Nhập Mã đơn hàng và Email đặt hàng để nhận mã xác thực OTP (hiệu lực 5 phút).
-        </span>
-      </div>
+    <ShopeeBuyerShell activeView="tracking" setView={setView}>
+      {step !== "timeline" && (
+        <div className="tc-sh-card-intro">
+          <h1>Theo dõi hành trình đơn hàng (OTP)</h1>
+          <span>
+            Nhập Mã đơn hàng và Email đặt hàng để nhận mã xác thực OTP 6 số (hiệu lực 5 phút, khóa
+            15 phút nếu sai ≥ 5 lần).
+          </span>
+        </div>
+      )}
 
       {step === "lookup" && (
         <section className="lookup-card">
@@ -256,18 +259,90 @@ export function Tracking({
       )}
 
       {step === "timeline" && trackedOrder && (
-        <section className="tracking-result">
-          <div className="tracking-head">
-            <div>
-              <small>Bước 3 · Timeline tiến độ đơn hàng</small>
-              <h2>{trackedOrder.id}</h2>
-              {trackedOrder.trackingCode && (
-                <p style={{ color: "var(--brand-primary-ink)", fontWeight: 700, fontSize: "13px", marginTop: "4px" }}>
-                  Mã vận đơn 3PL: {trackedOrder.trackingCode} ({trackedOrder.carrierName || "3PL"})
-                </p>
-              )}
+        <section className="tc-sh-tracking-wrap">
+          <div className="tc-sh-track-topbar">
+            <button type="button" className="tc-sh-back-link" onClick={() => setStep("lookup")}>
+              ← TRỞ LẠI
+            </button>
+            <div className="tc-sh-track-meta">
+              <span>MÃ ĐƠN HÀNG: {trackedOrder.id}</span>
+              <span className="tc-sh-status-sep">|</span>
+              <strong>{trackedOrder.status.toUpperCase()}</strong>
             </div>
-            <span>{trackedOrder.status}</span>
+          </div>
+
+          {/* 5-step Shopee Horizontal Green Stepper (matching g3_shopee_tracking.png) */}
+          <div className="tc-sh-stepper">
+            {trackingSteps.slice(0, 5).map((st, index) => {
+              const isDone = index <= Math.min(mappedIdx, 4);
+              return (
+                <div key={st[0]} className={`tc-sh-step ${isDone ? "done" : ""}`}>
+                  <div className="tc-sh-step-circle">
+                    <Icon name={isDone ? "check" : "truck"} size={22} />
+                  </div>
+                  <b>{st[0]}</b>
+                  <small>{isDone ? trackedOrder.date : "Đang chờ"}</small>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="tc-sh-action-strip">
+            <span>
+              Vui lòng kiểm tra tình trạng áo trong vòng <b>7 ngày</b> kể từ khi nhận hàng nếu phát
+              hiện lỗi in ấn hoặc vận chuyển.
+            </span>
+            <div className="tc-sh-action-stack">
+              <button
+                type="button"
+                className="tc-sh-btn-primary"
+                onClick={() => setView("my-orders")}
+              >
+                Quản lý Đơn mua
+              </button>
+              <button
+                type="button"
+                className="tc-sh-btn-outline"
+                onClick={() => setView("returns")}
+              >
+                Yêu Cầu Trả Hàng / Hoàn Tiền
+              </button>
+            </div>
+          </div>
+
+          <div className="tc-sh-airmail-stripe" />
+
+          <div className="tc-sh-track-columns">
+            <div className="tc-sh-address-col">
+              <h3>Địa Chỉ Nhận Hàng</h3>
+              <b>{trackedOrder.customer}</b>
+              <p>{trackedOrder.phone}</p>
+              <p>{trackedOrder.address}</p>
+            </div>
+
+            <div className="tc-sh-timeline-col">
+              <div className="tc-sh-carrier-head">
+                <b>{trackedOrder.carrierName || "Đơn vị vận chuyển TeeCraft Express"}</b>
+                {trackedOrder.trackingCode && <span>Mã vận đơn: {trackedOrder.trackingCode}</span>}
+              </div>
+
+              <div className="timeline tc-sh-vertical-log">
+                {[...trackingSteps].reverse().map((st, revIdx) => {
+                  const origIdx = trackingSteps.length - 1 - revIdx;
+                  const active = origIdx <= mappedIdx;
+                  return (
+                    <div className={active ? "active" : ""} key={st[0]}>
+                      <i>{active ? <Icon name="check" size={12} /> : origIdx + 1}</i>
+                      <span>
+                        <b>{st[0]}</b>
+                        <small>{active ? trackedOrder.date : "Dự kiến"}</small>
+                        <p>{st[1]}</p>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {trackedOrder.lines.map((line) => (
@@ -283,21 +358,8 @@ export function Tracking({
             </div>
           ))}
 
-          <div className="timeline">
-            {trackingSteps.map((st, index) => (
-              <div className={index <= mappedIdx ? "active" : ""} key={st[0]}>
-                <i>{index <= mappedIdx ? <Icon name="check" size={14} /> : index + 1}</i>
-                <span>
-                  <b>{st[0]}</b>
-                  <small>{index <= mappedIdx ? trackedOrder.date : `Bước ${index + 1}`}</small>
-                  <p>{st[1]}</p>
-                </span>
-              </div>
-            ))}
-          </div>
-
           {linkedReturns.length > 0 && (
-            <div className="tracking-return-status">
+            <div className="tracking-return-status" style={{ margin: "16px 24px 0" }}>
               <div>
                 <p>Hồ sơ Đổi/Trả liên kết</p>
                 <h3>{linkedReturns[0].code}</h3>
@@ -311,17 +373,8 @@ export function Tracking({
               </span>
             </div>
           )}
-
-          <div className="tc-timeline-footer">
-            <button className="outline" onClick={() => setView("returns")}>
-              Yêu cầu Đổi/Trả & Hoàn tiền
-            </button>
-            <button className="primary dark" onClick={() => setView("my-orders")}>
-              Quản lý Đơn của tôi
-            </button>
-          </div>
         </section>
       )}
-    </main>
+    </ShopeeBuyerShell>
   );
 }

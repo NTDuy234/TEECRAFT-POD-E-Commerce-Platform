@@ -497,36 +497,15 @@ export function P3ProductionPanel({
         </div>
       )}
 
-      {/* 8 Exact Statuses Filter Pills */}
-      <div className="p3-subtabs">
-        <button
-          className={statusFilter === "ALL" ? "active" : ""}
-          onClick={() => setStatusFilter("ALL")}
-        >
-          Tất cả ({productionOrders.length})
-        </button>
-        {PRODUCTION_ORDER_STATUSES.map((st) => (
-          <button
-            key={st}
-            className={statusFilter === st ? "active" : ""}
-            onClick={() => setStatusFilter(st)}
-          >
-            {STATUS_DISPLAY[st]}{" "}
-            <span className="p3-count-pill">
-              {productionOrders.filter((po) => po.status === st).length}
-            </span>
-          </button>
-        ))}
-      </div>
-
+      {/* Printify 3-Row Order Filter Header (Search -> Status Pills -> Partner Select) */}
       <section className="admin-surface admin-data-section">
-        <div className="admin-toolbar">
+        <div className="admin-toolbar tc-pr-search-row">
           <label>
             <Icon name="search" size={16} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm mã đơn sản xuất, mã đơn hàng hoặc mã xưởng..."
+              placeholder="Tìm kiếm theo mã đơn sản xuất, mã đơn hàng hoặc tên xưởng in..."
             />
           </label>
           <select value={partnerFilter} onChange={(e) => setPartnerFilter(e.target.value)}>
@@ -537,6 +516,25 @@ export function P3ProductionPanel({
               </option>
             ))}
           </select>
+        </div>
+
+        {/* 8 Exact Statuses Filter Pills (Printify #5A5B47 active pill style) */}
+        <div className="p3-subtabs tc-pr-subtabs" style={{ padding: "10px 18px 14px", margin: 0 }}>
+          <button
+            className={statusFilter === "ALL" ? "active" : ""}
+            onClick={() => setStatusFilter("ALL")}
+          >
+            Tất cả ({productionOrders.length})
+          </button>
+          {PRODUCTION_ORDER_STATUSES.map((st) => (
+            <button
+              key={st}
+              className={statusFilter === st ? "active" : ""}
+              onClick={() => setStatusFilter(st)}
+            >
+              {STATUS_DISPLAY[st]} ({productionOrders.filter((po) => po.status === st).length})
+            </button>
+          ))}
         </div>
 
         <div className="admin-table-wrap">

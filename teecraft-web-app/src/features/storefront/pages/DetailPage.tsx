@@ -6,7 +6,12 @@ import { Modal } from "../../../components/ui/Modal";
 import { MockupCanvas } from "../../../components/commerce/MockupCanvas";
 import { ProductCard } from "../../../components/commerce/ProductCard";
 
-const PRODUCT_TYPES = ["Áo thun Cổ tròn", "Áo thun Form rộng", "Áo thun Tay dài"] as const;
+const PRODUCT_TYPES = [
+  "Áo thun Cổ tròn",
+  "Áo thun Form rộng",
+  "Áo thun Tay dài",
+  "Hoodie Nỉ bông",
+] as const;
 const GENDER_OPTIONS = ["Unisex", "Nam", "Nữ"] as const;
 const STYLE_OPTIONS = [
   "Áo thun Cotton Dày Heavyweight",
@@ -66,9 +71,9 @@ export function Detail({
       </div>
 
       <div className="detail-layout tf-pdp-layout">
-        {/* Left Column: Interactive 2D Mockup Gallery */}
+        {/* Left Column: TeeFury 2-Col Gallery (Left gutter Share/Heart + Square Photo) */}
         <div>
-          <div className="tf-pdp-gallery-wrap">
+          <div className="tf-pdp-gallery-grid">
             <div className="tf-pdp-float-actions">
               <button
                 aria-label="Chia sẻ sản phẩm"
@@ -155,16 +160,15 @@ export function Detail({
             ))}
           </div>
 
-          <div className="tf-pdp-callouts">
-            <span>
-              <Icon name="star" size={16} /> Sáng tạo bởi {product.designer}
-            </span>
-            <span>
-              <Icon name="check" size={16} /> Cotton compact thoáng khí
-            </span>
-            <span>
-              <Icon name="truck" size={16} /> In theo từng đơn đặt hàng
-            </span>
+          <div className="tf-artist-support-card">
+            <Icon name="star" size={18} />
+            <div>
+              <b>Sáng tạo bởi người hiểu bạn</b>
+              <span>
+                Ủng hộ họa sĩ độc lập <b>{product.designer}</b> trên từng đơn hàng · In DTG Cotton
+                compact 250gsm.
+              </span>
+            </div>
           </div>
         </div>
 
@@ -185,14 +189,20 @@ export function Detail({
           </div>
 
           <div className="tf-option-block">
-            <div className="fit-pill-list">
+            <div className="tf-pdp-type-links">
+              <span className="active">Áo thun ▾</span>
+              <span>Phôi nặng ▾</span>
+              <span>Áo khoác ▾</span>
+            </div>
+            <div className="fit-pill-list tf-fit-grid-2col">
               {PRODUCT_TYPES.map((type) => (
                 <button
                   key={type}
                   className={productType === type ? "active" : ""}
                   onClick={() => setProductType(type)}
                 >
-                  {type}
+                  <Icon name="image" size={15} />
+                  <span>{type}</span>
                 </button>
               ))}
             </div>

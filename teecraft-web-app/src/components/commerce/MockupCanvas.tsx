@@ -41,13 +41,12 @@ export function MockupCanvas({
       </svg>
       <div
         className="tc-safe-print-box"
-        style={showSafeZone ? undefined : { borderColor: "transparent", background: "transparent" }}
+        style={
+          showSafeZone
+            ? { borderColor: "#4b5563", borderStyle: "dashed", borderWidth: 1, background: "transparent" }
+            : { borderColor: "transparent", background: "transparent" }
+        }
       >
-        {showSafeZone && (
-          <span className="tc-safe-zone-label">
-            Vùng in 35×45 cm ({printSide})
-          </span>
-        )}
         <img
           src={artworkSrc}
           alt={artworkAlt}

@@ -88,91 +88,86 @@ export function Products({
   };
 
   return (
-    <main className="catalog-page">
-      <section className="tf-catalog-banner">
-        <div className="tf-banner-badge">Chỉ từ 289K</div>
-        <div>
-          <p>Bộ sưu tập áo thun nghệ sĩ độc lập</p>
-          <h1>Áo thun Thiết kế Mới</h1>
-          <span>
-            Chọn hình in yêu thích, phôi áo cotton thoáng mát và màu sắc hợp phong cách bạn.
-          </span>
+    <main className="catalog-page tf-catalog-full">
+      {/* Full-bleed TeeFury-style Photographic Banner */}
+      <section className="tf-catalog-banner tf-catalog-banner-bleed">
+        <div className="tf-catalog-banner-inner">
+          <div className="tf-banner-badge">Chỉ từ 289K</div>
+          <div>
+            <p>Bộ sưu tập áo thun nghệ sĩ độc lập</p>
+            <h1>Áo thun Thiết kế Mới</h1>
+            <span>
+              Chọn hình in yêu thích, phôi áo cotton thoáng mát và màu sắc hợp phong cách bạn.
+            </span>
+          </div>
         </div>
       </section>
 
-      <div className="catalog-tools">
-        <div className="category-pills">
-          {categories.map((c) => (
-            <button
-              className={category === c ? "active" : ""}
-              onClick={() => {
-                setCategory(c);
+      <div className="tf-catalog-container">
+        {/* Horizontal TeeFury Dropdown Filter Bar (matching g1_teefury_catalog.png) */}
+        <div className="tf-dropdown-filter-bar">
+          <div className="search-box tf-catalog-search">
+            <Icon name="search" size={16} />
+            <input
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
                 setPage(1);
               }}
-              key={c}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        <div className="search-box">
-          <Icon name="search" size={18} />
-          <input
-            value={query}
+              placeholder="Tìm mẫu áo hoặc nghệ sĩ..."
+            />
+          </div>
+
+          <select
+            value={category}
             onChange={(e) => {
-              setQuery(e.target.value);
+              setCategory(e.target.value);
               setPage(1);
             }}
-            placeholder="Tìm mẫu áo hoặc nghệ sĩ..."
-          />
-        </div>
-      </div>
-
-      <div className="teefury-filter-bar">
-        <div className="teefury-filter-group">
-          <span>Màu phôi:</span>
-          <button
-            className={`teefury-pill-btn ${color === "Tất cả" ? "active" : ""}`}
-            onClick={() => {
-              setColor("Tất cả");
-              setPage(1);
-            }}
+            aria-label="Danh mục"
+            className="tf-select-filter"
           >
-            Tất cả
-          </button>
-          {COLOR_SWATCHES.map((sw) => (
-            <button
-              key={sw.name}
-              className={`teefury-pill-btn ${color === sw.name ? "active" : ""}`}
-              onClick={() => {
-                setColor(sw.name);
-                setPage(1);
-              }}
-              title={sw.name}
-            >
-              <i className="mini-swatch" style={{ backgroundColor: sw.hex }} />
-              {sw.name}
-            </button>
-          ))}
-        </div>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c === "Tất cả" ? "DANH MỤC: TẤT CẢ" : c.toUpperCase()}
+              </option>
+            ))}
+          </select>
 
-        <div className="teefury-filter-group">
-          <span>Size:</span>
-          {["Tất cả", "S", "M", "L", "XL", "XXL"].map((item) => (
-            <button
-              key={item}
-              className={`teefury-pill-btn ${size === item ? "active" : ""}`}
-              onClick={() => {
-                setSize(item);
-                setPage(1);
-              }}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
+          <select
+            value={color}
+            onChange={(e) => {
+              setColor(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Màu phôi"
+            className="tf-select-filter"
+          >
+            <option value="Tất cả">MÀU PHÔI: TẤT CẢ</option>
+            {COLOR_SWATCHES.map((sw) => (
+              <option key={sw.name} value={sw.name}>
+                {sw.name.toUpperCase()}
+              </option>
+            ))}
+          </select>
 
-        <div className="teefury-filter-group" style={{ marginLeft: "auto" }}>
+          <select
+            value={size}
+            onChange={(e) => {
+              setSize(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Kích cỡ"
+            className="tf-select-filter"
+          >
+            <option value="Tất cả">SIZE: TẤT CẢ</option>
+            {["S", "M", "L", "XL", "XXL"].map((item) => (
+              <option key={item} value={item}>
+                SIZE {item}
+              </option>
+            ))}
+          </select>
+
           <select
             value={blankType}
             onChange={(e) => {
@@ -180,14 +175,15 @@ export function Products({
               setPage(1);
             }}
             aria-label="Kiểu phôi áo"
-            className="tc-filter-select"
+            className="tf-select-filter"
           >
             {BLANK_TYPES.map((b) => (
               <option key={b} value={b}>
-                {b}
+                {b.toUpperCase()}
               </option>
             ))}
           </select>
+
           <select
             value={price}
             onChange={(e) => {
@@ -195,83 +191,115 @@ export function Products({
               setPage(1);
             }}
             aria-label="Khoảng giá"
-            className="tc-filter-select"
+            className="tf-select-filter"
           >
-            <option value="Tất cả">Mọi mức giá</option>
+            <option value="Tất cả">GIÁ: TẤT CẢ</option>
             <option value="Dưới 300.000 ₫">Dưới 300.000 ₫</option>
             <option value="300.000 ₫ – 350.000 ₫">300.000 ₫ – 350.000 ₫</option>
             <option value="Trên 350.000 ₫">Trên 350.000 ₫</option>
           </select>
-          <button className="clear-filters" onClick={resetFilters}>
-            Xóa lọc
+
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            aria-label="Sắp xếp"
+            className="tf-select-filter"
+          >
+            <option value="popular">SẮP XẾP: BÁN CHẠY</option>
+            <option value="new">MỚI NHẤT</option>
+            <option value="low">GIÁ THẤP → CAO</option>
+            <option value="high">GIÁ CAO → THẤP</option>
+          </select>
+
+          <button className="tf-unfilter-btn" onClick={resetFilters}>
+            XÓA LỌC
           </button>
         </div>
-      </div>
 
-      <div className="results-line">
-        <span className="tf-results-count">
-          <b>{shown.length}</b> mẫu thiết kế · Trang {safePage}/{totalPages} (tối đa 24 mẫu/trang){" "}
-          <small>
-            {category !== "Tất cả" && `· ${category}`}{" "}
-            {blankType !== "Tất cả phôi" && `· ${blankType}`}{" "}
-            {color !== "Tất cả" && `· Màu ${color}`} {size !== "Tất cả" && `· Cỡ ${size}`}
-          </small>
-        </span>
-        <select value={sort} onChange={(e) => setSort(e.target.value)}>
-          <option value="popular">Phổ biến nhất</option>
-          <option value="new">Mới nhất</option>
-          <option value="low">Giá thấp đến cao</option>
-          <option value="high">Giá cao đến thấp</option>
-        </select>
-      </div>
-
-      <div className="product-grid catalog">
-        {pageItems.map((p) => (
-          <ProductCard
-            key={p.id}
-            product={p}
-            onSelect={() => onSelect(p.id)}
-            onAdd={() => onAdd(p.id)}
-          />
-        ))}
-      </div>
-
-      {shown.length > 0 && (
-        <div className="tc-pagination">
-          <button
-            className="outline"
-            disabled={safePage <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            Trang trước
-          </button>
-          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((n) => (
+        {/* Results Header + Top Square Aqua Pager (matching g1_teefury_catalog.png) */}
+        <div className="results-line tf-results-header">
+          <div className="tf-results-left">
+            <h2 className="tf-results-count">Bộ sưu tập</h2>
+            <span>
+              <b>{shown.length}</b> Kết quả
+              {category !== "Tất cả" && ` · ${category}`}
+              {color !== "Tất cả" && ` · ${color}`}
+              {size !== "Tất cả" && ` · Size ${size}`}
+            </span>
+          </div>
+          <div className="tf-pager-inline">
             <button
-              key={n}
-              className={safePage === n ? "primary dark" : "outline"}
-              onClick={() => setPage(n)}
+              type="button"
+              className="tf-pager-sq"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              aria-label="Trang trước"
             >
-              {n}
+              ←
             </button>
-          ))}
-          <button
-            className="outline"
-            disabled={safePage >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-          >
-            Trang sau
-          </button>
+            <span>
+              Trang {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className="tf-pager-sq active"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              aria-label="Trang sau"
+            >
+              →
+            </button>
+          </div>
         </div>
-      )}
 
-      {shown.length === 0 && (
-        <div className="empty-state">
-          <p>Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.</p>
-          <button className="outline" onClick={resetFilters}>
-            Đặt lại bộ lọc
-          </button>
+        <div className="product-grid catalog">
+          {pageItems.map((p) => (
+            <ProductCard
+              key={p.id}
+              product={p}
+              onSelect={() => onSelect(p.id)}
+              onAdd={() => onAdd(p.id)}
+            />
+          ))}
         </div>
-      )}
+
+        {shown.length > 0 && (
+          <div className="tc-pagination">
+            <button
+              className="outline"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Trang trước
+            </button>
+            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((n) => (
+              <button
+                key={n}
+                className={safePage === n ? "primary dark" : "outline"}
+                onClick={() => setPage(n)}
+              >
+                {n}
+              </button>
+            ))}
+            <button
+              className="outline"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Trang sau
+            </button>
+          </div>
+        )}
+
+        {shown.length === 0 && (
+          <div className="empty-state">
+            <p>Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.</p>
+            <button className="outline" onClick={resetFilters}>
+              Đặt lại bộ lọc
+            </button>
+          </div>
+        )}
+      </div>
     </main>
   );
 }

@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { CustomerSession } from "../../../app/app.types";
 import type { View } from "../../../app/navigation";
 import { Icon } from "../../../components/ui/Icon";
+import { ShopeeBuyerShell } from "../components/ShopeeBuyerShell";
 
 export function Account({
   session,
@@ -74,13 +75,12 @@ export function Account({
   };
 
   return (
-    <main className="service-page">
-      <div className="service-intro">
-        <p className="page-kicker">Tài khoản khách hàng</p>
-        <h1>Đăng nhập, Bảo mật & Sổ địa chỉ</h1>
+    <ShopeeBuyerShell activeView="account" setView={setView}>
+      <div className="tc-sh-card-intro">
+        <h1>Hồ sơ của tôi &amp; Sổ địa chỉ</h1>
         <span>
-          Quản lý phiên đăng nhập, xác nhận đồng thuận dữ liệu cá nhân (NĐ 13/2023) và địa chỉ giao
-          hàng mặc định.
+          Quản lý đăng nhập, xác nhận đồng thuận dữ liệu cá nhân (NĐ 13/2023) và địa chỉ giao hàng
+          mặc định.
         </span>
       </div>
 
@@ -261,6 +261,6 @@ export function Account({
           </button>
         </section>
       </div>
-    </main>
+    </ShopeeBuyerShell>
   );
 }

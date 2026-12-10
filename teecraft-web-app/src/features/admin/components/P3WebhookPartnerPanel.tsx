@@ -306,25 +306,29 @@ export function P3WebhookPartnerPanel({
 
       {subTab === "logs" ? (
         <>
-          <div className="webhook-health">
+          <div className="tc-pr-explain-box">
             <div>
-              <span className="health-dot" />
-              <p>
-                <b>Kênh đồng bộ đối tác hoạt động ổn định</b>
-                <small>
-                  Hệ thống tự động thử lại tối đa 3 lần (cách nhau 5 phút) nếu xưởng in phản hồi chậm.
-                </small>
-              </p>
+              <b>Đồng bộ hai chiều với Xưởng in Đối tác (Printify Connections Style)</b>
+              <ul>
+                <li>
+                  Tự động thử lại tối đa <b>3 lần × 5 phút</b> (timeout 15 giây) nếu xưởng phản hồi
+                  chậm.
+                </li>
+                <li>
+                  Endpoint nhận tiến độ cố định: <code>POST /api/partner/callback</code> (xác thực
+                  chữ ký bảo mật, ẩn secret).
+                </li>
+              </ul>
             </div>
-            <div>
+            <div className="tc-pr-explain-stats">
               <span>
-                Tổng bản ghi <b>{webhookLogs.length}</b>
+                Tổng bản ghi: <b>{webhookLogs.length}</b>
               </span>
               <span>
-                Thất bại <b>{webhookLogs.filter((l) => l.status === "Failed").length}</b>
+                Thất bại: <b>{webhookLogs.filter((l) => l.status === "Failed").length}</b>
               </span>
               <span>
-                Chờ thử lại <b>{webhookLogs.filter((l) => l.status === "PendingRetry").length}</b>
+                Chờ thử lại: <b>{webhookLogs.filter((l) => l.status === "PendingRetry").length}</b>
               </span>
             </div>
           </div>

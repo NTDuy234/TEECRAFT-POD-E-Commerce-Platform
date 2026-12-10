@@ -279,8 +279,8 @@ header nav button.active:after {
   grid-template-columns: repeat(4, 1fr);
 }
 .product-image {
-  aspect-ratio: 0.78;
-  background: #eee;
+  aspect-ratio: 1 / 1;
+  background: #f1f1f1;
   position: relative;
   overflow: hidden;
   cursor: pointer;
@@ -506,9 +506,9 @@ footer small {
   font-weight: 600;
 }
 .category-pills button.active {
-  background: #f1f5f9;
+  background: #00b9bd;
   color: #fff;
-  border-color: #f1f5f9;
+  border-color: #00b9bd;
 }
 .search-box {
   display: flex;

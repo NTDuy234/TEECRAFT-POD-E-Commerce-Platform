@@ -1,11 +1,13 @@
 import { useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
+import type { View } from "../../../app/navigation";
 import type { StoreOrder } from "../../../domain/order";
 import type { ReturnRequest, ReturnStatus } from "../../../domain/return-request";
 import { returnStatusClass } from "../../../domain/status";
 import { Icon } from "../../../components/ui/Icon";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 import { createReturnRequest } from "../../../services/return.service";
+import { ShopeeBuyerShell } from "../../storefront/components/ShopeeBuyerShell";
 
 const REASON_OPTIONS = [
   { code: "PRINT_DEFECT", label: "Lỗi in ấn / lệch khung hình / lem mực" },
@@ -46,10 +48,12 @@ export function Returns({
   orders,
   requests,
   setRequests,
+  setView,
 }: {
   orders: StoreOrder[];
   requests: ReturnRequest[];
   setRequests: Dispatch<SetStateAction<ReturnRequest[]>>;
+  setView: (v: View) => void;
 }) {
   const [activeTab, setActiveTab] = useState<"create" | "track">(
     requests.length > 0 ? "track" : "create",
@@ -139,22 +143,21 @@ export function Returns({
   }
 
   return (
-    <main className="service-page">
-      <div className="service-intro">
-        <p className="page-kicker">Hỗ trợ sau bán hàng</p>
-        <h1>Yêu cầu Đổi/Trả & Theo dõi Hoàn tiền</h1>
+    <ShopeeBuyerShell activeView="returns" setView={setView}>
+      <div className="tc-sh-card-intro">
+        <h1>Yêu cầu Đổi/Trả &amp; Theo dõi Hoàn tiền</h1>
         <span>
-          Áp dụng trong <b>7 ngày</b> kể từ lúc nhận hàng đối với lỗi in ấn, sai mẫu hoặc hư hỏng vận chuyển.
+          Áp dụng trong <b>7 ngày</b> kể từ lúc nhận hàng đối với lỗi in ấn, sai mẫu hoặc hư hỏng
+          vận chuyển.
         </span>
       </div>
 
-      {/* Top Portal Tabs (Clean Loop Returns / Coolmate Style) */}
-      <div className="tc-ret-tabs">
+      <div className="tc-sh-tabs-bar" style={{ marginBottom: 14 }}>
         <button
           className={activeTab === "track" ? "active" : ""}
           onClick={() => setActiveTab("track")}
         >
-          Theo dõi hồ sơ của tôi ({requests.length})
+          Hồ sơ Đổi/Trả của tôi ({requests.length})
         </button>
         <button
           className={activeTab === "create" ? "active" : ""}
@@ -442,6 +445,6 @@ export function Returns({
           </div>
         </section>
       )}
-    </main>
+    </ShopeeBuyerShell>
   );
 }
