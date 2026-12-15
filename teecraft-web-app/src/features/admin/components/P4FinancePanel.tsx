@@ -11,6 +11,12 @@ import type {
 } from "../../../domain/finance";
 import { formatPrice } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
+import {
+  ApiClientError,
+  createPartnerSettlementApi,
+  releaseEscrowT7Api,
+  runMonthlyPayoutsApi,
+} from "../../../services/api.client";
 
 const LEDGER_STATUS_LABEL: Record<LedgerSettlementStatus, string> = {
   ON_HOLD: "Tạm giữ (7 ngày)",
@@ -63,6 +69,8 @@ export function P4FinancePanel({
   setPayouts,
   settlements,
   setSettlements,
+  backendOnline = false,
+  onRefreshAll,
 }: {
   ledgerEntries: FinancialLedgerEntry[];
   setLedgerEntries: Dispatch<SetStateAction<FinancialLedgerEntry[]>>;
@@ -70,10 +78,13 @@ export function P4FinancePanel({
   setPayouts: Dispatch<SetStateAction<DesignerPayout[]>>;
   settlements: PartnerSettlement[];
   setSettlements: Dispatch<SetStateAction<PartnerSettlement[]>>;
+  backendOnline?: boolean;
+  onRefreshAll?: () => Promise<void>;
 }) {
   const [subTab, setSubTab] = useState<"Ledger" | "Payouts" | "Settlements">("Ledger");
   const [statusFilter, setStatusFilter] = useState<"Tất cả" | LedgerSettlementStatus>("Tất cả");
   const [jobMessage, setJobMessage] = useState<string>("");
+  const [runningJob, setRunningJob] = useState(false);
 
   const onHoldEntries = ledgerEntries.filter((e) => e.settlementStatus === "ON_HOLD");
   const onHoldTotal = onHoldEntries.reduce((s, e) => s + e.amount, 0);
@@ -89,7 +100,25 @@ export function P4FinancePanel({
       ? ledgerEntries
       : ledgerEntries.filter((e) => e.settlementStatus === statusFilter);
 
-  const releaseHoldAfter7Days = () => {
+  const releaseHoldAfter7Days = async () => {
+    if (backendOnline) {
+      setRunningJob(true);
+      try {
+        const res = await releaseEscrowT7Api();
+        await onRefreshAll?.();
+        setJobMessage(
+          res.releasedCount > 0
+            ? `Đã mở khóa ${res.releasedCount} khoản hoa hồng (${formatPrice(res.totalReleasedAmount)}) đủ hạn T+7 sang Khả dụng chi trả.`
+            : "Hiện chưa có khoản hoa hồng ON_HOLD nào đủ hạn T+7 để mở khóa.",
+        );
+      } catch (err) {
+        setJobMessage(err instanceof ApiClientError ? err.message : "Không thể chạy job T+7.");
+      } finally {
+        setRunningJob(false);
+      }
+      return;
+    }
+
     if (onHoldEntries.length === 0) {
       setJobMessage("Hiện không có khoản hoa hồng tạm giữ nào đủ hạn 7 ngày để mở khóa.");
       return;
@@ -106,6 +135,45 @@ export function P4FinancePanel({
       ),
     );
     setJobMessage(`Đã mở khóa ${onHoldEntries.length} khoản hoa hồng đủ hạn 7 ngày sang Sẵn sàng chi trả.`);
+  };
+
+  const handleRunMonthlyPayouts = async () => {
+    if (!backendOnline) return;
+    setRunningJob(true);
+    try {
+      const res = await runMonthlyPayoutsApi();
+      await onRefreshAll?.();
+      setJobMessage(
+        `Đã chốt kỳ chi trả ${res.periodMonth} (ngưỡng tối thiểu ${formatPrice(res.minThreshold)}): tạo ${res.payouts.length} bảng kê Designer.`,
+      );
+    } catch (err) {
+      setJobMessage(err instanceof ApiClientError ? err.message : "Không thể chạy chi trả kỳ này.");
+    } finally {
+      setRunningJob(false);
+    }
+  };
+
+  const handleCreateSettlement = async (partnerType: "FACTORY" | "CARRIER") => {
+    if (!backendOnline) return;
+    setRunningJob(true);
+    try {
+      const now = new Date();
+      const month = now.toISOString().slice(0, 7);
+      await createPartnerSettlementApi({
+        partnerType,
+        partnerCode: partnerType === "FACTORY" ? "COOLXPRINT" : "MOCK_3PL",
+        periodStart: `${month}-01`,
+        periodEnd: `${month}-28`,
+      });
+      await onRefreshAll?.();
+      setJobMessage(
+        `Đã tổng hợp bảng kê đối soát ${partnerType === "FACTORY" ? "Xưởng in CoolXPrint" : "Giao vận 3PL"} kỳ ${month}.`,
+      );
+    } catch (err) {
+      setJobMessage(err instanceof ApiClientError ? err.message : "Không thể tạo bảng kê đối soát.");
+    } finally {
+      setRunningJob(false);
+    }
   };
 
   const markPayoutPaid = (id: string) => {
@@ -153,7 +221,12 @@ export function P4FinancePanel({
           </span>
         </div>
         <div className="p3-head-actions">
-          <button className="primary" style={{ margin: 0 }} onClick={releaseHoldAfter7Days}>
+          <button
+            className="primary"
+            style={{ margin: 0 }}
+            disabled={runningJob}
+            onClick={releaseHoldAfter7Days}
+          >
             Mở khóa khoản giữ đủ 7 ngày ({onHoldEntries.length})
           </button>
         </div>
@@ -344,6 +417,16 @@ export function P4FinancePanel({
               <p>Chu kỳ ngày 15 hàng tháng</p>
               <h2>Bảng chi trả hoa hồng (Tối thiểu 200.000đ)</h2>
             </div>
+            {backendOnline && (
+              <button
+                className="primary"
+                style={{ margin: 0 }}
+                disabled={runningJob}
+                onClick={handleRunMonthlyPayouts}
+              >
+                Chốt &amp; Chi trả kỳ này
+              </button>
+            )}
           </div>
           <div className="admin-table-wrap">
             <div
@@ -403,6 +486,24 @@ export function P4FinancePanel({
               <p>Đối soát định kỳ đối tác</p>
               <h2>Công nợ Xưởng in & Đơn vị giao vận</h2>
             </div>
+            {backendOnline && (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  className="outline"
+                  disabled={runningJob}
+                  onClick={() => handleCreateSettlement("FACTORY")}
+                >
+                  + Đối soát Xưởng in
+                </button>
+                <button
+                  className="outline"
+                  disabled={runningJob}
+                  onClick={() => handleCreateSettlement("CARRIER")}
+                >
+                  + Đối soát Giao vận 3PL
+                </button>
+              </div>
+            )}
           </div>
           <div className="admin-table-wrap">
             <div

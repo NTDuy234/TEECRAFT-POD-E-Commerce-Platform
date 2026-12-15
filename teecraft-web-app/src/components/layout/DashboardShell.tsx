@@ -7,6 +7,7 @@ export function DashboardShell({
   setActive,
   pendingApprovalCount,
   failedProductionCount,
+  displayName,
   children,
 }: {
   role: "designer" | "admin" | "factory";
@@ -14,6 +15,7 @@ export function DashboardShell({
   setActive: (x: string) => void;
   pendingApprovalCount?: number;
   failedProductionCount?: number;
+  displayName?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -24,6 +26,7 @@ export function DashboardShell({
         setActive={setActive}
         pendingApprovalCount={pendingApprovalCount}
         failedProductionCount={failedProductionCount}
+        displayName={displayName}
       />
       <main className="dashboard-main">{children}</main>
     </div>

@@ -16,6 +16,9 @@ export type RefundStatus = "Đang hoàn tiền" | "Hoàn tiền thành công" | 
 
 export type ReturnRequest = {
   id: number;
+  apiReturnRequestId?: string;
+  apiOrderId?: string;
+  apiEvidenceIds?: string[];
   code: string;
   orderId: string;
   itemName?: string;

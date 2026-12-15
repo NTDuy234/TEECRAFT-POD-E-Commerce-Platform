@@ -1,6 +1,10 @@
+import { useState } from "react";
 import type { View } from "../../../app/navigation";
+import type { DesignItem } from "../../../domain/design";
 import type { CartSelectionItem } from "../../../domain/order";
-import { formatPrice, products } from "../../../data/products.mock";
+import { formatPrice, products as baseProducts, type Product } from "../../../data/products.mock";
+import { isProductTakenDownByDesign } from "../../../services/catalog.service";
+import { AVAILABLE_COUPONS, evaluateCoupon } from "../../../services/coupon.service";
 import { Icon } from "../../../components/ui/Icon";
 import { EmptyState } from "../../../components/ui/EmptyState";
 
@@ -8,27 +12,69 @@ export function Cart({
   items,
   setItems,
   setView,
+  catalogProducts = baseProducts,
+  designItems = [],
   demoMode = false,
+  onUpdateQty,
+  onRemoveLine,
+  onProceedCheckout,
+  appliedCoupon = "",
+  onApplyCoupon,
 }: {
   items: CartSelectionItem[];
   setItems: (v: CartSelectionItem[]) => void;
   setView: (v: View) => void;
+  catalogProducts?: Product[];
+  designItems?: DesignItem[];
   demoMode?: boolean;
+  onUpdateQty?: (key: string, qty: number) => void;
+  onRemoveLine?: (key: string) => void;
+  onProceedCheckout?: () => void;
+  appliedCoupon?: string;
+  onApplyCoupon?: (code: string) => void;
 }) {
-  const enriched = items.map((entry) => ({
-    entry,
-    product: products.find((p) => p.id === entry.productId) || products[0],
-  }));
+  const [couponInput, setCouponInput] = useState(appliedCoupon);
+  const [couponError, setCouponError] = useState("");
+  const enriched = items.map((entry) => {
+    const product =
+      catalogProducts.find((p) => p.id === entry.productId) ||
+      baseProducts.find((p) => p.id === entry.productId) ||
+      baseProducts[0];
+    const takenDown = Boolean(
+      entry.isTakenDown || isProductTakenDownByDesign(entry.productId, designItems),
+    );
+    return {
+      entry: { ...entry, isTakenDown: takenDown },
+      product,
+    };
+  });
 
   const hasUnavailable = enriched.some(
     ({ entry }) => !entry.isAvailable || entry.isTakenDown,
   );
   const subtotal = enriched
     .filter(({ entry }) => entry.isAvailable && !entry.isTakenDown)
-    .reduce((sum, { entry, product }) => sum + product.price * entry.quantity, 0);
+    .reduce((sum, { entry, product }) => sum + (entry.unitPrice ?? product.price) * entry.quantity, 0);
   const shippingFee = subtotal >= 499000 || subtotal === 0 ? 0 : 30000;
+  const promo = evaluateCoupon(appliedCoupon, subtotal, shippingFee);
+  const finalTotal = Math.max(subtotal > 0 ? 1000 : 0, subtotal + shippingFee - promo.discountAmount);
+
+  const handleApplyCoupon = (rawCode = couponInput) => {
+    const check = evaluateCoupon(rawCode, subtotal, shippingFee);
+    if (!check.valid) {
+      setCouponError(check.error || "Vui lòng nhập mã ưu đãi hợp lệ.");
+      return;
+    }
+    setCouponError("");
+    setCouponInput(check.code);
+    onApplyCoupon?.(check.code);
+  };
 
   const updateQty = (key: string, nextQty: number) => {
+    if (onUpdateQty) {
+      onUpdateQty(key, nextQty);
+      return;
+    }
     const clamped = Math.max(1, Math.min(99, nextQty));
     setItems(items.map((item) => (item.key === key ? { ...item, quantity: clamped } : item)));
   };
@@ -127,10 +173,12 @@ export function Cart({
                       </button>
                     </div>
                   </div>
-                  <strong>{formatPrice(product.price * entry.quantity)}</strong>
+                  <strong>{formatPrice((entry.unitPrice ?? product.price) * entry.quantity)}</strong>
                   <button
                     className="remove"
-                    onClick={() => setItems(items.filter((x) => x.key !== entry.key))}
+                    onClick={() =>
+                      onRemoveLine ? onRemoveLine(entry.key) : setItems(items.filter((x) => x.key !== entry.key))
+                    }
                   >
                     Xóa
                   </button>
@@ -160,17 +208,75 @@ export function Cart({
             </div>
             <label>Mã ưu đãi</label>
             <div className="coupon">
-              <input placeholder="Ví dụ: TEECRAFT15" />
-              <button>Áp dụng</button>
+              <input
+                value={couponInput}
+                onChange={(e) => {
+                  setCouponInput(e.target.value.toUpperCase());
+                  if (couponError) setCouponError("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleApplyCoupon();
+                  }
+                }}
+                placeholder="Ví dụ: TEECRAFT15"
+              />
+              <button type="button" onClick={() => handleApplyCoupon()}>
+                Áp dụng
+              </button>
             </div>
+
+            <div className="tc-coupon-chips">
+              {AVAILABLE_COUPONS.map((c) => (
+                <button
+                  key={c.code}
+                  type="button"
+                  className={`tc-coupon-chip ${promo.valid && promo.code === c.code ? "active" : ""}`}
+                  onClick={() => handleApplyCoupon(c.code)}
+                >
+                  {c.badge}
+                </button>
+              ))}
+            </div>
+
+            {couponError && <small className="tc-coupon-error">{couponError}</small>}
+
+            {promo.valid && promo.discountAmount > 0 && (
+              <div className="tc-coupon-applied">
+                <span>
+                  {promo.label} (-{formatPrice(promo.discountAmount)})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCouponInput("");
+                    setCouponError("");
+                    onApplyCoupon?.("");
+                  }}
+                >
+                  Gỡ
+                </button>
+              </div>
+            )}
+
+            {promo.valid && promo.discountAmount > 0 && (
+              <div>
+                <span>Giảm giá ({promo.code})</span>
+                <b style={{ color: "var(--color-success)" }}>
+                  −{formatPrice(promo.discountAmount)}
+                </b>
+              </div>
+            )}
+
             <div className="total">
               <span>Tổng cộng</span>
-              <b>{formatPrice(subtotal + shippingFee)}</b>
+              <b>{formatPrice(finalTotal)}</b>
             </div>
             <button
               className="add-main"
               disabled={hasUnavailable || subtotal === 0}
-              onClick={() => setView("checkout")}
+              onClick={() => (onProceedCheckout ? onProceedCheckout() : setView("checkout"))}
             >
               Tiến hành thanh toán <Icon name="arrow" />
             </button>

@@ -1657,3 +1657,83 @@ input[type="checkbox"] {
     grid-template-columns: 1fr;
   }
 }
+
+/* Stage D Mobile Responsive & Table Safety */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.tc-header-auth-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+}
+.metric-grid.tc-kpi-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metric-grid.tc-kpi-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tc-payment-qr-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.admin-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 960px) {
+  .metric-grid.tc-kpi-4,
+  .metric-grid.tc-kpi-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-shell {
+    grid-template-columns: 76px minmax(0, 1fr);
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .dashboard-main,
+  .admin-surface,
+  .admin-data-section,
+  .approval-layout {
+    min-width: 0;
+    max-width: 100%;
+  }
+  header.tc-portal-header {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 16px;
+  }
+  .tc-portal-left {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .p3-header-controls,
+  .p3-subtabs {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+}
+@media (max-width: 900px) {
+  .hide-mobile,
+  .hide-mobile.tc-header-auth-bar {
+    display: none !important;
+  }
+}
+@media (max-width: 600px) {
+  .dashboard-main .metric-grid.tc-kpi-4,
+  .dashboard-main .metric-grid.tc-kpi-3,
+  .metric-grid.tc-kpi-4,
+  .metric-grid.tc-kpi-3,
+  .tc-payment-qr-grid {
+    grid-template-columns: 1fr;
+  }
+}

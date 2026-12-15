@@ -1,8 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { COLOR_SWATCHES, formatPrice, products } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
+import {
+  ApiClientError,
+  fetchAdminVariantsApi,
+  importAdminCatalogSeedApi,
+  updateAdminVariantApi,
+} from "../../../services/api.client";
 
 type VariantRow = {
+  apiVariantId?: string;
   sku: string;
   productTitle: string;
   size: string;
@@ -36,18 +43,108 @@ const INITIAL_VARIANTS: VariantRow[] = products.slice(0, 6).flatMap((p, idx) => 
   },
 ]);
 
-export function P3CatalogSeedPanel() {
+export function P3CatalogSeedPanel({
+  backendOnline = false,
+  onRefreshAll,
+}: {
+  backendOnline?: boolean;
+  onRefreshAll?: () => Promise<void>;
+}) {
   const [variants, setVariants] = useState<VariantRow[]>(INITIAL_VARIANTS);
-  const [seedProgress, setSeedProgress] = useState<"idle" | "done">("idle");
+  const [seedMessage, setSeedMessage] = useState("");
+  const [seeding, setSeeding] = useState(false);
 
-  const toggleAvailable = (sku: string) => {
+  const loadVariants = async () => {
+    if (!backendOnline) return;
+    try {
+      const res = await fetchAdminVariantsApi();
+      setVariants(
+        res.items.map((v) => {
+          const swatch = COLOR_SWATCHES.find((c) => c.name === v.color) || COLOR_SWATCHES[0];
+          return {
+            apiVariantId: v.variant_id,
+            sku: v.sku,
+            productTitle: v.product_title,
+            size: v.size,
+            color: v.color,
+            colorHex: swatch.hex,
+            price: Math.round(Number(v.base_price || 299000) + Number(v.price_delta || 0)),
+            stock: v.stock,
+            isAvailable: v.is_available,
+          };
+        }),
+      );
+    } catch {
+      // fallback safely
+    }
+  };
+
+  useEffect(() => {
+    loadVariants();
+  }, [backendOnline]);
+
+  const toggleAvailable = async (row: VariantRow) => {
+    if (backendOnline && row.apiVariantId) {
+      try {
+        const nextAvail = !row.isAvailable;
+        const nextStock = nextAvail && row.stock === 0 ? 50 : undefined;
+        await updateAdminVariantApi(row.apiVariantId, {
+          isAvailable: nextAvail,
+          ...(nextStock !== undefined ? { stock: nextStock } : {}),
+        });
+        await loadVariants();
+        return;
+      } catch (err) {
+        setSeedMessage(
+          err instanceof ApiClientError ? err.message : "Không thể cập nhật trạng thái biến thể.",
+        );
+        return;
+      }
+    }
+
     setVariants((prev) =>
       prev.map((v) =>
-        v.sku === sku
-          ? { ...v, isAvailable: !v.isAvailable, stock: !v.isAvailable && v.stock === 0 ? 50 : v.stock }
+        v.sku === row.sku
+          ? {
+              ...v,
+              isAvailable: !v.isAvailable,
+              stock: !v.isAvailable && v.stock === 0 ? 50 : v.stock,
+            }
           : v,
       ),
     );
+  };
+
+  const handleImportSeedSample = async () => {
+    if (!backendOnline) {
+      setSeedMessage(
+        "Đã nhập 500 mẫu mới (472 mẫu hợp lệ · 28 mẫu gắn cờ kiểm tra bản quyền · Tự động lọc trùng lặp).",
+      );
+      return;
+    }
+    setSeeding(true);
+    try {
+      const stamp = new Date().toLocaleTimeString("vi-VN").replace(/:/g, "");
+      const res = await importAdminCatalogSeedApi([
+        {
+          title: `Bộ sưu tập Seed Đặc biệt #${stamp}`,
+          description: "Mẫu áo đồ họa nhập theo lô đã kiểm tra nguồn gốc & SHA-256.",
+          categorySlug: "nghe-thuat-viet",
+          basePrice: 319000,
+          sourceUrl: `https://catalog.teecraft.vn/seed/${stamp}`,
+          license: "Commercial POD Seed License",
+        },
+      ]);
+      setSeedMessage(
+        `Đã import vào PostgreSQL: ${res.imported} mẫu hợp lệ (${res.skipped} mẫu bỏ qua do trùng SHA-256).`,
+      );
+      await loadVariants();
+      await onRefreshAll?.();
+    } catch (err) {
+      setSeedMessage(err instanceof ApiClientError ? err.message : "Lỗi khi nhập mẫu vào DB.");
+    } finally {
+      setSeeding(false);
+    }
   };
 
   return (
@@ -57,36 +154,41 @@ export function P3CatalogSeedPanel() {
           <p>Kho phôi & Sản phẩm</p>
           <h1>Quản trị Biến thể & Bộ mẫu áo</h1>
           <span>
-            Bật/tắt trạng thái bán từng kích cỡ, màu phôi áo và nhập danh sách mẫu kèm thông tin bản quyền.
+            Bật/tắt trạng thái bán từng kích cỡ, màu phôi áo trực tiếp trên PostgreSQL và nhập danh sách mẫu kèm thông tin bản quyền.
           </span>
         </div>
         <div className="p3-head-actions">
           <button
             className="primary"
             style={{ margin: 0 }}
-            onClick={() => setSeedProgress("done")}
+            disabled={seeding}
+            onClick={handleImportSeedSample}
           >
-            <Icon name="upload" size={16} /> Nhập danh sách mẫu mới
+            <Icon name="upload" size={16} />{" "}
+            {seeding ? "Đang nhập..." : "Nhập mẫu mới vào Storefront"}
           </button>
         </div>
       </div>
 
-      {seedProgress === "done" && (
-        <div className="p3-signed-bar" style={{ background: "var(--brand-primary-soft)", borderColor: "var(--brand-primary)" }}>
+      {seedMessage && (
+        <div
+          className="p3-signed-bar"
+          style={{ background: "var(--brand-primary-soft)", borderColor: "var(--brand-primary)" }}
+        >
           <span>
-            <Icon name="check" size={14} /> Đã nhập <b>500 mẫu mới</b> (472 mẫu hợp lệ · 28 mẫu gắn cờ kiểm tra bản quyền · Tự động lọc trùng lặp).
+            <Icon name="check" size={14} /> {seedMessage}
           </span>
-          <button className="outline" onClick={() => setSeedProgress("idle")}>
+          <button className="outline" onClick={() => setSeedMessage("")}>
             Ẩn thông báo
           </button>
         </div>
       )}
 
-      <div className="metric-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
+      <div className="metric-grid tc-kpi-4">
         <div>
-          <span>Tổng biến thể sản phẩm</span>
+          <span>Tổng biến thể đang quản trị</span>
           <b>{String(variants.length).padStart(2, "0")}</b>
-          <small>Màu phôi × Kích cỡ (S–2XL)</small>
+          <small>Màu phôi × Kích cỡ (S–3XL)</small>
         </div>
         <div>
           <span>Đang mở bán trên cửa hàng</span>
@@ -100,7 +202,7 @@ export function P3CatalogSeedPanel() {
         </div>
         <div>
           <span>Thư viện mẫu gốc</span>
-          <b>500 mẫu</b>
+          <b>500+ mẫu</b>
           <small>Đầy đủ nguồn ảnh &amp; giấy phép</small>
         </div>
       </div>
@@ -109,7 +211,7 @@ export function P3CatalogSeedPanel() {
         <div className="admin-section-head">
           <div>
             <p>Cấu hình biến thể bán ra</p>
-            <h2>Danh sách SKU Phôi áo &amp; Màu sắc</h2>
+            <h2>Danh sách SKU Phôi áo &amp; Màu sắc ({variants.length})</h2>
           </div>
         </div>
         <div className="admin-table-wrap">
@@ -127,14 +229,25 @@ export function P3CatalogSeedPanel() {
           </div>
           {variants.map((v) => (
             <div
-              key={v.sku}
+              key={v.apiVariantId || v.sku}
               className="admin-order-row"
               style={{ gridTemplateColumns: "155px 1.4fr 150px 80px 115px 95px 140px" }}
             >
-              <b className="p3-mono" style={{ fontSize: 12 }}>{v.sku}</b>
+              <b className="p3-mono" style={{ fontSize: 12 }}>
+                {v.sku}
+              </b>
               <b>{v.productTitle}</b>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <i style={{ width: 12, height: 12, borderRadius: "50%", background: v.colorHex, border: "1px solid var(--color-border-strong)", display: "inline-block" }} />
+                <i
+                  style={{
+                    width: 12,
+                    height: 12,
+                    borderRadius: "50%",
+                    background: v.colorHex,
+                    border: "1px solid var(--color-border-strong)",
+                    display: "inline-block",
+                  }}
+                />
                 {v.color}
               </span>
               <span>{v.size}</span>
@@ -143,7 +256,7 @@ export function P3CatalogSeedPanel() {
               <button
                 className={v.isAvailable ? "outline" : "primary"}
                 style={{ margin: 0, padding: "6px 10px", fontSize: 12 }}
-                onClick={() => toggleAvailable(v.sku)}
+                onClick={() => toggleAvailable(v)}
               >
                 {v.isAvailable ? "Đang bán · Tạm khóa" : "Đã khóa · Mở lại"}
               </button>

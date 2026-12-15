@@ -1,11 +1,12 @@
-import { useState } from "react";
-import type { Dispatch, SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 import type { View } from "../../../app/navigation";
 import type { StoreOrder } from "../../../domain/order";
 import type { ReturnRequest, ReturnStatus } from "../../../domain/return-request";
 import { returnStatusClass } from "../../../domain/status";
 import { Icon } from "../../../components/ui/Icon";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
+import { ApiClientError, submitReturnMultipartApi } from "../../../services/api.client";
 import { createReturnRequest } from "../../../services/return.service";
 import { ShopeeBuyerShell } from "../../storefront/components/ShopeeBuyerShell";
 
@@ -49,20 +50,36 @@ export function Returns({
   requests,
   setRequests,
   setView,
+  backendOnline = false,
+  loggedIn = false,
+  prefillOrderId = null,
+  onConsumePrefill,
+  onRefreshReturns,
 }: {
   orders: StoreOrder[];
   requests: ReturnRequest[];
   setRequests: Dispatch<SetStateAction<ReturnRequest[]>>;
   setView: (v: View) => void;
+  backendOnline?: boolean;
+  loggedIn?: boolean;
+  prefillOrderId?: string | null;
+  onConsumePrefill?: () => void;
+  onRefreshReturns?: () => Promise<void>;
 }) {
+  const eligibleOrders = useMemo(
+    () => orders.filter((order) => order.status === "Hoàn tất"),
+    [orders],
+  );
+
   const [activeTab, setActiveTab] = useState<"create" | "track">(
-    requests.length > 0 ? "track" : "create",
+    prefillOrderId ? "create" : requests.length > 0 ? "track" : "create",
   );
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
 
-  const [uploadedName, setUploadedName] = useState("");
-  const [selectedOrderId, setSelectedOrderId] = useState(orders[3]?.id || orders[0]?.id || "");
-  const selectedOrder = orders.find((order) => order.id === selectedOrderId) || orders[0];
+  const [selectedOrderId, setSelectedOrderId] = useState(
+    prefillOrderId || eligibleOrders[0]?.id || "",
+  );
+  const selectedOrder = eligibleOrders.find((order) => order.id === selectedOrderId) || eligibleOrders[0];
 
   const [selectedItemName, setSelectedItemName] = useState(
     selectedOrder?.lines[0]
@@ -71,10 +88,48 @@ export function Returns({
   );
   const [reasonCode, setReasonCode] = useState<string>("PRINT_DEFECT");
   const [detail, setDetail] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [filePreviews, setFilePreviews] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [solution, setSolution] = useState<"Hoàn tiền" | "In lại áo mới">("Hoàn tiền");
   const [refundMethod, setRefundMethod] = useState("Hoàn về ví / thẻ thanh toán ban đầu");
   const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [submittedRequest, setSubmittedRequest] = useState<ReturnRequest | null>(null);
+
+  useEffect(() => {
+    if (prefillOrderId) {
+      setActiveTab("create");
+      setSelectedOrderId(prefillOrderId);
+      const found = eligibleOrders.find((o) => o.id === prefillOrderId);
+      if (found?.lines[0]) {
+        setSelectedItemName(
+          `${found.lines[0].name} (${found.lines[0].color} / ${found.lines[0].size})`,
+        );
+      }
+      onConsumePrefill?.();
+    }
+  }, [prefillOrderId, eligibleOrders, onConsumePrefill]);
+
+  useEffect(() => {
+    if (!selectedOrder && eligibleOrders[0]) {
+      setSelectedOrderId(eligibleOrders[0].id);
+      if (eligibleOrders[0].lines[0]) {
+        setSelectedItemName(
+          `${eligibleOrders[0].lines[0].name} (${eligibleOrders[0].lines[0].color} / ${eligibleOrders[0].lines[0].size})`,
+        );
+      }
+    }
+  }, [eligibleOrders, selectedOrder]);
+
+  useEffect(() => {
+    const urls = selectedFiles.map((f) => URL.createObjectURL(f));
+    setFilePreviews(urls);
+    return () => {
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [selectedFiles]);
 
   const selectedReasonLabel =
     REASON_OPTIONS.find((opt) => opt.code === reasonCode)?.label || "Lỗi sản phẩm";
@@ -82,7 +137,7 @@ export function Returns({
 
   const handleOrderChange = (nextOrderId: string) => {
     setSelectedOrderId(nextOrderId);
-    const nextOrder = orders.find((o) => o.id === nextOrderId);
+    const nextOrder = eligibleOrders.find((o) => o.id === nextOrderId);
     if (nextOrder?.lines[0]) {
       setSelectedItemName(
         `${nextOrder.lines[0].name} (${nextOrder.lines[0].color} / ${nextOrder.lines[0].size})`,
@@ -90,29 +145,104 @@ export function Returns({
     }
   };
 
-  const submitRequest = () => {
-    if (!selectedOrder || !detail.trim() || !uploadedName) {
-      setFormError(
-        "Vui lòng nhập mô tả tình trạng và tải lên ít nhất 1 ảnh/video bằng chứng.",
-      );
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const chosen = Array.from(e.target.files || []).slice(0, 5);
+    if (chosen.length === 0) return;
+    setSelectedFiles((prev) => [...prev, ...chosen].slice(0, 5));
+    setFormError("");
+    e.target.value = "";
+  };
+
+  const goNextFromStep1 = () => {
+    setFormError("");
+    if (!selectedOrder) {
+      setFormError("Chỉ các đơn hàng đã Hoàn tất (trong 7 ngày) mới có thể tạo yêu cầu Đổi/Trả.");
       return;
     }
+    setWizardStep(2);
+  };
+
+  const goNextFromStep2 = () => {
+    setFormError("");
+    if (detail.trim().length < 5) {
+      setFormError("Vui lòng mô tả chi tiết tình trạng sản phẩm (tối thiểu 5 ký tự).");
+      return;
+    }
+    if (selectedFiles.length === 0) {
+      setFormError("Vui lòng chọn ít nhất 1 ảnh hoặc video bằng chứng thực tế từ thiết bị.");
+      return;
+    }
+    setWizardStep(3);
+  };
+
+  const submitRequest = async () => {
+    if (submitting) return;
+    setFormError("");
+    if (!selectedOrder || detail.trim().length < 5 || selectedFiles.length === 0) {
+      setFormError("Vui lòng chọn đơn hàng hợp lệ, nhập mô tả lỗi và đính kèm ảnh/video bằng chứng.");
+      return;
+    }
+
+    if (backendOnline && loggedIn && selectedOrder.apiOrderId) {
+      setSubmitting(true);
+      try {
+        const fd = new FormData();
+        fd.append("orderId", selectedOrder.apiOrderId);
+        fd.append("reasonCode", reasonCode);
+        fd.append("reasonDetail", detail.trim());
+        fd.append("resolutionType", solution === "Hoàn tiền" ? "REFUND" : "REPRINT");
+        selectedFiles.forEach((f) => fd.append("evidences", f));
+
+        const res = await submitReturnMultipartApi(fd);
+        await onRefreshReturns?.();
+        setSubmittedRequest({
+          id: Date.now(),
+          code: `#RT-${res.returnRequestId.slice(0, 8).toUpperCase()}`,
+          orderId: selectedOrder.id,
+          itemName: selectedItemName,
+          customer: selectedOrder.customer,
+          phone: selectedOrder.phone,
+          email: selectedOrder.email,
+          reasonCode,
+          reason: selectedReasonLabel,
+          detail: detail.trim(),
+          solution: solution === "Hoàn tiền" ? "Hoàn tiền" : "In lại (Reprint)",
+          refundMethod,
+          date: new Date().toLocaleDateString("vi-VN"),
+          image: filePreviews[0] || selectedOrder.lines[0]?.image || "",
+          evidenceName: `${selectedFiles.length} tệp đã tải lên MinIO`,
+          status: "Đang xét duyệt",
+        });
+        setDetail("");
+        setSelectedFiles([]);
+        setWizardStep(1);
+      } catch (err) {
+        setFormError(
+          err instanceof ApiClientError ? err.message : "Không thể gửi hồ sơ đổi/trả lên máy chủ.",
+        );
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    // Offline fallback
     const request = createReturnRequest({
       order: selectedOrder,
       requests,
       itemName: selectedItemName,
       reasonCode,
       reason: selectedReasonLabel,
-      detail,
+      detail: detail.trim(),
       solution: solution === "Hoàn tiền" ? "Hoàn tiền" : "In lại (Reprint)",
       refundMethod,
-      evidenceName: uploadedName,
+      evidenceName: selectedFiles.map((f) => f.name).join(", "),
     });
     setRequests((current) => [request, ...current]);
     setSubmittedRequest(request);
     setFormError("");
     setDetail("");
-    setUploadedName("");
+    setSelectedFiles([]);
     setWizardStep(1);
   };
 
@@ -192,7 +322,9 @@ export function Returns({
                       </span>
                       <h3>{request.itemName || request.reason}</h3>
                       <p className="tc-ret-sub">
-                        {request.reason} · Hình thức: <b>{request.solution === "Hoàn tiền" ? "Hoàn tiền" : "In lại áo mới"}</b>
+                        {request.reason} · Hình thức:{" "}
+                        <b>{request.solution === "Hoàn tiền" ? "Hoàn tiền" : "In lại áo mới"}</b>
+                        {request.evidenceName && ` · ${request.evidenceName}`}
                       </p>
                     </div>
                     <StatusBadge className={returnStatusClass(request.status)}>
@@ -200,7 +332,6 @@ export function Returns({
                     </StatusBadge>
                   </div>
 
-                  {/* Visual 5-Stage Progress Bar */}
                   {isRejected ? (
                     <div className="tc-ret-rejected-box">
                       <Icon name="alert" size={18} />
@@ -254,12 +385,12 @@ export function Returns({
             <div>
               <b>Chính sách bảo hành áo thun in theo yêu cầu (7 ngày)</b>
               <p>
-                Hỗ trợ 100% với lỗi in ấn, giao sai mẫu hoặc rách hỏng do vận chuyển. Không áp dụng đổi ý hoặc chọn nhầm size.
+                Hỗ trợ 100% với lỗi in ấn, giao sai mẫu hoặc rách hỏng do vận chuyển. Không áp dụng
+                đổi ý hoặc chọn nhầm size.
               </p>
             </div>
           </div>
 
-          {/* Wizard Step Indicator */}
           <div className="tc-ret-wizard-steps">
             {[
               [1, "Chọn đơn & Sản phẩm"],
@@ -269,8 +400,17 @@ export function Returns({
               <button
                 key={num}
                 type="button"
-                className={wizardStep === num ? "active" : wizardStep > (num as number) ? "done" : ""}
-                onClick={() => setWizardStep(num as 1 | 2 | 3)}
+                className={
+                  wizardStep === num ? "active" : wizardStep > (num as number) ? "done" : ""
+                }
+                onClick={() => {
+                  const target = num as 1 | 2 | 3;
+                  if (target === 1) setWizardStep(1);
+                  else if (target === 2 && selectedOrder) setWizardStep(2);
+                  else if (target === 3 && selectedOrder && detail.trim().length >= 5 && selectedFiles.length > 0) {
+                    setWizardStep(3);
+                  }
+                }}
               >
                 <span>0{num}</span>
                 <b>{title}</b>
@@ -281,41 +421,72 @@ export function Returns({
           <div className="admin-surface" style={{ padding: 26, borderRadius: "var(--radius-md)" }}>
             {wizardStep === 1 && (
               <div>
-                <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>Bước 1: Chọn đơn hàng & sản phẩm gặp sự cố</h2>
-                <div className="form-grid">
-                  <label>
-                    Đơn hàng của bạn (trong 7 ngày)
-                    <select
-                      value={selectedOrderId}
-                      onChange={(event) => handleOrderChange(event.target.value)}
-                    >
-                      {orders.map((order) => (
-                        <option value={order.id} key={order.id}>
-                          {order.id} · {order.status} · {order.value}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Sản phẩm cần hỗ trợ
-                    <select
-                      value={selectedItemName}
-                      onChange={(event) => setSelectedItemName(event.target.value)}
-                    >
-                      {selectedOrder?.lines.map((line) => {
-                        const label = `${line.name} (${line.color} / ${line.size})`;
-                        return (
-                          <option value={label} key={label}>
-                            {label} · SL {line.quantity}
+                <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>
+                  Bước 1: Chọn đơn hàng & sản phẩm gặp sự cố
+                </h2>
+                {eligibleOrders.length === 0 ? (
+                  <div className="tc-alert-banner info">
+                    <Icon name="orders" size={18} />
+                    <div>
+                      <b>Chưa có đơn hàng nào đủ điều kiện đổi/trả</b>
+                      <p>
+                        Chỉ những đơn hàng ở trạng thái <b>Hoàn tất</b> (đã giao thành công trong 7
+                        ngày) mới đủ điều kiện gửi yêu cầu đổi/trả. Nếu đơn đang chờ in, bạn có thể
+                        hủy trực tiếp tại mục <b>Đơn Mua</b>.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="form-grid">
+                    <label>
+                      Đơn hàng hợp lệ (Hoàn tất trong 7 ngày)
+                      <select
+                        value={selectedOrderId}
+                        onChange={(event) => handleOrderChange(event.target.value)}
+                      >
+                        {eligibleOrders.map((order) => (
+                          <option value={order.id} key={order.id}>
+                            {order.id} · {order.status} · {order.value}
                           </option>
-                        );
-                      })}
-                    </select>
-                  </label>
-                </div>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Sản phẩm cần hỗ trợ
+                      <select
+                        value={selectedItemName}
+                        onChange={(event) => setSelectedItemName(event.target.value)}
+                      >
+                        {selectedOrder?.lines.map((line) => {
+                          const label = `${line.name} (${line.color} / ${line.size})`;
+                          return (
+                            <option value={label} key={label}>
+                              {label} · SL {line.quantity}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </label>
+                  </div>
+                )}
+
+                {formError && (
+                  <div className="tc-alert-banner danger" style={{ marginTop: 12 }}>
+                    <Icon name="alert" size={16} />
+                    <span>{formError}</span>
+                  </div>
+                )}
+
                 <div className="tc-wizard-footer" style={{ marginTop: 22 }}>
-                  <span />
-                  <button className="primary" style={{ margin: 0 }} onClick={() => setWizardStep(2)}>
+                  <button type="button" className="outline" onClick={() => setView("my-orders")}>
+                    Xem Đơn của tôi
+                  </button>
+                  <button
+                    className="primary"
+                    style={{ margin: 0 }}
+                    disabled={eligibleOrders.length === 0}
+                    onClick={goNextFromStep1}
+                  >
                     Tiếp theo: Lý do & Bằng chứng <Icon name="arrow" size={15} />
                   </button>
                 </div>
@@ -324,7 +495,9 @@ export function Returns({
 
             {wizardStep === 2 && (
               <div>
-                <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>Bước 2: Chọn lý do & Tải ảnh bằng chứng</h2>
+                <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>
+                  Bước 2: Chọn lý do & Tải ảnh bằng chứng thực tế
+                </h2>
                 <div className="reason-grid">
                   {REASON_OPTIONS.map((option) => (
                     <label key={option.code}>
@@ -343,39 +516,123 @@ export function Returns({
                   <div className="tc-alert-banner danger" style={{ marginTop: 12 }}>
                     <Icon name="alert" size={16} />
                     <span>
-                      Trường hợp đổi ý hoặc chọn nhầm size không thuộc phạm vi hỗ trợ đổi trả miễn phí.
+                      Trường hợp đổi ý hoặc chọn nhầm size không thuộc phạm vi hỗ trợ đổi trả miễn
+                      phí (hệ thống sẽ từ chối khi gửi lên).
                     </span>
                   </div>
                 )}
 
                 <div style={{ marginTop: 16 }}>
                   <label style={{ display: "block", fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
-                    Mô tả vị trí lỗi *
+                    Mô tả vị trí lỗi (tối thiểu 5 ký tự) *
                   </label>
                   <textarea
                     value={detail}
-                    onChange={(event) => setDetail(event.target.value)}
+                    onChange={(event) => {
+                      setDetail(event.target.value);
+                      setFormError("");
+                    }}
                     placeholder="Ví dụ: Hình in lệch sang trái 3cm, hoặc tem áo ghi size L khác đơn..."
                     rows={3}
-                    style={{ width: "100%", padding: 12, borderRadius: 10, border: "1px solid var(--color-border)" }}
+                    style={{
+                      width: "100%",
+                      padding: 12,
+                      borderRadius: 10,
+                      border: "1px solid var(--color-border)",
+                    }}
                   />
                 </div>
 
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,video/*"
+                  multiple
+                  onChange={handleFileChange}
+                  style={{ display: "none" }}
+                />
+
                 <div
-                  className={`upload-zone ${uploadedName ? "uploaded" : ""}`}
-                  style={{ marginTop: 14, minHeight: 140 }}
-                  onClick={() => setUploadedName("anh-chup-ro-san-pham-loi.jpg")}
+                  className={`upload-zone ${selectedFiles.length > 0 ? "uploaded" : ""}`}
+                  style={{ marginTop: 14, minHeight: 140, cursor: "pointer" }}
+                  onClick={() => fileInputRef.current?.click()}
                 >
-                  <Icon name={uploadedName ? "check" : "upload"} size={28} />
-                  <h3>{uploadedName ? `Đã đính kèm: ${uploadedName}` : "Tải ảnh / video chụp sản phẩm (Bắt buộc)"}</h3>
-                  <p>Chụp rõ toàn bộ áo, tem cổ và vị trí lỗi để được duyệt nhanh trong 24 giờ.</p>
+                  <Icon name={selectedFiles.length > 0 ? "check" : "upload"} size={28} />
+                  <h3>
+                    {selectedFiles.length > 0
+                      ? `Đã chọn ${selectedFiles.length} tệp bằng chứng (Bấm để thêm, tối đa 5)`
+                      : "Chọn ảnh / video chụp sản phẩm từ thiết bị (Bắt buộc)"}
+                  </h3>
+                  <p>
+                    Chụp rõ toàn bộ áo, tem cổ và vị trí lỗi để lưu bảo mật trên MinIO và duyệt nhanh
+                    trong 24 giờ.
+                  </p>
                 </div>
+
+                {selectedFiles.length > 0 && (
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: 10,
+                      flexWrap: "wrap",
+                      marginTop: 12,
+                    }}
+                  >
+                    {selectedFiles.map((file, idx) => (
+                      <div
+                        key={`${file.name}-${idx}`}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                          padding: "6px 10px",
+                          border: "1px solid var(--color-border)",
+                          borderRadius: 8,
+                          background: "#fafafa",
+                          fontSize: 12,
+                        }}
+                      >
+                        {file.type.startsWith("image/") && filePreviews[idx] && (
+                          <img
+                            src={filePreviews[idx]}
+                            alt={file.name}
+                            style={{ width: 34, height: 34, objectFit: "cover", borderRadius: 6 }}
+                          />
+                        )}
+                        <span>{file.name}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedFiles((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          style={{
+                            border: 0,
+                            background: "none",
+                            color: "#dc2626",
+                            cursor: "pointer",
+                            fontWeight: 700,
+                          }}
+                          aria-label={`Xóa tệp ${file.name}`}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {formError && (
+                  <div className="tc-alert-banner danger" style={{ marginTop: 12 }}>
+                    <Icon name="alert" size={16} />
+                    <span>{formError}</span>
+                  </div>
+                )}
 
                 <div className="tc-wizard-footer" style={{ marginTop: 22 }}>
                   <button className="outline" onClick={() => setWizardStep(1)}>
                     Quay lại Bước 1
                   </button>
-                  <button className="primary" style={{ margin: 0 }} onClick={() => setWizardStep(3)}>
+                  <button className="primary" style={{ margin: 0 }} onClick={goNextFromStep2}>
                     Tiếp theo: Chọn phương án <Icon name="arrow" size={15} />
                   </button>
                 </div>
@@ -384,7 +641,9 @@ export function Returns({
 
             {wizardStep === 3 && (
               <div>
-                <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>Bước 3: Chọn phương án xử lý & Xác nhận gửi</h2>
+                <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>
+                  Bước 3: Chọn phương án xử lý & Xác nhận gửi
+                </h2>
                 <div className="return-solution">
                   <label>
                     <input
@@ -410,7 +669,14 @@ export function Returns({
                     <select
                       value={refundMethod}
                       onChange={(e) => setRefundMethod(e.target.value)}
-                      style={{ width: "100%", marginTop: 6, height: 42, borderRadius: 10, border: "1px solid var(--color-border)", padding: "0 12px" }}
+                      style={{
+                        width: "100%",
+                        marginTop: 6,
+                        height: 42,
+                        borderRadius: 10,
+                        border: "1px solid var(--color-border)",
+                        padding: "0 12px",
+                      }}
                     >
                       <option>Hoàn về ví / thẻ thanh toán ban đầu</option>
                       <option>Chuyển khoản ngân hàng định danh</option>
@@ -421,7 +687,9 @@ export function Returns({
                 <div className="p3-preflight-card" style={{ marginTop: 16 }}>
                   <b>Tóm tắt hồ sơ trước khi gửi</b>
                   <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--color-text-secondary)" }}>
-                    Đơn <b>{selectedOrderId}</b> · {selectedItemName} · Lý do: <b>{selectedReasonLabel}</b> · Bằng chứng: <b>{uploadedName || "Chưa tải ảnh"}</b>
+                    Đơn <b>{selectedOrder?.id}</b> · {selectedItemName} · Lý do:{" "}
+                    <b>{selectedReasonLabel}</b> · Bằng chứng:{" "}
+                    <b>{selectedFiles.map((f) => f.name).join(", ")}</b>
                   </p>
                 </div>
 
@@ -436,8 +704,14 @@ export function Returns({
                   <button className="outline" onClick={() => setWizardStep(2)}>
                     Quay lại Bước 2
                   </button>
-                  <button className="primary" style={{ margin: 0 }} onClick={submitRequest}>
-                    Gửi yêu cầu đổi/trả <Icon name="check" size={15} />
+                  <button
+                    className="primary"
+                    style={{ margin: 0 }}
+                    disabled={submitting}
+                    onClick={submitRequest}
+                  >
+                    {submitting ? "Đang tải bằng chứng & gửi..." : "Gửi yêu cầu đổi/trả"}{" "}
+                    <Icon name="check" size={15} />
                   </button>
                 </div>
               </div>

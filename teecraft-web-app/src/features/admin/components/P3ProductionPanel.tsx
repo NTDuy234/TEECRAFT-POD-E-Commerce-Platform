@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import {
   PRODUCTION_ORDER_STATUSES,
@@ -9,6 +9,12 @@ import {
 } from "../../../domain/fulfillment";
 import type { StoreOrder } from "../../../domain/order";
 import { Icon } from "../../../components/ui/Icon";
+import {
+  advanceProductionOrderApi,
+  fetchProductionPrintFilesApi,
+  retryProductionOrderApi,
+  revokeOrderViaApi,
+} from "../../../services/api.client";
 import {
   buildOutboundLog,
   buildPartnerEndpoint,
@@ -37,6 +43,8 @@ export function P3ProductionPanel({
   onOpenReconcile,
   demoMode,
   setDemoMode,
+  backendOnline = false,
+  onRefreshProduction,
 }: {
   productionOrders: ProductionOrder[];
   setProductionOrders: Dispatch<SetStateAction<ProductionOrder[]>>;
@@ -47,6 +55,8 @@ export function P3ProductionPanel({
   onOpenReconcile: (poId: string) => void;
   demoMode: boolean;
   setDemoMode: Dispatch<SetStateAction<boolean>>;
+  backendOnline?: boolean;
+  onRefreshProduction?: () => Promise<void>;
 }) {
   const [statusFilter, setStatusFilter] = useState<"ALL" | ProductionOrderStatus>("ALL");
   const [partnerFilter, setPartnerFilter] = useState("ALL");
@@ -55,8 +65,39 @@ export function P3ProductionPanel({
     "NONE",
   );
   const [selectedPoId, setSelectedPoId] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [actionNotice, setActionNotice] = useState("");
+  const [printFileLinks, setPrintFileLinks] = useState<
+    Record<string, Array<{ title: string; url: string; printArea: string }>>
+  >({});
 
-  const selectedPo = productionOrders.find((p) => p.id === selectedPoId) || null;
+  const selectedPo =
+    productionOrders.find((p) => (p.apiProductionOrderId || p.id) === selectedPoId) || null;
+
+  useEffect(() => {
+    if (!backendOnline || !selectedPo?.apiProductionOrderId) return;
+    let cancelled = false;
+    void fetchProductionPrintFilesApi(selectedPo.apiProductionOrderId)
+      .then((res) => {
+        if (!cancelled) {
+          setPrintFileLinks((prev) => ({
+            ...prev,
+            [selectedPo.apiProductionOrderId!]: res.files.map((f) => ({
+              title: `${f.title} (${f.printArea})`,
+              url: f.url,
+              printArea: f.printArea,
+            })),
+          }));
+        }
+      })
+      .catch(() => {
+        // Fallback smoothly if print file URL cannot be signed yet
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [backendOnline, selectedPo?.apiProductionOrderId]);
 
   const failedFinalCount = productionOrders.filter((p) => p.status === "FailedFinal").length;
   const takenDownOrConflictCount = productionOrders.filter(
@@ -87,7 +128,33 @@ export function P3ProductionPanel({
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: mapped } : o)));
   };
 
-  const handleDispatchToPartner = (po: ProductionOrder, forceTimeout = false) => {
+  const handleDispatchToPartner = async (po: ProductionOrder, forceTimeout = false) => {
+    setActionError("");
+    setActionNotice("");
+    if (backendOnline && !forceTimeout && po.apiProductionOrderId && !actionBusy) {
+      setActionBusy(true);
+      try {
+        if (po.status === "Retrying") {
+          await retryProductionOrderApi(
+            po.apiProductionOrderId,
+            "Quản trị viên gửi lại đơn sản xuất sang xưởng in.",
+          );
+        } else {
+          await advanceProductionOrderApi(po.apiProductionOrderId, {
+            status: "Acknowledged",
+            note: "Ops xác nhận gửi đơn & xưởng tiếp nhận sản xuất.",
+          });
+        }
+        setActionNotice(`Đã đồng bộ đơn sản xuất ${po.id} sang xưởng.`);
+        await onRefreshProduction?.();
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Không thể gửi đơn sang xưởng.");
+      } finally {
+        setActionBusy(false);
+      }
+      return;
+    }
+
     const partner = partners.find((p) => p.id === po.partnerId) || partners[0];
     const ts = formatNowTimestamp();
 
@@ -185,10 +252,26 @@ export function P3ProductionPanel({
     syncStoreOrderStatus(po.orderId, "Acknowledged");
   };
 
-  const handleSimulateInboundCallback = (
+  const handleSimulateInboundCallback = async (
     po: ProductionOrder,
     targetStatus: "InProduction" | "Packed",
   ) => {
+    setActionError("");
+    setActionNotice("");
+    if (backendOnline && po.apiProductionOrderId && po.status !== "Revoked" && !actionBusy) {
+      setActionBusy(true);
+      try {
+        await advanceProductionOrderApi(po.apiProductionOrderId, { status: targetStatus });
+        setActionNotice(`Đã cập nhật trạng thái ${po.id} -> ${targetStatus} qua HMAC Webhook.`);
+        await onRefreshProduction?.();
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Không thể cập nhật trạng thái xưởng.");
+      } finally {
+        setActionBusy(false);
+      }
+      return;
+    }
+
     const partner = partners.find((p) => p.id === po.partnerId) || partners[0];
     const ts = formatNowTimestamp();
     const evtId = `evt_${partner.code.toLowerCase()}_${Date.now().toString().slice(-6)}`;
@@ -322,7 +405,27 @@ export function P3ProductionPanel({
     syncStoreOrderStatus(po.orderId, targetStatus);
   };
 
-  const handleRevokeOrder = (po: ProductionOrder) => {
+  const handleRevokeOrder = async (po: ProductionOrder) => {
+    setActionError("");
+    setActionNotice("");
+    if (backendOnline && po.apiOrderId && !actionBusy) {
+      setActionBusy(true);
+      try {
+        await revokeOrderViaApi(po.apiOrderId, "OPS_REVOKE_2PHASE");
+        setActionNotice(`Đã thu hồi 2 pha đơn ${po.orderId} và cập nhật hoàn tiền.`);
+        await onRefreshProduction?.();
+      } catch (err) {
+        setActionError(
+          err instanceof Error
+            ? err.message
+            : "Xưởng báo đang in (409) — không thể thu hồi trực tiếp, cần xử lý tại Hậu mãi.",
+        );
+      } finally {
+        setActionBusy(false);
+      }
+      return;
+    }
+
     const partner = partners.find((p) => p.id === po.partnerId) || partners[0];
     const ts = formatNowTimestamp();
 
@@ -549,7 +652,7 @@ export function P3ProductionPanel({
           </div>
 
           {filtered.map((po) => (
-            <div className="p3-po-row" key={po.id}>
+            <div className="p3-po-row" key={po.apiProductionOrderId || po.id}>
               <div>
                 <b>{po.id}</b>
                 <small style={{ display: "block", color: "var(--color-text-tertiary)" }}>
@@ -581,7 +684,10 @@ export function P3ProductionPanel({
               </span>
               <span style={{ color: "var(--color-text-tertiary)" }}>{po.updatedAt}</span>
               <div style={{ display: "flex", gap: "6px" }}>
-                <button className="outline" onClick={() => setSelectedPoId(po.id)}>
+                <button
+                  className="outline"
+                  onClick={() => setSelectedPoId(po.apiProductionOrderId || po.id)}
+                >
                   Chi tiết
                 </button>
                 {po.status === "FailedFinal" && (
@@ -646,7 +752,39 @@ export function P3ProductionPanel({
                   Giới hạn chờ: <b>15 giây / lần</b> · Link file in 24 giờ
                 </span>
               </div>
+              {backendOnline &&
+                selectedPo.apiProductionOrderId &&
+                (printFileLinks[selectedPo.apiProductionOrderId] || []).length > 0 && (
+                  <div style={{ marginTop: "8px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    {printFileLinks[selectedPo.apiProductionOrderId].map((pf, idx) => (
+                      <a
+                        key={`${pf.printArea}-${idx}-${pf.url}`}
+                        href={pf.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="outline"
+                        style={{ padding: "5px 10px", fontSize: "12px", textDecoration: "none" }}
+                      >
+                        Mở file in 24h ({pf.printArea})
+                      </a>
+                    ))}
+                  </div>
+                )}
             </div>
+
+            {actionError && (
+              <div className="p3-conflict-box">
+                <b>Thông báo API:</b> {actionError}
+              </div>
+            )}
+            {actionNotice && (
+              <div
+                className="p3-preflight-card"
+                style={{ background: "var(--color-success-bg)", color: "var(--color-success)" }}
+              >
+                <b>{actionNotice}</b>
+              </div>
+            )}
 
             {selectedPo.lastError && (
               <div className="p3-conflict-box">
@@ -667,9 +805,28 @@ export function P3ProductionPanel({
                 {(selectedPo.status === "Pending" || selectedPo.status === "Retrying") && (
                   <button
                     className="approve-button"
-                    onClick={() => handleDispatchToPartner(selectedPo, false)}
+                    disabled={actionBusy}
+                    onClick={() => void handleDispatchToPartner(selectedPo, false)}
                   >
                     Gửi đơn sang xưởng
+                  </button>
+                )}
+                {backendOnline && selectedPo.status === "Acknowledged" && (
+                  <button
+                    className="approve-button"
+                    disabled={actionBusy}
+                    onClick={() => void handleSimulateInboundCallback(selectedPo, "InProduction")}
+                  >
+                    Cập nhật Đang in (HMAC)
+                  </button>
+                )}
+                {backendOnline && selectedPo.status === "InProduction" && (
+                  <button
+                    className="approve-button"
+                    disabled={actionBusy}
+                    onClick={() => void handleSimulateInboundCallback(selectedPo, "Packed")}
+                  >
+                    Cập nhật Đã đóng gói (Packed)
                   </button>
                 )}
                 {(selectedPo.status === "Pending" ||
@@ -677,7 +834,8 @@ export function P3ProductionPanel({
                   selectedPo.status === "InProduction") && (
                   <button
                     className="reject-button"
-                    onClick={() => handleRevokeOrder(selectedPo)}
+                    disabled={actionBusy}
+                    onClick={() => void handleRevokeOrder(selectedPo)}
                   >
                     <Icon name="ban" size={14} /> Yêu cầu thu hồi đơn (2 pha)
                   </button>
@@ -703,7 +861,7 @@ export function P3ProductionPanel({
                     {(selectedPo.status === "Pending" || selectedPo.status === "Retrying") && (
                       <button
                         className="outline"
-                        onClick={() => handleDispatchToPartner(selectedPo, true)}
+                        onClick={() => void handleDispatchToPartner(selectedPo, true)}
                       >
                         Mô phỏng Timeout 15s (tăng lần thử → FailedFinal)
                       </button>
@@ -711,7 +869,7 @@ export function P3ProductionPanel({
                     {selectedPo.status === "Acknowledged" && (
                       <button
                         className="outline"
-                        onClick={() => handleSimulateInboundCallback(selectedPo, "InProduction")}
+                        onClick={() => void handleSimulateInboundCallback(selectedPo, "InProduction")}
                       >
                         Giả lập Xưởng báo Đang in (InProduction)
                       </button>
@@ -719,7 +877,7 @@ export function P3ProductionPanel({
                     {selectedPo.status === "InProduction" && (
                       <button
                         className="outline"
-                        onClick={() => handleSimulateInboundCallback(selectedPo, "Packed")}
+                        onClick={() => void handleSimulateInboundCallback(selectedPo, "Packed")}
                       >
                         Giả lập Xưởng báo Đã đóng gói (Packed)
                       </button>
@@ -727,7 +885,7 @@ export function P3ProductionPanel({
                     {selectedPo.status === "Revoked" && (
                       <button
                         className="outline"
-                        onClick={() => handleSimulateInboundCallback(selectedPo, "InProduction")}
+                        onClick={() => void handleSimulateInboundCallback(selectedPo, "InProduction")}
                       >
                         Giả lập Callback muộn sau khi Revoked (chặn ghi đè)
                       </button>

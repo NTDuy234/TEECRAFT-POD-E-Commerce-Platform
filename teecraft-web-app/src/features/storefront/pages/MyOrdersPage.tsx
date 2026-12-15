@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { View } from "../../../app/navigation";
 import type { StoreOrder } from "../../../domain/order";
-import { formatPrice } from "../../../data/products.mock";
+import { formatPrice, products as baseProducts, type Product } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
 import { Modal } from "../../../components/ui/Modal";
 import { ShopeeBuyerShell } from "../components/ShopeeBuyerShell";
@@ -12,21 +12,33 @@ const BUYER_TABS: Array<{ label: string; match: (status: string) => boolean }> =
   { label: "Chờ thanh toán", match: (s) => s === "Chờ thanh toán" },
   {
     label: "Đang in ấn",
-    match: (s) => ["Đã duyệt", "Chờ sản xuất", "Đang in", "Đã đóng gói"].includes(s),
+    match: (s) => ["Đã duyệt", "Đang in", "Đã đóng gói"].includes(s),
   },
   { label: "Đang giao", match: (s) => s === "Đang giao" },
   { label: "Hoàn thành", match: (s) => s === "Hoàn tất" },
-  { label: "Đã hủy", match: (s) => s === "Đã hủy" },
+  { label: "Đã hủy", match: (s) => s === "Đã hủy" || s === "Đã hoàn tiền" },
 ];
 
 export function MyOrders({
   orders,
+  catalogProducts = baseProducts,
   setOrders,
   setView,
+  onCancelOrder,
+  onRetryPayment,
+  onTrackOrder,
+  onReturnOrder,
+  onOpenInvoice,
 }: {
   orders: StoreOrder[];
+  catalogProducts?: Product[];
   setOrders: Dispatch<SetStateAction<StoreOrder[]>>;
   setView: (v: View) => void;
+  onCancelOrder?: (orderId: string, reason: string) => Promise<{ ok: boolean; message?: string }> | void;
+  onRetryPayment?: (order: StoreOrder) => Promise<void> | void;
+  onTrackOrder?: (order: StoreOrder) => void;
+  onReturnOrder?: (order: StoreOrder) => void;
+  onOpenInvoice?: (order: StoreOrder) => void;
 }) {
   const [activeTab, setActiveTab] = useState<string>("Tất cả");
   const [query, setQuery] = useState("");
@@ -38,7 +50,7 @@ export function MyOrders({
     message: string;
   } | null>(null);
 
-  const handleConfirmCancel = () => {
+  const handleConfirmCancel = async () => {
     if (!cancelTarget) return;
     if (
       cancelTarget.canRevoke === false ||
@@ -56,14 +68,27 @@ export function MyOrders({
       return;
     }
 
+    const res = await onCancelOrder?.(cancelTarget.id, cancelReason);
+    if (res && res.ok === false) {
+      setCancelFeedback({
+        orderId: cancelTarget.id,
+        ok: false,
+        message: res.message || "Không thể hủy đơn lúc này do xưởng đang sản xuất.",
+      });
+      setCancelTarget(null);
+      return;
+    }
+
+    const isUnpaidCod =
+      cancelTarget.paymentMethod === "COD" && cancelTarget.paymentStatus !== "Success";
     setOrders((prev) =>
       prev.map((order) =>
         order.id === cancelTarget.id
           ? {
               ...order,
               status: "Đã hủy",
-              payment: "Đã hoàn tiền",
-              paymentStatus: "Refunded",
+              payment: isUnpaidCod ? "Đã hủy (Chưa thu tiền)" : "Đã hoàn tiền",
+              paymentStatus: isUnpaidCod ? "Failed" : "Refunded",
               canRevoke: false,
             }
           : order,
@@ -72,7 +97,9 @@ export function MyOrders({
     setCancelFeedback({
       orderId: cancelTarget.id,
       ok: true,
-      message: `Đơn ${cancelTarget.id} đã thu hồi lệnh in thành công, chuyển trạng thái Đã hủy và kích hoạt hoàn tiền tự động.`,
+      message: isUnpaidCod
+        ? `Đơn COD ${cancelTarget.id} đã thu hồi lệnh in và hủy thành công (không phát sinh hoàn tiền do chưa thu hộ).`
+        : `Đơn ${cancelTarget.id} đã thu hồi lệnh in thành công, chuyển trạng thái Đã hủy và kích hoạt hoàn tiền tự động.`,
     });
     setCancelTarget(null);
   };
@@ -84,7 +111,18 @@ export function MyOrders({
     const q = query.trim().toLowerCase();
     return (
       o.id.toLowerCase().includes(q) ||
-      o.lines.some((line) => line.name.toLowerCase().includes(q))
+      o.lines.some((line) => {
+        const matchedProd = catalogProducts.find(
+          (p) =>
+            p.id === line.productId ||
+            p.name.trim().toLowerCase() === line.name.trim().toLowerCase(),
+        );
+        return (
+          line.name.toLowerCase().includes(q) ||
+          (line.blankStyle || "").toLowerCase().includes(q) ||
+          (matchedProd?.designer || "").toLowerCase().includes(q)
+        );
+      })
     );
   });
 
@@ -141,9 +179,12 @@ export function MyOrders({
           </div>
         ) : (
           filteredOrders.map((order) => {
-            const isCanceled = order.status === "Đã hủy";
+            const isCanceled = order.status === "Đã hủy" || order.status === "Đã hoàn tiền";
             const canRequestCancel =
-              !isCanceled && order.status !== "Đang giao" && order.status !== "Hoàn tất";
+              !isCanceled &&
+              order.status !== "Chờ thanh toán" &&
+              order.status !== "Đang giao" &&
+              order.status !== "Hoàn tất";
 
             return (
               <article className="tc-sh-order-card" key={order.id}>
@@ -206,18 +247,42 @@ export function MyOrders({
                       Đặt lúc {order.date} · {order.paymentMethod}
                     </span>
                     <div className="tc-sh-btn-group">
+                      {order.status === "Chờ thanh toán" &&
+                        order.paymentStatus !== "Timeout" &&
+                        onRetryPayment && (
+                          <button
+                            type="button"
+                            className="tc-sh-btn-primary"
+                            onClick={() => onRetryPayment(order)}
+                          >
+                            Thanh toán ngay ({order.paymentMethod})
+                          </button>
+                        )}
                       <button
                         type="button"
                         className="tc-sh-btn-primary"
-                        onClick={() => setView("tracking")}
+                        onClick={() =>
+                          onTrackOrder ? onTrackOrder(order) : setView("tracking")
+                        }
                       >
                         Theo dõi hành trình
                       </button>
+                      {onOpenInvoice && (
+                        <button
+                          type="button"
+                          className="tc-sh-btn-outline"
+                          onClick={() => onOpenInvoice(order)}
+                        >
+                          Hóa đơn
+                        </button>
+                      )}
                       {order.status === "Hoàn tất" && (
                         <button
                           type="button"
                           className="tc-sh-btn-outline"
-                          onClick={() => setView("returns")}
+                          onClick={() =>
+                            onReturnOrder ? onReturnOrder(order) : setView("returns")
+                          }
                         >
                           Yêu cầu Đổi/Trả
                         </button>

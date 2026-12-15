@@ -90,9 +90,9 @@ export function mapProductionStatusToStoreStatus(poStatus: ProductionOrderStatus
     case "Acknowledged":
     case "Retrying":
     case "FailedFinal":
-      return "Chờ sản xuất";
+      return "Đã duyệt";
     case "InProduction":
-      return "Đang sản xuất";
+      return "Đang in";
     case "Packed":
       return "Đã đóng gói";
     case "Revoked":
@@ -104,11 +104,11 @@ export function mapProductionStatusToStoreStatus(poStatus: ProductionOrderStatus
 
 export function nextProductionStatus(status: string) {
   const stages = [
-    "Chờ sản xuất",
-    "Đang sản xuất",
+    "Đã duyệt",
+    "Đang in",
     "Đã đóng gói",
-    "Đang vận chuyển",
-    "Giao thành công",
+    "Đang giao",
+    "Hoàn tất",
   ];
   const currentIndex = stages.indexOf(status);
   return stages[Math.min(Math.max(currentIndex, 0) + 1, stages.length - 1)];

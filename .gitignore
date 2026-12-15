@@ -2,11 +2,14 @@
 node_modules/
 dist/
 build/
+backups/
 .cache/
 __pycache__/
 .venv/
 .env
 .env.*
+!.env.example
+!.env.production.example
 
 # Figma local metadata (never commit)
 **/.figma/entity_refs.json

@@ -10,4 +10,6 @@ export type View =
   | "my-orders"
   | "tracking"
   | "returns"
-  | "account";
+  | "account"
+  | "invoice"
+  | "policy";

@@ -52,6 +52,7 @@ CREATE TABLE users (
     full_name           VARCHAR(150) NOT NULL,
     password_hash       VARCHAR(255) NOT NULL,
     consent_nd13_at     TIMESTAMPTZ NOT NULL,
+    email_verified_at   TIMESTAMPTZ,
     status              VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -130,6 +131,10 @@ CREATE TABLE blank_products (
     print_area              VARCHAR(100) NOT NULL,
     print_area_spec_json    JSONB NOT NULL,
     base_cost               NUMERIC(12, 2) NOT NULL,
+    garment_key             VARCHAR(40) NOT NULL DEFAULT 'crew-tee',
+    category                VARCHAR(60) NOT NULL DEFAULT 'Áo thun',
+    default_fabric          VARCHAR(40) NOT NULL DEFAULT 'compact-250',
+    retail_price_delta      NUMERIC(12, 2) NOT NULL DEFAULT 0,
     status                  VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
@@ -287,10 +292,15 @@ CREATE TABLE cart_items (
     product_id          UUID NOT NULL REFERENCES products(product_id),
     variant_id          UUID NOT NULL REFERENCES product_variants(variant_id),
     design_version_id   UUID NOT NULL REFERENCES design_versions(version_id),
+    garment_key         VARCHAR(40) NOT NULL DEFAULT 'crew-tee',
+    fabric_key          VARCHAR(40) NOT NULL DEFAULT 'compact-250',
+    gender_fit          VARCHAR(20) NOT NULL DEFAULT 'Unisex',
+    print_side          VARCHAR(20) NOT NULL DEFAULT 'Mặt trước',
+    blank_style         VARCHAR(200) NOT NULL DEFAULT 'Áo thun Cổ tròn (Unisex) · Cotton Compact 250gsm',
     quantity            INTEGER NOT NULL DEFAULT 1,
     added_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
-    CONSTRAINT uq_cart_items_cart_variant UNIQUE (cart_id, variant_id),
+    CONSTRAINT uq_cart_items_option_combo UNIQUE (cart_id, variant_id, garment_key, fabric_key, gender_fit, print_side),
     CONSTRAINT chk_cart_items_qty CHECK (quantity BETWEEN 1 AND 99)
 );
 
@@ -335,6 +345,11 @@ CREATE TABLE order_items (
     sku_snapshot        VARCHAR(100) NOT NULL,
     size_snapshot       VARCHAR(20) NOT NULL,
     color_snapshot      VARCHAR(50) NOT NULL,
+    garment_key         VARCHAR(40) NOT NULL DEFAULT 'crew-tee',
+    fabric_key          VARCHAR(40) NOT NULL DEFAULT 'compact-250',
+    gender_fit          VARCHAR(20) NOT NULL DEFAULT 'Unisex',
+    print_side          VARCHAR(20) NOT NULL DEFAULT 'Mặt trước',
+    blank_style_snapshot VARCHAR(200) NOT NULL DEFAULT 'Áo thun Cổ tròn (Unisex) · Cotton Compact 250gsm',
     unit_price          NUMERIC(12, 2) NOT NULL,
     quantity            INTEGER NOT NULL,
     item_source         VARCHAR(30) NOT NULL DEFAULT 'PUBLISHED_CATALOG',
@@ -371,7 +386,7 @@ CREATE TABLE payments (
 
     CONSTRAINT uq_payments_gateway_txn_id UNIQUE (gateway_txn_id),
     CONSTRAINT uq_payments_idempotency_key UNIQUE (idempotency_key),
-    CONSTRAINT chk_payments_gateway CHECK (gateway IN ('VNPAY', 'MOMO', 'VIETQR', 'MOCK_SANDBOX')),
+    CONSTRAINT chk_payments_gateway CHECK (gateway IN ('VNPAY', 'MOMO', 'VIETQR', 'COD', 'MOCK_SANDBOX')),
     CONSTRAINT chk_payments_amount CHECK (amount > 0),
     CONSTRAINT chk_payments_status CHECK (
         status IN ('Pending', 'Success', 'Failed', 'Timeout', 'Refunded')
@@ -458,6 +473,8 @@ CREATE INDEX idx_partners_status_priority ON partners (status, priority ASC);
 CREATE TABLE production_orders (
     production_order_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     order_id            UUID NOT NULL REFERENCES orders(order_id),
+    return_request_id   UUID,
+    is_reprint          BOOLEAN NOT NULL DEFAULT FALSE,
     partner_id          UUID NOT NULL REFERENCES partners(partner_id),
     partner_order_id    VARCHAR(100),
     status              VARCHAR(30) NOT NULL DEFAULT 'Pending',
@@ -468,7 +485,6 @@ CREATE TABLE production_orders (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
-    CONSTRAINT uq_production_orders_order_id UNIQUE (order_id),
     CONSTRAINT chk_po_status CHECK (
         status IN (
             'Pending', 'Sending', 'Acknowledged', 'Retrying',
@@ -477,6 +493,11 @@ CREATE TABLE production_orders (
     ),
     CONSTRAINT chk_po_retry_count CHECK (retry_count BETWEEN 0 AND 3)
 );
+
+CREATE UNIQUE INDEX uq_production_orders_initial_order
+    ON production_orders (order_id) WHERE return_request_id IS NULL;
+CREATE UNIQUE INDEX uq_production_orders_reprint_return
+    ON production_orders (return_request_id) WHERE return_request_id IS NOT NULL;
 
 CREATE INDEX idx_po_status_next_retry ON production_orders (status, next_retry_at);
 CREATE INDEX idx_po_partner_order_id ON production_orders (partner_id, partner_order_id);
@@ -572,7 +593,7 @@ CREATE TABLE shipments (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
-    CONSTRAINT uq_shipments_order_id UNIQUE (order_id),
+    CONSTRAINT uq_shipments_production_order UNIQUE (production_order_id),
     CONSTRAINT uq_shipments_tracking_number UNIQUE (tracking_number),
     CONSTRAINT chk_shipments_carrier CHECK (carrier_code IN ('MOCK_3PL', 'GHN', 'GHTK')),
     CONSTRAINT chk_shipments_status CHECK (
@@ -722,7 +743,7 @@ CREATE TABLE refunds (
     CONSTRAINT chk_refunds_source_ret CHECK (
         refund_source <> 'RETURN_REQUEST' OR return_request_id IS NOT NULL
     ),
-    CONSTRAINT chk_refunds_gateway CHECK (gateway IN ('VNPAY', 'MOMO', 'VIETQR')),
+    CONSTRAINT chk_refunds_gateway CHECK (gateway IN ('VNPAY', 'MOMO', 'VIETQR', 'COD')),
     CONSTRAINT chk_refunds_type CHECK (refund_type IN ('FULL', 'PARTIAL')),
     CONSTRAINT chk_refunds_amount CHECK (amount > 0),
     CONSTRAINT chk_refunds_status CHECK (status IN ('Processing', 'Succeeded', 'Failed')),
@@ -856,6 +877,54 @@ CREATE TABLE partner_settlements (
 );
 
 CREATE INDEX idx_settlement_status_period ON partner_settlements (partner_type, status, period_end DESC);
+
+-- 36. auth_otp_tokens (Chặng B: Xác minh Email & Quên mật khẩu)
+CREATE TABLE auth_otp_tokens (
+    token_id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id         UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    email           VARCHAR(255) NOT NULL,
+    purpose         VARCHAR(30) NOT NULL,
+    otp_hash        VARCHAR(255) NOT NULL,
+    expires_at      TIMESTAMPTZ NOT NULL,
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
+    used_at         TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT chk_auth_otp_purpose CHECK (purpose IN ('EMAIL_VERIFY', 'PASSWORD_RESET')),
+    CONSTRAINT chk_auth_otp_failed CHECK (failed_attempts BETWEEN 0 AND 5)
+);
+
+CREATE INDEX idx_auth_otp_lookup ON auth_otp_tokens (LOWER(email), purpose, created_at DESC);
+
+-- 37. product_reviews (Chặng B: Đánh giá sản phẩm từ khách hàng)
+CREATE TABLE product_reviews (
+    review_id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    product_id          UUID NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    user_id             UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    order_id            UUID REFERENCES orders(order_id) ON DELETE SET NULL,
+    rating              INTEGER NOT NULL,
+    comment             TEXT NOT NULL,
+    verified_purchase   BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT uq_product_reviews_product_user UNIQUE (product_id, user_id),
+    CONSTRAINT chk_product_reviews_rating CHECK (rating BETWEEN 1 AND 5)
+);
+
+CREATE INDEX idx_product_reviews_prod_created ON product_reviews (product_id, created_at DESC);
+
+-- 38. wishlists (Chặng B: Danh sách yêu thích theo tài khoản)
+CREATE TABLE wishlists (
+    wishlist_id     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id         UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    product_id      UUID NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT uq_wishlists_user_product UNIQUE (user_id, product_id)
+);
+
+CREATE INDEX idx_wishlists_user ON wishlists (user_id, created_at DESC);
 
 -- ============================================================================
 

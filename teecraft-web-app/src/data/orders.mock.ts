@@ -54,7 +54,7 @@ export const initialOrders: StoreOrder[] = [
     date: "02/12/2026 · 09:48",
     policyAcceptedAt: "02/12/2026 · 09:47",
     canRevoke: false,
-    revokeBlockedReason: "Xưởng đã tiếp nhận lên chuyền in (409 ALREADY_PRINTING).",
+    revokeBlockedReason: "Xưởng đã tiếp nhận lên chuyền in nên không thể hủy.",
     lines: [
       {
         productId: 5,

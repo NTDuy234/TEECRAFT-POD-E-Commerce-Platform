@@ -21,6 +21,16 @@ export default defineConfig(({ mode }) => {
       host: process.env.FIGMA_DEV_SERVER_HOST || "0.0.0.0",
       port: process.env.PORT ? Number(process.env.PORT) : 5173,
       strictPort: Boolean(process.env.FIGMA || process.env.PORT),
+      proxy: {
+        "/api": {
+          target: "http://localhost:4000",
+          changeOrigin: true,
+        },
+        "/health": {
+          target: "http://localhost:4000",
+          changeOrigin: true,
+        },
+      },
       watch: {
         ignored: ["**/.figma/**"],
       },

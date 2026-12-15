@@ -48,6 +48,43 @@ header.teefury-header nav button.active:after {
   background: var(--brand-primary-soft);
   color: var(--brand-primary-ink);
 }
+.teefury-actions button.tc-header-pill {
+  width: auto;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+}
+.teefury-actions button.tc-header-pill-primary {
+  background: #ffffff;
+  color: var(--brand-primary-ink);
+}
+.teefury-actions button.tc-header-pill-cta {
+  background: var(--brand-cta);
+  color: #ffffff;
+}
+.teefury-actions button.tc-header-pill-cta:hover {
+  background: var(--brand-cta-hover);
+  color: #ffffff;
+}
+.teefury-actions button.tc-header-pill-glass {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+.teefury-actions button.tc-header-pill-glass:hover {
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+.review-dialog.tc-pay-dialog {
+  width: min(560px, 94vw);
+  max-width: 560px;
+}
 header.teefury-header .mobile-menu {
   color: #ffffff;
 }
@@ -2168,27 +2205,77 @@ header.tc-portal-header {
 }
 .tf-pdp-type-links {
   display: flex;
-  gap: 16px;
-  margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 12px;
   font-size: 13px;
   font-weight: 700;
+}
+.tf-pdp-type-links button {
+  border: 0;
+  background: transparent;
+  padding: 4px 2px;
+  font-size: 13.5px;
+  font-weight: 700;
   color: #64748b;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.16s ease, border-color 0.16s ease;
 }
-.tf-pdp-type-links span.active {
-  color: #00b9bd;
-  border-bottom: 2px solid #00b9bd;
-  padding-bottom: 2px;
+.tf-pdp-type-links button:hover {
+  color: var(--color-text);
 }
-.tf-fit-grid-2col {
+.tf-pdp-type-links button.active {
+  color: #00a8ab;
+  border-bottom-color: #00a8ab;
+}
+.tf-fit-grid-3col {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-.tf-fit-grid-2col button {
-  display: inline-flex;
-  align-items: center;
+.tf-fit-grid-3col button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-border);
+  background: #ffffff;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.tf-fit-grid-3col button:hover {
+  border-color: var(--brand-primary);
+}
+.tf-fit-grid-3col button.active {
+  background: #00b9bd;
+  border-color: #00a8ab;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(0, 185, 189, 0.22);
+}
+.tf-fit-grid-3col button span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.tf-fit-grid-3col button b {
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+.tf-fit-grid-3col button small {
+  font-size: 11px;
+  opacity: 0.78;
+  font-weight: 500;
+}
+@media (max-width: 640px) {
+  .tf-fit-grid-3col {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 @media (max-width: 900px) {
   .tf-hero-burst-inner {
@@ -3005,4 +3092,310 @@ header.tc-portal-header {
   height: 100%;
   background: #00b9bd;
   border-radius: 999px;
+}
+
+.show-mobile-only {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .show-mobile-only {
+    display: block;
+  }
+  .tc-shopee-income-grid {
+    grid-template-columns: 1fr;
+  }
+  .tc-pr-workspace-card {
+    justify-content: center;
+    padding: 8px;
+  }
+  .tc-pr-workspace-card > div,
+  .tc-nav-group-label {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .tf-home-hero-full {
+    padding: 24px 16px;
+  }
+  .tf-hero-visual {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .tf-countdown-bar {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+  .tf-catalog-banner.tf-catalog-banner-bleed {
+    padding: 20px 16px;
+  }
+  .tf-catalog-banner-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .tf-catalog-container {
+    padding: 0 16px;
+  }
+  .tf-dropdown-filter-bar {
+    gap: 8px;
+  }
+  .tf-catalog-search {
+    flex: 1 1 100%;
+  }
+  .tf-select-filter,
+  .tf-unfilter-btn {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+  .tf-fit-grid-2col,
+  .tc-shopee-income-triple,
+  .tc-account-grid {
+    grid-template-columns: 1fr;
+  }
+  .tc-sh-tabs-bar {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap;
+  }
+  .tc-sh-order-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .tc-sh-footer-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .tc-role-fab-wrap {
+    right: 12px;
+    bottom: 12px;
+  }
+}
+
+/* Sleek Coupon Input + Pill Button in Cart Summary */
+.summary .coupon {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 6px !important;
+}
+.summary .coupon input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 42px;
+  min-height: 42px;
+  border-radius: 999px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: #ffffff;
+}
+.summary .coupon button {
+  flex: 0 0 auto;
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--brand-ink);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.summary .coupon button:hover:not(:disabled) {
+  background: var(--brand-cta);
+}
+.summary .coupon button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.tc-coupon-chips {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: flex-start !important;
+  gap: 6px;
+  margin: 8px 0 12px !important;
+}
+.tc-coupon-chip {
+  border: 1px dashed var(--color-border-strong);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.tc-coupon-chip:hover,
+.tc-coupon-chip.active {
+  border-color: var(--brand-cta);
+  background: var(--brand-cta-soft);
+  color: var(--brand-cta);
+}
+.tc-coupon-applied {
+  display: flex !important;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: 12px;
+  font-weight: 600;
+  margin: 8px 0 !important;
+}
+.tc-coupon-applied button {
+  border: 0;
+  background: transparent;
+  color: var(--color-danger);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.summary small.tc-coupon-error {
+  margin: 4px 0 10px !important;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-danger);
+  display: block !important;
+  text-align: left;
+}
+
+/* Interactive 3D T-Shirt Viewer on PDP */
+.tc-pdp-mockup-stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 440px;
+}
+.tc-mockup-overlay-pill {
+  pointer-events: none;
+}
+.tc-pdp-side-switch > div {
+  flex-wrap: wrap;
+}
+.tc-3d-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 38%, #ffffff 0%, #f1f5f9 58%, #dce4ee 100%);
+  user-select: none;
+  touch-action: none;
+}
+.tc-3d-canvas-host {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  display: block;
+}
+.tc-3d-canvas-host:active {
+  cursor: grabbing;
+}
+.tc-3d-canvas-host canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+}
+.tc-3d-hud-top {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.tc-3d-stage span.tc-3d-hint-badge {
+  position: static;
+  bottom: auto;
+  right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 178px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.tc-3d-hud-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+.tc-3d-hud-actions button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+.tc-3d-hud-actions button:hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+.tc-3d-hud-actions button.active {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #ffffff;
+}
+.tc-3d-css-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  transition: transform 0.06s linear;
+}
+.tc-3d-css-fallback:active {
+  cursor: grabbing;
+}
+.tc-3d-fallback-shirt {
+  width: 240px;
+  height: 290px;
+  border-radius: 26px 26px 18px 18px;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.18);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+.tc-3d-fallback-shirt img {
+  width: 150px;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+@media (max-width: 720px) {
+  .tc-pdp-mockup-stage {
+    min-height: 360px;
+  }
+  .tc-3d-hud-top {
+    flex-wrap: wrap;
+  }
 }

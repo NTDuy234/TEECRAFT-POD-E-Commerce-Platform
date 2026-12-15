@@ -27,7 +27,9 @@ export function createOrder(input: CheckoutOrderInput, now = new Date()): StoreO
         ? "Thành công"
         : outcome === "Failed"
           ? "Thất bại"
-          : "Chờ đối soát",
+          : outcome === "Pending"
+            ? "Chờ thanh toán"
+            : "Chờ đối soát",
     paymentStatus: outcome,
     status: outcome === "Success" ? "Đã duyệt" : "Chờ thanh toán",
     canRevoke: true,

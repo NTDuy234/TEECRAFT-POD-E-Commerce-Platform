@@ -8,6 +8,11 @@ import {
 } from "../../../domain/finance";
 import { formatPrice } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
+import {
+  advanceAdminShipmentApi,
+  ApiClientError,
+  reshipAdminShipmentApi,
+} from "../../../services/api.client";
 
 function shipmentBadgeClass(status: ShipmentStatus) {
   switch (status) {
@@ -26,12 +31,20 @@ function shipmentBadgeClass(status: ShipmentStatus) {
 export function P4ShipmentsPanel({
   shipments,
   setShipments,
+  onSyncOrderStatus,
+  backendOnline = false,
+  onRefreshAll,
 }: {
   shipments: ShipmentRecord[];
   setShipments: Dispatch<SetStateAction<ShipmentRecord[]>>;
+  onSyncOrderStatus?: (orderId: string, nextOrderStatus: string) => void;
+  backendOnline?: boolean;
+  onRefreshAll?: () => Promise<void>;
 }) {
   const [statusFilter, setStatusFilter] = useState<"Tất cả" | ShipmentStatus>("Tất cả");
   const [selectedId, setSelectedId] = useState<string>("SHP-1837");
+  const [shipNotice, setShipNotice] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const fail3List = shipments.filter((s) => s.failedAttempts >= 3 || s.status === "Giao thất bại");
   const insuredCount = shipments.filter((s) => s.insuredValue > 0).length;
@@ -39,17 +52,78 @@ export function P4ShipmentsPanel({
     statusFilter === "Tất cả" ? shipments : shipments.filter((s) => s.status === statusFilter);
   const current = shipments.find((s) => s.id === selectedId) || filtered[0] || shipments[0];
 
-  const handleResolveFail3 = (shipId: string, party: FaultParty, action: "RESHIP" | "CLAIM") => {
+  const handleAdvanceShipment = async (
+    shipment: ShipmentRecord,
+    nextStatus: "PickedUp" | "InTransit" | "Delivered" | "DeliveryFailed",
+  ) => {
+    setShipNotice("");
+    if (backendOnline && shipment.apiShipmentId) {
+      setBusyId(shipment.id);
+      try {
+        const res = await advanceAdminShipmentApi(shipment.apiShipmentId, { status: nextStatus });
+        await onRefreshAll?.();
+        setShipNotice(
+          res.alertG4Triggered
+            ? `Đơn ${shipment.orderId} đã kích hoạt cảnh báo Giao thất bại 3/3 (G4)!`
+            : nextStatus === "Delivered"
+              ? `Đơn ${shipment.orderId} đã Giao thành công — Đã ghi Sổ cái 4 bên & Mở giữ tiền T+7.`
+              : `Đã đồng bộ vận đơn ${shipment.trackingNumber} -> ${nextStatus}.`,
+        );
+      } catch (err) {
+        setShipNotice(
+          err instanceof ApiClientError ? err.message : "Không thể cập nhật vận đơn 3PL.",
+        );
+      } finally {
+        setBusyId(null);
+      }
+      return;
+    }
+
+    if (nextStatus === "Delivered") {
+      setShipments((prev) =>
+        prev.map((s) =>
+          s.id === shipment.id
+            ? {
+                ...s,
+                status: "Giao thành công",
+                lastEventAt: new Date().toLocaleString("vi-VN"),
+                lastNote:
+                  "Khách đã nhận hàng thành công — mở thời hạn bảo hành đổi trả 7 ngày và bắt đầu đếm Escrow T+7.",
+              }
+            : s,
+        ),
+      );
+      onSyncOrderStatus?.(shipment.orderId, "Hoàn tất");
+    }
+  };
+
+  const handleResolveFail3 = async (shipId: string, party: FaultParty, action: "RESHIP" | "CLAIM") => {
+    const target = shipments.find((s) => s.id === shipId);
+    if (backendOnline && target?.apiShipmentId && action === "RESHIP") {
+      setBusyId(shipId);
+      try {
+        await reshipAdminShipmentApi(target.apiShipmentId, party);
+        await onRefreshAll?.();
+        setShipNotice(`Đã tạo lệnh gửi lại cho ${target.orderId} (Bên chịu lỗi: ${party}).`);
+      } catch (err) {
+        setShipNotice(err instanceof ApiClientError ? err.message : "Không thể xử lý gửi lại.");
+      } finally {
+        setBusyId(null);
+      }
+      return;
+    }
+
     setShipments((prev) =>
       prev.map((s) => {
         if (s.id !== shipId) return s;
         if (action === "RESHIP") {
+          onSyncOrderStatus?.(s.orderId, "Đang giao");
           return {
             ...s,
             faultParty: party,
             failedAttempts: 0,
             status: "Đang vận chuyển",
-            lastEventAt: "06/12/2026 15:10",
+            lastEventAt: new Date().toLocaleString("vi-VN"),
             lastNote:
               party === "CUSTOMER"
                 ? `Khách đã thanh toán phí gửi lại (${formatPrice(s.reshipFee || 35000)}) — Xuất kho lưu hoàn trả gửi lại lần 2.`
@@ -59,7 +133,7 @@ export function P4ShipmentsPanel({
         return {
           ...s,
           faultParty: party,
-          lastEventAt: "06/12/2026 15:10",
+          lastEventAt: new Date().toLocaleString("vi-VN"),
           lastNote: `Đã lập hồ sơ yêu cầu vận chuyển bồi thường (${formatPrice(s.insuredValue || s.shippingFee * 4)}) & chuyển sang Đổi trả/Hoàn tiền.`,
         };
       }),
@@ -77,6 +151,20 @@ export function P4ShipmentsPanel({
           </span>
         </div>
       </div>
+
+      {shipNotice && (
+        <div
+          className="p3-signed-bar"
+          style={{ background: "var(--brand-primary-soft)", borderColor: "var(--brand-primary)" }}
+        >
+          <span>
+            <Icon name="check" size={14} /> {shipNotice}
+          </span>
+          <button className="outline" onClick={() => setShipNotice("")}>
+            Đóng
+          </button>
+        </div>
+      )}
 
       {fail3List.length > 0 && (
         <div className="p3-alerts-grid">
@@ -100,7 +188,7 @@ export function P4ShipmentsPanel({
         </div>
       )}
 
-      <div className="metric-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
+      <div className="metric-grid tc-kpi-4">
         <div>
           <span>Tổng vận đơn theo dõi</span>
           <b>{String(shipments.length).padStart(2, "0")}</b>
@@ -248,6 +336,47 @@ export function P4ShipmentsPanel({
                     Lỗi giao vận · Yêu cầu bồi thường ({formatPrice(current.insuredValue || current.shippingFee * 4)})
                   </button>
                 </div>
+              </div>
+            )}
+
+            {(current.status === "Đã tạo vận đơn" ||
+              current.status === "Đã lấy hàng" ||
+              current.status === "Đang vận chuyển") && (
+              <div className="p3-protocol-actions" style={{ marginTop: 14, flexWrap: "wrap", gap: 8 }}>
+                {current.status === "Đã tạo vận đơn" && (
+                  <button
+                    className="outline"
+                    disabled={busyId === current.id}
+                    onClick={() => handleAdvanceShipment(current, "PickedUp")}
+                  >
+                    Shipper đã lấy hàng
+                  </button>
+                )}
+                {(current.status === "Đã tạo vận đơn" || current.status === "Đã lấy hàng") && (
+                  <button
+                    className="outline"
+                    disabled={busyId === current.id}
+                    onClick={() => handleAdvanceShipment(current, "InTransit")}
+                  >
+                    Đang giao hàng (3PL)
+                  </button>
+                )}
+                {(current.status === "Đã lấy hàng" || current.status === "Đang vận chuyển") && (
+                  <button
+                    className="reject-button"
+                    disabled={busyId === current.id}
+                    onClick={() => handleAdvanceShipment(current, "DeliveryFailed")}
+                  >
+                    Báo giao thất bại (+1)
+                  </button>
+                )}
+                <button
+                  className="approve-button"
+                  disabled={busyId === current.id}
+                  onClick={() => handleAdvanceShipment(current, "Delivered")}
+                >
+                  <Icon name="check" size={16} /> Xác nhận đã giao thành công
+                </button>
               </div>
             )}
           </section>

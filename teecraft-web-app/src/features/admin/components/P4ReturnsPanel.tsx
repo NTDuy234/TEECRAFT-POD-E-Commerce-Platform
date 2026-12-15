@@ -4,6 +4,11 @@ import type { FaultParty } from "../../../domain/finance";
 import { RETURN_STATUSES, type ReturnRequest, type ReturnStatus } from "../../../domain/return-request";
 import { formatPrice } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
+import {
+  ApiClientError,
+  decideAdminReturnApi,
+  fetchReturnEvidenceSignedUrlApi,
+} from "../../../services/api.client";
 
 const FAULT_LABELS: Record<FaultParty, string> = {
   FACTORY: "Lỗi Xưởng in (Cấn trừ công nợ xưởng)",
@@ -21,15 +26,24 @@ function returnBadgeClass(status: ReturnStatus) {
 export function P4ReturnsPanel({
   returnRequests,
   setReturnRequests,
+  onOrderRefunded,
+  backendOnline = false,
+  onRefreshAll,
 }: {
   returnRequests: ReturnRequest[];
   setReturnRequests: Dispatch<SetStateAction<ReturnRequest[]>>;
+  onOrderRefunded?: (orderId: string) => void;
+  backendOnline?: boolean;
+  onRefreshAll?: () => Promise<void>;
 }) {
   const [statusFilter, setStatusFilter] = useState<"Tất cả" | ReturnStatus>("Tất cả");
   const [selectedId, setSelectedId] = useState<number>(returnRequests[0]?.id || 1);
   const [faultParty, setFaultParty] = useState<FaultParty>("FACTORY");
   const [note, setNote] = useState("");
   const [signedSec, setSignedSec] = useState(840);
+  const [signedEvidenceUrl, setSignedEvidenceUrl] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -44,18 +58,57 @@ export function P4ReturnsPanel({
       : returnRequests.filter((r) => r.status === statusFilter);
   const current = returnRequests.find((r) => r.id === selectedId) || filtered[0] || returnRequests[0];
 
+  const loadSignedEvidence = async (req?: ReturnRequest) => {
+    if (!backendOnline || !req?.apiEvidenceIds?.[0]) {
+      setSignedEvidenceUrl(null);
+      return;
+    }
+    try {
+      const res = await fetchReturnEvidenceSignedUrlApi(req.apiEvidenceIds[0]);
+      setSignedEvidenceUrl(res.url);
+      setSignedSec(res.expiresInSeconds || 900);
+    } catch {
+      setSignedEvidenceUrl(null);
+    }
+  };
+
+  useEffect(() => {
+    loadSignedEvidence(current);
+  }, [current?.apiReturnRequestId, backendOnline]);
+
   const selectRequest = (req: ReturnRequest) => {
     setSelectedId(req.id);
     setFaultParty(req.faultParty || "FACTORY");
     setNote(req.adminReason || "");
     setSignedSec(900);
+    setActionMsg("");
+    loadSignedEvidence(req);
   };
 
   const fmtTime = (sec: number) =>
     `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
 
-  const handleReject = () => {
-    if (!current || !note.trim()) return;
+  const handleReject = async () => {
+    if (!current || !note.trim() || submitting) return;
+    if (backendOnline && current.apiReturnRequestId) {
+      setSubmitting(true);
+      setActionMsg("");
+      try {
+        await decideAdminReturnApi(current.apiReturnRequestId, {
+          decision: "REJECT",
+          faultParty: "CUSTOMER",
+          rejectReason: note.trim(),
+        });
+        await onRefreshAll?.();
+        setActionMsg(`Đã từ chối hồ sơ ${current.code} trên PostgreSQL.`);
+      } catch (err) {
+        setActionMsg(err instanceof ApiClientError ? err.message : "Không thể từ chối hồ sơ.");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     setReturnRequests((prev) =>
       prev.map((r) =>
         r.id === current.id
@@ -65,9 +118,34 @@ export function P4ReturnsPanel({
     );
   };
 
-  const handleApprove = () => {
-    if (!current) return;
+  const handleApprove = async () => {
+    if (!current || submitting) return;
     const isRefund = current.solution === "Hoàn tiền";
+    if (backendOnline && current.apiReturnRequestId) {
+      setSubmitting(true);
+      setActionMsg("");
+      try {
+        await decideAdminReturnApi(current.apiReturnRequestId, {
+          decision: "APPROVE",
+          faultParty,
+          resolutionType: isRefund ? "REFUND" : "REPRINT",
+          refundType: "FULL",
+          refundAmount: current.refundAmount,
+        });
+        await onRefreshAll?.();
+        setActionMsg(
+          isRefund
+            ? `Đã phê duyệt hoàn tiền ${formatPrice(current.refundAmount || 0)} & cấn trừ sổ cái bên ${faultParty}.`
+            : `Đã phê duyệt In lại (REPRINT) & đẩy xưởng sản xuất miễn phí.`,
+        );
+      } catch (err) {
+        setActionMsg(err instanceof ApiClientError ? err.message : "Không thể phê duyệt hồ sơ.");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     setReturnRequests((prev) =>
       prev.map((r) =>
         r.id === current.id
@@ -100,6 +178,7 @@ export function P4ReturnsPanel({
           : r,
       ),
     );
+    onOrderRefunded?.(current.orderId);
   };
 
   const handleClose = () => {
@@ -116,6 +195,9 @@ export function P4ReturnsPanel({
           : r,
       ),
     );
+    if (current.solution === "Hoàn tiền") {
+      onOrderRefunded?.(current.orderId);
+    }
   };
 
   return (
@@ -125,10 +207,24 @@ export function P4ReturnsPanel({
           <p>Hậu mãi & Hoàn tiền</p>
           <h1>Kiểm duyệt Đổi trả & Hoàn tiền</h1>
           <span>
-            Xác minh ảnh/video bằng chứng, phân định trách nhiệm giữa các bên và thực hiện hoàn tiền an toàn qua cổng thanh toán.
+            Xác minh ảnh/video bằng chứng (MinIO Signed URL 15 phút), phân định 4 bên chịu lỗi và hoàn tiền an toàn qua cổng thanh toán.
           </span>
         </div>
       </div>
+
+      {actionMsg && (
+        <div
+          className="p3-signed-bar"
+          style={{ background: "var(--brand-primary-soft)", borderColor: "var(--brand-primary)", marginBottom: 12 }}
+        >
+          <span>
+            <Icon name="check" size={14} /> {actionMsg}
+          </span>
+          <button className="outline" onClick={() => setActionMsg("")}>
+            Đóng
+          </button>
+        </div>
+      )}
 
       <div className="p3-subtabs">
         {(["Tất cả", ...RETURN_STATUSES] as const).map((st) => (
@@ -189,7 +285,7 @@ export function P4ReturnsPanel({
                 <button className="outline" onClick={() => setSignedSec(0)}>
                   Kiểm tra hết hạn
                 </button>
-                <button className="outline" onClick={() => setSignedSec(900)}>
+                <button className="outline" onClick={() => (backendOnline ? loadSignedEvidence(current) : setSignedSec(900))}>
                   Làm mới liên kết
                 </button>
               </div>
@@ -200,13 +296,13 @@ export function P4ReturnsPanel({
                 <Icon name="lock" size={24} />
                 <b>Liên kết xem bằng chứng (15 phút) đã hết hạn</b>
                 <small>Hệ thống tự động khóa truy cập để bảo vệ hình ảnh riêng tư của khách hàng.</small>
-                <button className="primary" style={{ margin: 0 }} onClick={() => setSignedSec(900)}>
+                <button className="primary" style={{ margin: 0 }} onClick={() => (backendOnline ? loadSignedEvidence(current) : setSignedSec(900))}>
                   Cấp lại liên kết mới
                 </button>
               </div>
             ) : (
               <div className="return-proof">
-                <img src={current.image} alt={current.evidenceName} />
+                <img src={signedEvidenceUrl || current.image} alt={current.evidenceName} />
                 <span>{current.evidenceName}</span>
               </div>
             )}

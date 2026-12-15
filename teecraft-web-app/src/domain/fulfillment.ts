@@ -36,6 +36,7 @@ export type ApprovalLog = {
 
 export type PartnerConfig = {
   id: string;
+  apiPartnerId?: string;
   code: string;
   name: string;
   adapterClass: "PrintHubAdapter" | "XuongIn247Adapter" | "InNhanhSGAdapter";
@@ -80,6 +81,8 @@ export type ProductionStatusHistory = {
 
 export type ProductionOrder = {
   id: string;
+  apiProductionOrderId?: string;
+  apiOrderId?: string;
   orderId: string;
   partnerId: string;
   partnerName: string;

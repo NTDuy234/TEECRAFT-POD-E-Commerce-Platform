@@ -1,6 +1,8 @@
+import type { FabricLineId, FitGender, GarmentSilhouette } from "../components/commerce/shirtTypes";
+
 export type PaymentStatus = "Pending" | "Success" | "Failed" | "Timeout" | "Refunded";
 
-export type PaymentGatewayMethod = "VNPay" | "MoMo" | "VietQR";
+export type PaymentGatewayMethod = "VNPay" | "MoMo" | "VietQR" | "COD";
 
 export type StoreOrderLine = {
   productId: number;
@@ -10,6 +12,9 @@ export type StoreOrderLine = {
   size: string;
   printSide?: "Mặt trước" | "Mặt sau";
   blankStyle?: string;
+  garmentKey?: GarmentSilhouette;
+  fabricKey?: FabricLineId;
+  genderFit?: FitGender;
   quantity: number;
   unitPrice: number;
   isAvailable?: boolean;
@@ -18,12 +23,17 @@ export type StoreOrderLine = {
 
 export type CartSelectionItem = {
   key: string;
+  apiCartItemId?: string;
   productId: number;
   color: string;
   colorHex: string;
   size: string;
   printSide: "Mặt trước" | "Mặt sau";
   blankStyle: string;
+  garmentKey?: GarmentSilhouette;
+  fabricKey?: FabricLineId;
+  genderFit?: FitGender;
+  unitPrice?: number;
   quantity: number;
   isAvailable: boolean;
   isTakenDown?: boolean;
@@ -31,6 +41,7 @@ export type CartSelectionItem = {
 
 export type StoreOrder = {
   id: string;
+  apiOrderId?: string;
   customer: string;
   phone: string;
   email: string;
@@ -59,5 +70,7 @@ export type CheckoutOrderInput = Omit<
   StoreOrder,
   "id" | "contact" | "product" | "quantity" | "value" | "status" | "date"
 > & {
-  initialPaymentOutcome?: "Success" | "Failed" | "Timeout";
+  initialPaymentOutcome?: "Pending" | "Success" | "Failed" | "Timeout";
+  couponCode?: string;
+  selectedAddressId?: string;
 };

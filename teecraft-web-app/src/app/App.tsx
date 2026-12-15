@@ -1,10 +1,19 @@
-import { useMemo } from "react";
-import { Header } from "../components/layout/Header";
+import { Suspense, lazy, useMemo } from "react";
+import { PaymentGatewayModal } from "../components/commerce/PaymentGatewayModal";
 import { Footer } from "../components/layout/Footer";
-import { COLOR_SWATCHES, products } from "../data/products.mock";
-import { Admin } from "../features/admin";
-import { Designer } from "../features/artwork";
-import { Factory } from "../features/factory";
+import { Header } from "../components/layout/Header";
+import { COLOR_SWATCHES, type Product } from "../data/products.mock";
+import { Returns } from "../features/returns";
+
+const Admin = lazy(() =>
+  import("../features/admin").then((m) => ({ default: m.Admin })),
+);
+const Designer = lazy(() =>
+  import("../features/artwork").then((m) => ({ default: m.Designer })),
+);
+const Factory = lazy(() =>
+  import("../features/factory").then((m) => ({ default: m.Factory })),
+);
 import {
   Account,
   Cart,
@@ -12,24 +21,61 @@ import {
   Confirmation,
   Detail,
   Home,
+  Invoice,
   MyOrders,
+  PolicyPage,
+  type PolicySlug,
   Products,
 } from "../features/storefront";
 import { Tracking } from "../features/tracking";
-import { Returns } from "../features/returns";
 import { AppProvider, useApp } from "./AppProvider";
 
 function AppContent() {
   const {
     role,
     setRole,
+    authUser,
+    loginUser,
+    registerUser,
+    logoutUser,
+    authPromptMessage,
+    setAuthPromptMessage,
+    setPostLoginView,
     view,
     setView,
     selected,
-    setSelected,
+    openProduct,
+    catalogPreset,
+    setCatalogPreset,
+    openProductsWithFilter,
+    trackingPrefill,
+    setTrackingPrefill,
+    returnPrefillOrderId,
+    setReturnPrefillOrderId,
+    activeInvoiceCode,
+    openInvoice,
+    activePolicySlug,
+    openPolicy,
+    catalogProducts,
+    wishlistIds,
+    toggleWishlist,
+    updateProfileItem,
+    changePasswordItem,
+    sendEmailVerifyOtpItem,
+    confirmEmailVerifyOtpItem,
     cartItems,
     setCartItems,
     addToCart,
+    updateCartQuantity,
+    removeCartLine,
+    appliedCoupon,
+    setAppliedCoupon,
+    addAddressItem,
+    updateAddressItem,
+    deleteAddressItem,
+    setDefaultAddressItem,
+    refreshMyOrders,
+    refreshMyReturns,
     designItems,
     setDesignItems,
     approvalLogs,
@@ -50,30 +96,56 @@ function AppContent() {
     setCustomerSession,
     demoMode,
     setDemoMode,
+    backendOnline,
+    backendProductCount,
+    activePaymentSession,
+    resolveActivePayment,
+    closeActivePayment,
+    openRetryPayment,
     placeOrder,
+    ensureProductionOrder,
+    revokeOrderFromCustomer,
   } = useApp();
 
   const product = useMemo(
-    () => products.find((item) => item.id === selected) || products[0],
-    [selected],
+    () => catalogProducts.find((item) => item.id === selected) || catalogProducts[0],
+    [catalogProducts, selected],
   );
 
-  const openProduct = (id: number) => {
-    setSelected(id);
-    setView("detail");
-    window.scrollTo(0, 0);
-  };
+  const isLikedProduct = (p: Product) =>
+    wishlistIds.includes(p.apiProductId || "") || wishlistIds.includes(String(p.id));
 
-  const quickAdd = (id: number) =>
-    addToCart({
+  const invoiceOrder = useMemo(() => {
+    const cleanTarget = activeInvoiceCode.replace(/^#/, "").trim();
+    if (!cleanTarget) return lastOrder || orders[0] || null;
+    return (
+      orders.find((o) => o.id.replace(/^#/, "") === cleanTarget || o.id === activeInvoiceCode) ||
+      (lastOrder &&
+      (lastOrder.id.replace(/^#/, "") === cleanTarget || lastOrder.id === activeInvoiceCode)
+        ? lastOrder
+        : null)
+    );
+  }, [activeInvoiceCode, lastOrder, orders]);
+
+  const quickAdd = (id: number, prodObj?: Product) => {
+    const targetProd = prodObj || catalogProducts.find((p) => p.id === id);
+    if (targetProd && !catalogProducts.some((p) => p.id === targetProd.id)) {
+      openProduct(targetProd.id, targetProd);
+    }
+    return addToCart({
       productId: id,
       color: COLOR_SWATCHES[0].name,
       colorHex: COLOR_SWATCHES[0].hex,
       size: "L",
       printSide: "Mặt trước",
-      blankStyle: "Áo thun Cổ tròn",
+      blankStyle: "Áo thun Cổ tròn (Unisex) · Cotton Compact 250gsm",
+      garmentKey: "crew-tee",
+      fabricKey: "compact-250",
+      genderFit: "Unisex",
+      unitPrice: targetProd?.price,
       quantity: 1,
     });
+  };
 
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -82,28 +154,92 @@ function AppContent() {
       <Header
         role={role}
         setRole={setRole}
+        authUser={authUser}
+        onLogout={logoutUser}
         cartCount={cartCount}
         setView={setView}
         view={view}
         demoMode={demoMode}
         setDemoMode={setDemoMode}
+        backendOnline={backendOnline}
+        backendProductCount={backendProductCount}
+        onSearchClick={() => openProductsWithFilter({ focusSearch: true })}
       />
       {role === "store" && view === "home" && (
-        <Home onProducts={() => setView("products")} onSelect={openProduct} onAdd={quickAdd} />
+        <Home
+          catalogProducts={catalogProducts}
+          onProducts={() => openProductsWithFilter({})}
+          onFilterProducts={openProductsWithFilter}
+          onSelect={(id, prodObj) => openProduct(prodObj?.apiProductId || id, prodObj)}
+          onAdd={quickAdd}
+          wishlistIds={wishlistIds}
+          onToggleWishlist={toggleWishlist}
+          onUsePromo={(code) => setAppliedCoupon(code)}
+        />
       )}
       {role === "store" && view === "products" && (
-        <Products onSelect={openProduct} onAdd={quickAdd} />
+        <Products
+          catalogProducts={catalogProducts}
+          backendOnline={backendOnline}
+          preset={catalogPreset}
+          onConsumePreset={() => setCatalogPreset({})}
+          onSelect={(id, prodObj) => openProduct(prodObj?.apiProductId || id, prodObj)}
+          onAdd={quickAdd}
+          wishlistIds={wishlistIds}
+          onToggleWishlist={toggleWishlist}
+        />
       )}
-      {role === "store" && view === "detail" && (
-        <Detail product={product} onAdd={addToCart} onSelect={openProduct} />
+      {role === "store" && view === "detail" && product && (
+        <Detail
+          key={product.apiProductId || product.id}
+          product={product}
+          catalogProducts={catalogProducts}
+          backendOnline={backendOnline}
+          loggedIn={customerSession.loggedIn}
+          liked={isLikedProduct(product)}
+          wishlistIds={wishlistIds}
+          onToggleWishlist={toggleWishlist}
+          onRequireLogin={() => {
+            setAuthPromptMessage("Vui lòng đăng nhập để lưu yêu thích hoặc gửi đánh giá sản phẩm.");
+            setPostLoginView("detail");
+            setView("account");
+          }}
+          onAdd={addToCart}
+          onSelect={(id, prodObj) => openProduct(prodObj?.apiProductId || id, prodObj)}
+        />
       )}
       {role === "store" && view === "cart" && (
-        <Cart items={cartItems} setItems={setCartItems} setView={setView} demoMode={demoMode} />
+        <Cart
+          items={cartItems}
+          setItems={setCartItems}
+          setView={setView}
+          catalogProducts={catalogProducts}
+          designItems={designItems}
+          demoMode={demoMode}
+          onUpdateQty={updateCartQuantity}
+          onRemoveLine={removeCartLine}
+          appliedCoupon={appliedCoupon}
+          onApplyCoupon={(code) => setAppliedCoupon(code)}
+          onProceedCheckout={() => {
+            if (!customerSession.loggedIn) {
+              setAuthPromptMessage(
+                "Vui lòng đăng nhập hoặc tạo tài khoản TeeCraft để tiến hành thanh toán.",
+              );
+              setPostLoginView("checkout");
+              setView("account");
+              return;
+            }
+            setView("checkout");
+          }}
+        />
       )}
       {role === "store" && view === "checkout" && (
         <Checkout
           items={cartItems}
           customerSession={customerSession}
+          catalogProducts={catalogProducts}
+          designItems={designItems}
+          appliedCoupon={appliedCoupon}
           onPlaceOrder={placeOrder}
         />
       )}
@@ -113,18 +249,54 @@ function AppContent() {
           setOrder={setLastOrder}
           setOrders={setOrders}
           clearCart={() => setCartItems([])}
+          onOrderSuccess={ensureProductionOrder}
+          onRetryPayment={(ord) => openRetryPayment(ord)}
+          onRefreshOrder={async () => {
+            const fresh = await refreshMyOrders();
+            return fresh?.find((o) => o.id === lastOrder.id || o.apiOrderId === lastOrder.apiOrderId) || null;
+          }}
+          onOpenInvoice={() => openInvoice(lastOrder.id)}
           setView={setView}
           demoMode={demoMode}
         />
       )}
       {role === "store" && view === "my-orders" && (
-        <MyOrders orders={orders} setOrders={setOrders} setView={setView} />
+        <MyOrders
+          orders={orders}
+          catalogProducts={catalogProducts}
+          setOrders={setOrders}
+          setView={setView}
+          onCancelOrder={revokeOrderFromCustomer}
+          onRetryPayment={(ord) => openRetryPayment(ord)}
+          onTrackOrder={(ord) => {
+            setTrackingPrefill({ orderCode: ord.id, email: ord.email || customerSession.email });
+            setView("tracking");
+          }}
+          onReturnOrder={(ord) => {
+            setReturnPrefillOrderId(ord.id);
+            setView("returns");
+          }}
+          onOpenInvoice={(ord) => openInvoice(ord.id)}
+        />
       )}
       {role === "store" && view === "account" && (
         <Account
           session={customerSession}
-          setSession={setCustomerSession}
+          authUser={authUser}
+          onLogin={loginUser}
+          onRegister={registerUser}
+          onLogout={logoutUser}
+          onUpdateProfile={updateProfileItem}
+          onChangePassword={changePasswordItem}
+          onSendEmailVerifyOtp={sendEmailVerifyOtpItem}
+          onConfirmEmailVerifyOtp={confirmEmailVerifyOtpItem}
+          onAddAddress={addAddressItem}
+          onUpdateAddress={updateAddressItem}
+          onDeleteAddress={deleteAddressItem}
+          onSetDefaultAddress={setDefaultAddressItem}
+          setRole={setRole}
           setView={setView}
+          authPromptMessage={authPromptMessage}
         />
       )}
       {role === "store" && view === "tracking" && (
@@ -133,6 +305,9 @@ function AppContent() {
           orders={orders}
           returnRequests={returnRequests}
           demoMode={demoMode}
+          backendOnline={backendOnline}
+          prefill={trackingPrefill}
+          onConsumePrefill={() => setTrackingPrefill(null)}
         />
       )}
       {role === "store" && view === "returns" && (
@@ -141,40 +316,88 @@ function AppContent() {
           requests={returnRequests}
           setRequests={setReturnRequests}
           setView={setView}
+          backendOnline={backendOnline}
+          loggedIn={customerSession.loggedIn}
+          prefillOrderId={returnPrefillOrderId}
+          onConsumePrefill={() => setReturnPrefillOrderId(null)}
+          onRefreshReturns={refreshMyReturns}
+        />
+      )}
+      {role === "store" && view === "invoice" && (
+        <Invoice
+          order={invoiceOrder}
+          onBack={() => setView("my-orders")}
+          onShop={() => openProductsWithFilter({})}
+        />
+      )}
+      {role === "store" && view === "policy" && (
+        <PolicyPage
+          slug={(activePolicySlug || "privacy") as PolicySlug}
+          onShop={() => openProductsWithFilter({})}
+          onSelectSlug={(s) => openPolicy(s)}
         />
       )}
       {role === "designer" && (
-        <Designer items={designItems} setItems={setDesignItems} demoMode={demoMode} />
+        <Suspense fallback={<div className="empty-state" style={{ padding: 48 }}>Đang tải không gian thiết kế...</div>}>
+          <Designer
+            items={designItems}
+            setItems={setDesignItems}
+            demoMode={demoMode}
+            backendOnline={backendOnline}
+            authUserName={authUser?.fullName}
+          />
+        </Suspense>
       )}
       {role === "factory" && (
-        <Factory
-          productionOrders={productionOrders}
-          setProductionOrders={setProductionOrders}
-          setOrders={setOrders}
-          returnRequests={returnRequests}
-        />
+        <Suspense fallback={<div className="empty-state" style={{ padding: 48 }}>Đang tải cổng Xưởng in...</div>}>
+          <Factory
+            productionOrders={productionOrders}
+            setProductionOrders={setProductionOrders}
+            setOrders={setOrders}
+            returnRequests={returnRequests}
+            backendOnline={backendOnline}
+            authUserName={authUser?.fullName}
+          />
+        </Suspense>
       )}
       {role === "admin" && (
-        <Admin
-          items={designItems}
-          setItems={setDesignItems}
-          approvalLogs={approvalLogs}
-          setApprovalLogs={setApprovalLogs}
-          orders={orders}
-          setOrders={setOrders}
-          partners={partners}
-          setPartners={setPartners}
-          productionOrders={productionOrders}
-          setProductionOrders={setProductionOrders}
-          webhookLogs={webhookLogs}
-          setWebhookLogs={setWebhookLogs}
-          returnRequests={returnRequests}
-          setReturnRequests={setReturnRequests}
-          demoMode={demoMode}
-          setDemoMode={setDemoMode}
+        <Suspense fallback={<div className="empty-state" style={{ padding: 48 }}>Đang tải trung tâm Quản trị...</div>}>
+          <Admin
+            items={designItems}
+            setItems={setDesignItems}
+            approvalLogs={approvalLogs}
+            setApprovalLogs={setApprovalLogs}
+            orders={orders}
+            setOrders={setOrders}
+            partners={partners}
+            setPartners={setPartners}
+            productionOrders={productionOrders}
+            setProductionOrders={setProductionOrders}
+            webhookLogs={webhookLogs}
+            setWebhookLogs={setWebhookLogs}
+            returnRequests={returnRequests}
+            setReturnRequests={setReturnRequests}
+            demoMode={demoMode}
+            setDemoMode={setDemoMode}
+            backendOnline={backendOnline}
+            authRole={authUser?.role}
+            authUserName={authUser?.fullName}
+          />
+        </Suspense>
+      )}
+      {role === "store" && (
+        <Footer
+          setView={setView}
+          onFilterProducts={openProductsWithFilter}
+          onOpenPolicy={openPolicy}
         />
       )}
-      {role === "store" && <Footer setView={setView} />}
+      <PaymentGatewayModal
+        open={Boolean(activePaymentSession)}
+        session={activePaymentSession}
+        onResolve={resolveActivePayment}
+        onClose={closeActivePayment}
+      />
     </div>
   );
 }

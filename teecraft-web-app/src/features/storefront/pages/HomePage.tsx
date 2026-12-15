@@ -1,21 +1,61 @@
-import { products } from "../../../data/products.mock";
+import { useEffect, useState } from "react";
+import { products as baseProducts, type Product } from "../../../data/products.mock";
 import { ProductCard } from "../../../components/commerce/ProductCard";
 import { Icon } from "../../../components/ui/Icon";
 
+function computeRemainingToday() {
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(23, 59, 59, 999);
+  const diffSec = Math.max(0, Math.floor((midnight.getTime() - now.getTime()) / 1000));
+  const hours = Math.floor(diffSec / 3600);
+  const minutes = Math.floor((diffSec % 3600) / 60);
+  const seconds = diffSec % 60;
+  return {
+    hh: String(hours).padStart(2, "0"),
+    mm: String(minutes).padStart(2, "0"),
+    ss: String(seconds).padStart(2, "0"),
+  };
+}
+
 export function Home({
+  catalogProducts = baseProducts,
   onProducts,
+  onFilterProducts,
   onSelect,
   onAdd,
+  wishlistIds = [],
+  onToggleWishlist,
+  onUsePromo,
 }: {
+  catalogProducts?: Product[];
   onProducts: () => void;
-  onSelect: (id: number) => void;
-  onAdd: (id: number) => void;
+  onFilterProducts?: (preset: { category?: string; sort?: string }) => void;
+  onSelect: (id: number, prodObj?: Product) => void;
+  onAdd: (id: number, prodObj?: Product) => void;
+  wishlistIds?: string[];
+  onToggleWishlist?: (uiProductId: number, apiProductId?: string) => void;
+  onUsePromo?: (code: string) => void;
 }) {
-  const heroPair = [products[0], products[4]];
+  const [countdown, setCountdown] = useState(computeRemainingToday);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setCountdown(computeRemainingToday());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const heroPair = [
+    catalogProducts[0] || baseProducts[0],
+    catalogProducts[4] || catalogProducts[1] || baseProducts[4],
+  ];
+
+  const isLiked = (p: Product) =>
+    wishlistIds.includes(p.apiProductId || "") || wishlistIds.includes(String(p.id));
 
   return (
     <main>
-      {/* Full-Bleed TeeFury Graphic Hero Banner (matching g1_teefury_home.png) */}
       <section className="tf-home-hero-full">
         <div className="tf-hero-burst-inner">
           <div className="tf-hero-copy-center">
@@ -30,8 +70,14 @@ export function Home({
               Cotton 250gsm.
             </p>
             <div className="tf-hero-cta-row">
-              <button className="tf-hero-code-btn" onClick={onProducts}>
-                MÃ GIẢM 15%: <b>TEECRAFT</b>
+              <button
+                className="tf-hero-code-btn"
+                onClick={() => {
+                  onUsePromo?.("TEECRAFT15");
+                  onProducts();
+                }}
+              >
+                MÃ GIẢM 15%: <b>TEECRAFT15</b>
               </button>
               <button className="tf-hero-shop-btn" onClick={onProducts}>
                 MUA NGAY <Icon name="arrow" size={16} />
@@ -41,7 +87,7 @@ export function Home({
 
           <div className="tf-hero-visual">
             {heroPair.map((item) => (
-              <button key={item.id} className="tf-hero-card" onClick={() => onSelect(item.id)}>
+              <button key={item.id} className="tf-hero-card" onClick={() => onSelect(item.id, item)}>
                 <img src={item.image} alt={item.name} />
                 <span className="tf-hero-card-meta">bởi {item.designer}</span>
                 <strong>{item.name}</strong>
@@ -51,20 +97,19 @@ export function Home({
         </div>
       </section>
 
-      {/* Full-width Black Countdown Strip (matching TeeFury Battle/Deal bar) */}
       <div className="tf-countdown-bar">
         <span className="tf-countdown-label">ƯU ĐÃI TRONG NGÀY KẾT THÚC SAU:</span>
         <div className="tf-countdown-tiles">
           <div className="tf-cd-tile">
-            <b>15</b>
+            <b>{countdown.hh}</b>
             <small>GIỜ</small>
           </div>
           <div className="tf-cd-tile">
-            <b>40</b>
+            <b>{countdown.mm}</b>
             <small>PHÚT</small>
           </div>
           <div className="tf-cd-tile">
-            <b>06</b>
+            <b>{countdown.ss}</b>
             <small>GIÂY</small>
           </div>
         </div>
@@ -74,10 +119,18 @@ export function Home({
       </div>
 
       <section className="category-strip">
-        {["Mới ra mắt", "Nghệ thuật Việt", "Đồ họa tối giản", "Văn hóa Gen Z"].map((c, i) => (
-          <button key={c} onClick={onProducts}>
+        {[
+          { label: "Mới ra mắt", preset: { sort: "new" } },
+          { label: "Nghệ thuật Việt", preset: { category: "Nghệ thuật Việt" } },
+          { label: "Đồ họa tối giản", preset: { category: "Đồ họa tối giản" } },
+          { label: "Văn hóa Gen Z", preset: { category: "Văn hóa Gen Z" } },
+        ].map((item, i) => (
+          <button
+            key={item.label}
+            onClick={() => (onFilterProducts ? onFilterProducts(item.preset) : onProducts())}
+          >
             <b>0{i + 1}</b>
-            <span>{c}</span>
+            <span>{item.label}</span>
             <Icon name="arrow" size={18} />
           </button>
         ))}
@@ -94,12 +147,14 @@ export function Home({
           </button>
         </div>
         <div className="product-grid featured">
-          {products.slice(0, 8).map((p) => (
+          {catalogProducts.slice(0, 8).map((p) => (
             <ProductCard
-              key={p.id}
+              key={p.apiProductId || p.id}
               product={p}
-              onSelect={() => onSelect(p.id)}
-              onAdd={() => onAdd(p.id)}
+              liked={isLiked(p)}
+              onToggleWishlist={() => onToggleWishlist?.(p.id, p.apiProductId)}
+              onSelect={() => onSelect(p.id, p)}
+              onAdd={() => onAdd(p.id, p)}
             />
           ))}
         </div>

@@ -53,4 +53,22 @@ export const products = [
 export const formatPrice = (value: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value);
 
-export type Product = (typeof products)[number];
+export type Product = {
+  id: number;
+  apiProductId?: string;
+  apiDesignId?: string;
+  name: string;
+  category: string;
+  price: number;
+  designer: string;
+  image: string;
+  rating: string;
+  sold: number;
+  reviewCount?: number;
+  soldCount?: number;
+  garmentKey?: string;
+  description?: string;
+  license?: string;
+  swatches: string[];
+  tag: string;
+};

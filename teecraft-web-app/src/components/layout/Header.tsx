@@ -1,26 +1,39 @@
 import { useState } from "react";
 import type { Role, View } from "../../app/navigation";
+import { canRoleAccessPortal, roleToPortal, type ApiAuthUser } from "../../services/api.client";
 import { Icon } from "../ui/Icon";
 
 export function Header({
   role,
   setRole,
+  authUser,
+  onLogout,
   cartCount,
   setView,
   view,
   demoMode,
   setDemoMode,
+  backendOnline = false,
+  backendProductCount = null,
+  onSearchClick,
 }: {
   role: Role;
   setRole: (r: Role) => void;
+  authUser: ApiAuthUser | null;
+  onLogout: () => void;
   cartCount: number;
   setView: (v: View) => void;
   view: View;
   demoMode: boolean;
   setDemoMode: (v: boolean) => void;
+  backendOnline?: boolean;
+  backendProductCount?: number | null;
+  onSearchClick?: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [roleDrawerOpen, setRoleDrawerOpen] = useState(false);
+
+  const staffPortal = authUser ? roleToPortal(authUser.role) : "store";
+  const isStaff = staffPortal !== "store" && canRoleAccessPortal(staffPortal, authUser?.role);
 
   const switchRole = (nextRole: Role) => {
     setRole(nextRole);
@@ -28,17 +41,7 @@ export function Header({
       setView("home");
     }
     setOpen(false);
-    setRoleDrawerOpen(false);
   };
-
-  const roleLabel =
-    role === "store"
-      ? "Khách hàng"
-      : role === "designer"
-        ? "Nhà thiết kế"
-        : role === "admin"
-          ? "Quản trị viên"
-          : "Xưởng in đối tác";
 
   return (
     <>
@@ -92,31 +95,57 @@ export function Header({
             >
               Đổi trả
             </button>
+            {authUser && (
+              <button
+                onClick={() => {
+                  setView("my-orders");
+                  setOpen(false);
+                }}
+                className={`show-mobile-only ${view === "my-orders" ? "active" : ""}`}
+              >
+                Đơn hàng của tôi
+              </button>
+            )}
+            <button
+              onClick={() => {
+                setView("account");
+                setOpen(false);
+              }}
+              className={`show-mobile-only ${view === "account" ? "active" : ""}`}
+            >
+              {authUser ? `Tài khoản (${authUser.fullName})` : "Đăng nhập / Đăng ký"}
+            </button>
+            {authUser && (
+              <button
+                onClick={() => {
+                  onLogout();
+                  setOpen(false);
+                }}
+                className="show-mobile-only"
+              >
+                Đăng xuất
+              </button>
+            )}
           </nav>
+
           <div className="header-actions teefury-actions">
             <button
               aria-label="Tìm kiếm sản phẩm"
               title="Tìm kiếm"
-              onClick={() => setView("products")}
+              onClick={() => (onSearchClick ? onSearchClick() : setView("products"))}
             >
               <Icon name="search" size={17} />
             </button>
-            <button
-              aria-label="Đơn hàng của tôi"
-              title="Đơn hàng của tôi"
-              className="hide-mobile"
-              onClick={() => setView("my-orders")}
-            >
-              <Icon name="orders" size={17} />
-            </button>
-            <button
-              aria-label="Tài khoản & Sổ địa chỉ"
-              title="Tài khoản & Sổ địa chỉ"
-              className="hide-mobile"
-              onClick={() => setView("account")}
-            >
-              <Icon name="user" size={17} />
-            </button>
+            {authUser && (
+              <button
+                aria-label="Đơn hàng của tôi"
+                title="Đơn hàng của tôi"
+                className="hide-mobile"
+                onClick={() => setView("my-orders")}
+              >
+                <Icon name="orders" size={17} />
+              </button>
+            )}
             <button
               aria-label="Giỏ hàng"
               title="Giỏ hàng"
@@ -126,6 +155,50 @@ export function Header({
               <Icon name="bag" size={17} />
               {cartCount > 0 && <i>{cartCount}</i>}
             </button>
+
+            {authUser ? (
+              <div className="hide-mobile tc-header-auth-bar">
+                {isStaff && (
+                  <button
+                    type="button"
+                    className="tc-header-pill tc-header-pill-cta"
+                    onClick={() => switchRole(staffPortal)}
+                  >
+                    {staffPortal === "designer"
+                      ? "Kênh Thiết kế"
+                      : staffPortal === "factory"
+                        ? "Cổng Xưởng in"
+                        : "Trang Quản trị"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="tc-header-pill tc-header-pill-glass"
+                  onClick={() => setView("account")}
+                  title="Hồ sơ & Sổ địa chỉ"
+                >
+                  <Icon name="user" size={14} />
+                  <span>{authUser.fullName.split(" ").slice(-2).join(" ")}</span>
+                </button>
+                <button
+                  type="button"
+                  className="tc-header-pill tc-header-pill-glass"
+                  onClick={onLogout}
+                  title="Đăng xuất"
+                >
+                  Đăng xuất
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="hide-mobile tc-header-pill tc-header-pill-primary"
+                onClick={() => setView("account")}
+              >
+                <Icon name="user" size={14} />
+                <span>Đăng nhập / Đăng ký</span>
+              </button>
+            )}
           </div>
         </header>
       ) : (
@@ -143,69 +216,56 @@ export function Header({
               {role === "designer"
                 ? "Kênh Nhà thiết kế"
                 : role === "factory"
-                  ? "Kênh Xưởng in đối tác"
+                  ? "Kênh Xưởng in & Vận hành"
                   : "Trung tâm Quản trị & Hậu mãi"}
             </span>
-          </div>
-          <button className="outline tc-portal-back" onClick={() => switchRole("store")}>
-            Xem Cửa hàng <Icon name="arrow" size={15} />
-          </button>
-        </header>
-      )}
-
-      {/* Compact floating Role & Demo Mode Switcher so top Header stays 100% clean */}
-      <div className="tc-role-fab-wrap">
-        {roleDrawerOpen && (
-          <div className="tc-role-popover" role="dialog" aria-label="Chuyển vai trò xem">
-            <div className="tc-role-popover-head">
-              <b>Chuyển vai trò hệ thống</b>
-              <button
-                type="button"
-                aria-label="Đóng"
-                onClick={() => setRoleDrawerOpen(false)}
+            {authUser && (
+              <span
+                style={{
+                  fontSize: 12,
+                  color: "var(--color-text-secondary)",
+                  marginLeft: 6,
+                }}
               >
-                <Icon name="close" size={14} />
-              </button>
-            </div>
-            <div className="tc-role-popover-list">
-              {(
-                [
-                  ["store", "Khách hàng (Cửa hàng)"],
-                  ["designer", "Nhà thiết kế (Studio)"],
-                  ["admin", "Quản trị viên (Sàn)"],
-                  ["factory", "Xưởng in đối tác"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={role === key ? "active" : ""}
-                  onClick={() => switchRole(key)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+                · {authUser.fullName} ({authUser.role})
+              </span>
+            )}
+            <span
+              style={{
+                fontSize: 11,
+                padding: "3px 8px",
+                borderRadius: 999,
+                background: backendOnline ? "#dcfce7" : "#f1f5f9",
+                color: backendOnline ? "#15803d" : "#64748b",
+              }}
+            >
+              {backendOnline ? `PostgreSQL (${backendProductCount ?? 501} SP)` : "Offline"}
+            </span>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <button
               type="button"
-              className={`tc-demo-switch-btn ${demoMode ? "active" : ""}`}
+              className={demoMode ? "add-main" : "outline"}
+              style={{ height: 36, padding: "0 12px", fontSize: 12 }}
               onClick={() => setDemoMode(!demoMode)}
             >
-              Chế độ mô phỏng demo: <b>{demoMode ? "Bật" : "Tắt"}</b>
+              {demoMode ? "Chế độ Demo: Bật" : "Chế độ Demo: Tắt"}
+            </button>
+            <button className="outline tc-portal-back" onClick={() => switchRole("store")}>
+              Xem Cửa hàng <Icon name="arrow" size={15} />
+            </button>
+            <button
+              type="button"
+              className="outline"
+              style={{ height: 36, padding: "0 12px", fontSize: 12 }}
+              onClick={onLogout}
+            >
+              Đăng xuất
             </button>
           </div>
-        )}
-        <button
-          type="button"
-          className="tc-role-fab"
-          onClick={() => setRoleDrawerOpen((v) => !v)}
-          title="Chuyển vai trò xem (Khách hàng / Nhà thiết kế / Quản trị / Xưởng in)"
-        >
-          <Icon name="user" size={14} />
-          <span>Vai trò: {roleLabel}</span>
-          {demoMode && <em className="tc-fab-demo-dot">DEMO</em>}
-        </button>
-      </div>
+        </header>
+      )}
     </>
   );
 }

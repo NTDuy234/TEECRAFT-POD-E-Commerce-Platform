@@ -11,6 +11,10 @@ import type { StoreOrder } from "../../../domain/order";
 import { Icon } from "../../../components/ui/Icon";
 import { Modal } from "../../../components/ui/Modal";
 import {
+  failoverProductionOrderApi,
+  retryProductionOrderApi,
+} from "../../../services/api.client";
+import {
   buildOutboundLog,
   buildPartnerEndpoint,
   formatNowTimestamp,
@@ -45,6 +49,8 @@ export function P3WebhookPartnerPanel({
   setReconcilePoId,
   demoMode,
   setDemoMode,
+  backendOnline = false,
+  onRefreshAll,
 }: {
   webhookLogs: WebhookLog[];
   setWebhookLogs: Dispatch<SetStateAction<WebhookLog[]>>;
@@ -57,6 +63,8 @@ export function P3WebhookPartnerPanel({
   setReconcilePoId: (id: string | null) => void;
   demoMode: boolean;
   setDemoMode: Dispatch<SetStateAction<boolean>>;
+  backendOnline?: boolean;
+  onRefreshAll?: () => Promise<void>;
 }) {
   const [subTab, setSubTab] = useState<"logs" | "partners">("logs");
   const [directionFilter, setDirectionFilter] = useState<"ALL" | "INBOUND" | "OUTBOUND">("ALL");
@@ -70,6 +78,8 @@ export function P3WebhookPartnerPanel({
   const [confirmedNoDuplicate, setConfirmedNoDuplicate] = useState(false);
   const [evidence, setEvidence] = useState("");
   const [failoverPartnerId, setFailoverPartnerId] = useState("PRT-03");
+  const [reconcileBusy, setReconcileBusy] = useState(false);
+  const [reconcileError, setReconcileError] = useState("");
 
   const reconcilePo = productionOrders.find((po) => po.id === reconcilePoId) || null;
   const reconcilePartner =
@@ -185,14 +195,37 @@ export function P3WebhookPartnerPanel({
     );
   };
 
-  const executeReconciledAction = (mode: "retry_same" | "failover") => {
-    if (!reconcilePo || !lookupDone || !confirmedNoDuplicate || evidence.trim().length < 10)
+  const executeReconciledAction = async (mode: "retry_same" | "failover") => {
+    if (!reconcilePo || !lookupDone || !confirmedNoDuplicate || evidence.trim().length < 10 || reconcileBusy)
       return;
-    const ts = formatNowTimestamp();
+    setReconcileError("");
     const targetPartner =
       mode === "failover"
         ? partners.find((p) => p.id === failoverPartnerId) || partners[0]
         : reconcilePartner;
+
+    if (backendOnline && reconcilePo.apiProductionOrderId) {
+      setReconcileBusy(true);
+      try {
+        if (mode === "retry_same") {
+          await retryProductionOrderApi(reconcilePo.apiProductionOrderId, evidence.trim());
+        } else {
+          await failoverProductionOrderApi(reconcilePo.apiProductionOrderId, {
+            newPartnerId: targetPartner.apiPartnerId || targetPartner.id,
+            reconciliationNote: evidence.trim(),
+          });
+        }
+        setReconcilePoId(null);
+        await onRefreshAll?.();
+      } catch (err) {
+        setReconcileError(err instanceof Error ? err.message : "Không thể đối soát gửi lại xưởng.");
+      } finally {
+        setReconcileBusy(false);
+      }
+      return;
+    }
+
+    const ts = formatNowTimestamp();
     const nextIdemKey =
       mode === "failover"
         ? `${reconcilePo.idempotencyKey}-fo-${Date.now().toString().slice(-3)}`
@@ -699,21 +732,27 @@ export function P3WebhookPartnerPanel({
               </label>
             </div>
 
+            {reconcileError && (
+              <div className="p3-conflict-box" style={{ marginTop: "10px" }}>
+                <b>Lỗi đối soát:</b> {reconcileError}
+              </div>
+            )}
+
             <div className="approval-actions" style={{ marginTop: "18px", flexWrap: "wrap" }}>
               <button className="outline" onClick={() => setReconcilePoId(null)}>
                 Đóng
               </button>
               <button
                 className="outline"
-                disabled={!canConfirmReconcile}
-                onClick={() => executeReconciledAction("retry_same")}
+                disabled={!canConfirmReconcile || reconcileBusy}
+                onClick={() => void executeReconciledAction("retry_same")}
               >
                 Thử lại xưởng hiện tại
               </button>
               <button
                 className="primary"
-                disabled={!canConfirmReconcile}
-                onClick={() => executeReconciledAction("failover")}
+                disabled={!canConfirmReconcile || reconcileBusy}
+                onClick={() => void executeReconciledAction("failover")}
               >
                 Xác nhận chuyển xưởng
               </button>

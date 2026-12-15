@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useApp } from "../../../app/AppProvider";
 import type { View } from "../../../app/navigation";
 import { Icon } from "../../../components/ui/Icon";
 
@@ -11,16 +12,25 @@ export function ShopeeBuyerShell({
   setView: (v: View) => void;
   children: ReactNode;
 }) {
+  const { authUser, logoutUser } = useApp();
+  const displayName = authUser?.fullName || "Khách TeeCraft";
+  const initials = displayName
+    .split(" ")
+    .filter(Boolean)
+    .slice(-2)
+    .map((w) => w[0]?.toUpperCase() || "")
+    .join("") || "KH";
+
   return (
     <div className="tc-shopee-buyer-bg">
       <div className="tc-shopee-shell">
         <aside className="tc-shopee-sidebar">
           <div className="tc-shopee-profile">
-            <div className="tc-shopee-avatar">KH</div>
+            <div className="tc-shopee-avatar">{initials}</div>
             <div>
-              <b>khachhang_teecraft</b>
+              <b>{displayName}</b>
               <button type="button" onClick={() => setView("account")}>
-                <Icon name="edit" size={12} /> Sửa Hồ Sơ
+                <Icon name="edit" size={12} /> {authUser ? "Hồ sơ của tôi" : "Đăng nhập ngay"}
               </button>
             </div>
           </div>
@@ -58,6 +68,16 @@ export function ShopeeBuyerShell({
               <Icon name="alert" size={16} />
               <span>Đổi Trả / Hoàn Tiền</span>
             </button>
+            {authUser && (
+              <button
+                type="button"
+                onClick={logoutUser}
+                style={{ color: "var(--color-danger)" }}
+              >
+                <Icon name="close" size={16} />
+                <span>Đăng xuất</span>
+              </button>
+            )}
           </nav>
         </aside>
 

@@ -7,12 +7,14 @@ export function Sidebar({
   setActive,
   pendingApprovalCount = 0,
   failedProductionCount = 0,
+  displayName,
 }: {
   role: "designer" | "admin" | "factory";
   active: string;
   setActive: (x: string) => void;
   pendingApprovalCount?: number;
   failedProductionCount?: number;
+  displayName?: string;
 }) {
   const designerGroups: Array<{ label: string; items: Array<[string, IconName]> }> = [
     {
@@ -22,6 +24,7 @@ export function Sidebar({
         ["Thư viện mẫu", "image"],
         ["Tải mẫu mới", "upload"],
         ["Trạng thái duyệt", "clock"],
+        ["Thu nhập tác giả", "lock"],
       ],
     },
   ];
@@ -77,13 +80,19 @@ export function Sidebar({
         ? "Xưởng in CoolXPrint"
         : "Quản trị TeeCraft";
 
-  const avatar = role === "designer" ? "LN" : role === "factory" ? "XP" : "QT";
-  const userName =
-    role === "designer"
+  const resolvedName =
+    displayName?.trim() ||
+    (role === "designer"
       ? "Linh Nguyễn"
       : role === "factory"
         ? "Xưởng in CoolXPrint"
-        : "Quản trị viên";
+        : "Quản trị viên");
+  const avatar = resolvedName
+    .split(/\s+/)
+    .slice(-2)
+    .map((w) => w[0]?.toUpperCase() || "")
+    .join("") || (role === "designer" ? "DS" : role === "factory" ? "XP" : "QT");
+  const userName = resolvedName;
   const userDesc =
     role === "designer"
       ? "Hoa hồng 18% doanh thu áo"

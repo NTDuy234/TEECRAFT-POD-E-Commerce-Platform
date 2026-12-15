@@ -4,5 +4,7 @@ export { Checkout } from "./pages/CheckoutPage";
 export { Confirmation } from "./pages/ConfirmationPage";
 export { Detail } from "./pages/DetailPage";
 export { Home } from "./pages/HomePage";
+export { Invoice } from "./pages/InvoicePage";
 export { MyOrders } from "./pages/MyOrdersPage";
+export { PolicyPage, type PolicySlug } from "./pages/PolicyPage";
 export { Products } from "./pages/ProductsPage";

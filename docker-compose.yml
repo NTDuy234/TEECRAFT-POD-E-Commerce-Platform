@@ -1,0 +1,89 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: teecraft-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-teecraft_db}
+      POSTGRES_USER: ${POSTGRES_USER:-teecraft}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-teecraft_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - teecraft_pg_data:/var/lib/postgresql/data
+      - ./TEECRAFT_FINAL_PACKAGE/02_SYSTEM_WIDE/04_teecraft_master_35_tables.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./infra/postgres/init/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-teecraft} -d ${POSTGRES_DB:-teecraft_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: teecraft-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - teecraft_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: pgsty/silo:latest
+    container_name: teecraft-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-teecraft_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-teecraft_minio_secret}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - teecraft_minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    image: pgsty/silo:latest
+    container_name: teecraft-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-teecraft_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-teecraft_minio_secret}
+      MINIO_PRIVATE_BUCKET: ${MINIO_PRIVATE_BUCKET:-teecraft-private}
+      MINIO_PUBLIC_BUCKET: ${MINIO_PUBLIC_BUCKET:-teecraft-public}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$MINIO_PRIVATE_BUCKET"
+        mc anonymous set none "local/$$MINIO_PRIVATE_BUCKET"
+        mc mb --ignore-existing "local/$$MINIO_PUBLIC_BUCKET"
+        mc anonymous set download "local/$$MINIO_PUBLIC_BUCKET"
+        echo "MinIO buckets initialized: $$MINIO_PRIVATE_BUCKET (private), $$MINIO_PUBLIC_BUCKET (public)."
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: teecraft-mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+volumes:
+  teecraft_pg_data:
+  teecraft_redis_data:
+  teecraft_minio_data:

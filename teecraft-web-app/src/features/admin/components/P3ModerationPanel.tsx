@@ -10,6 +10,12 @@ import type {
 import type { StoreOrder } from "../../../domain/order";
 import { Icon } from "../../../components/ui/Icon";
 import { Modal } from "../../../components/ui/Modal";
+import {
+  approveReviewDesignApi,
+  fetchReviewSignedUrlApi,
+  rejectReviewDesignApi,
+  takedownReviewDesignApi,
+} from "../../../services/api.client";
 import { buildOutboundLog, formatNowTimestamp } from "../../fulfillment";
 
 const AUTO_TECH_CHECKS = [
@@ -65,7 +71,9 @@ export function P3ModerationPanel({
   setWebhookLogs,
   setOrders,
   demoMode,
-  setDemoMode,
+  setDemoMode: _setDemoMode,
+  backendOnline = false,
+  onRefreshReview,
 }: {
   items: DesignItem[];
   setItems: Dispatch<SetStateAction<DesignItem[]>>;
@@ -78,6 +86,8 @@ export function P3ModerationPanel({
   setOrders: Dispatch<SetStateAction<StoreOrder[]>>;
   demoMode: boolean;
   setDemoMode: Dispatch<SetStateAction<boolean>>;
+  backendOnline?: boolean;
+  onRefreshReview?: () => Promise<void>;
 }) {
   const [subTab, setSubTab] = useState<"Pending" | "Approved" | "Rejected" | "Logs" | "Phase2">(
     "Pending",
@@ -85,6 +95,7 @@ export function P3ModerationPanel({
   const [selectedId, setSelectedId] = useState<number>(2);
   const [checks, setChecks] = useState<boolean[]>(MANUAL_IP_CHECKS.map(() => false));
   const [signedUrlSec, setSignedUrlSec] = useState(868);
+  const [signedUrlMap, setSignedUrlMap] = useState<Record<string, string>>({});
   const [zoomed, setZoomed] = useState(false);
   const [previewBg, setPreviewBg] = useState("#1f2a44");
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
@@ -93,6 +104,9 @@ export function P3ModerationPanel({
   const [takedownTarget, setTakedownTarget] = useState<DesignItem | null>(null);
   const [takedownNote, setTakedownNote] = useState("");
   const [takedownEvidenceUrl, setTakedownEvidenceUrl] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionNotice, setActionNotice] = useState("");
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -109,6 +123,27 @@ export function P3ModerationPanel({
     subTab === "Pending" ? pendingList : subTab === "Approved" ? approvedList : rejectedList;
   const current = activeList.find((d) => d.id === selectedId) || activeList[0];
 
+  const loadSignedUrlForDesign = async (design: DesignItem) => {
+    setActionError("");
+    if (!backendOnline || !design.apiApprovalId) {
+      setSignedUrlSec(900);
+      return;
+    }
+    try {
+      const res = await fetchReviewSignedUrlApi(design.apiApprovalId);
+      setSignedUrlMap((prev) => ({ ...prev, [design.apiApprovalId!]: res.url }));
+      setSignedUrlSec(res.expiresInSeconds || 900);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Không thể cấp liên kết ảnh gốc từ MinIO.");
+    }
+  };
+
+  useEffect(() => {
+    if (backendOnline && current?.apiApprovalId) {
+      void loadSignedUrlForDesign(current);
+    }
+  }, [current?.apiApprovalId, backendOnline]);
+
   const checkedCount = checks.filter(Boolean).length;
   const allChecked = checkedCount === MANUAL_IP_CHECKS.length;
 
@@ -123,10 +158,39 @@ export function P3ModerationPanel({
     setChecks(MANUAL_IP_CHECKS.map(() => false));
     setSignedUrlSec(900);
     setZoomed(false);
+    setActionError("");
+    setActionNotice("");
   };
 
-  const handleApprove = (design: DesignItem) => {
-    if (!allChecked || signedUrlSec === 0) return;
+  const handleApprove = async (design: DesignItem) => {
+    if (!allChecked || signedUrlSec === 0 || actionBusy) return;
+    setActionError("");
+    setActionNotice("");
+
+    if (backendOnline && design.apiApprovalId) {
+      setActionBusy(true);
+      try {
+        await approveReviewDesignApi(design.apiApprovalId, {
+          checklist: {
+            resolution300Dpi: true,
+            safeZoneFit: true,
+            noIpViolation: checks[0],
+            communityStandard: checks[1],
+            validLicenseDoc: checks[2],
+          },
+          note: "Đạt 5/5 tiêu chí sở hữu trí tuệ & kỹ thuật in.",
+        });
+        setChecks(MANUAL_IP_CHECKS.map(() => false));
+        setActionNotice(`Đã phê duyệt và xuất bản "${design.name}" lên cửa hàng.`);
+        await onRefreshReview?.();
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Không thể phê duyệt thiết kế.");
+      } finally {
+        setActionBusy(false);
+      }
+      return;
+    }
+
     const ts = formatNowTimestamp();
     setItems((prev) =>
       prev.map((d) =>
@@ -151,8 +215,38 @@ export function P3ModerationPanel({
     setChecks(MANUAL_IP_CHECKS.map(() => false));
   };
 
-  const handleConfirmReject = (design: DesignItem) => {
-    if (rejectNote.trim().length < 10) return;
+  const handleConfirmReject = async (design: DesignItem) => {
+    if (rejectNote.trim().length < 10 || actionBusy) return;
+    setActionError("");
+    setActionNotice("");
+
+    if (backendOnline && design.apiApprovalId) {
+      setActionBusy(true);
+      try {
+        await rejectReviewDesignApi(design.apiApprovalId, {
+          reasonCode,
+          reasonDetail: rejectNote.trim(),
+          checklist: {
+            resolution300Dpi: true,
+            safeZoneFit: true,
+            noIpViolation: checks[0],
+            communityStandard: checks[1],
+            validLicenseDoc: checks[2],
+          },
+        });
+        setRejectNote("");
+        setRejectModalOpen(false);
+        setChecks(MANUAL_IP_CHECKS.map(() => false));
+        setActionNotice(`Đã từ chối thiết kế "${design.name}" (${reasonCode}).`);
+        await onRefreshReview?.();
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Không thể từ chối thiết kế.");
+      } finally {
+        setActionBusy(false);
+      }
+      return;
+    }
+
     const ts = formatNowTimestamp();
     setItems((prev) =>
       prev.map((d) =>
@@ -188,8 +282,37 @@ export function P3ModerationPanel({
   const isTakedownValid =
     takedownNote.trim().length >= 10 && /^https?:\/\/\S+$/i.test(takedownEvidenceUrl.trim());
 
-  const handleConfirmTakedown = () => {
-    if (!takedownTarget || !isTakedownValid) return;
+  const handleConfirmTakedown = async () => {
+    if (!takedownTarget || !isTakedownValid || actionBusy) return;
+    setActionError("");
+    setActionNotice("");
+
+    if (backendOnline && takedownTarget.apiDesignId) {
+      setActionBusy(true);
+      try {
+        const res = await takedownReviewDesignApi(takedownTarget.apiDesignId, {
+          reasonCode: "IP_VIOLATION",
+          reasonDetail: takedownNote.trim(),
+          evidenceUrl: takedownEvidenceUrl.trim(),
+        });
+        const affected = res.affectedOrders || [];
+        const autoRevoked = affected.filter((a) => a.action === "REVOKED_AND_REFUNDED").length;
+        const manualFlagged = affected.length - autoRevoked;
+        setActionNotice(
+          `Đã gỡ khẩn cấp "${takedownTarget.name}" (tác động ${affected.length} đơn: thu hồi ${autoRevoked}, chuyển hậu mãi ${manualFlagged}).`,
+        );
+        setTakedownNote("");
+        setTakedownEvidenceUrl("");
+        setTakedownTarget(null);
+        await onRefreshReview?.();
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Không thể gỡ mẫu thiết kế.");
+      } finally {
+        setActionBusy(false);
+      }
+      return;
+    }
+
     const ts = formatNowTimestamp();
     const impacted = affectedOrdersForDesign(takedownTarget.id);
 
@@ -364,6 +487,23 @@ export function P3ModerationPanel({
         </button>
       </div>
 
+      {actionError && (
+        <div
+          className="p3-conflict-box"
+          style={{ marginBottom: "14px", borderColor: "var(--color-danger)" }}
+        >
+          <b>Lỗi kiểm duyệt:</b> {actionError}
+        </div>
+      )}
+      {actionNotice && (
+        <div
+          className="p3-preflight-card"
+          style={{ marginBottom: "14px", background: "var(--color-success-bg)", color: "var(--color-success)" }}
+        >
+          <b>{actionNotice}</b>
+        </div>
+      )}
+
       {subTab === "Phase2" ? (
         <section className="admin-surface admin-data-section">
           <div className="admin-section-head">
@@ -485,7 +625,12 @@ export function P3ModerationPanel({
                   </b>
                 </div>
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                  <button className="outline" onClick={() => setSignedUrlSec(900)}>
+                  <button
+                    className="outline"
+                    onClick={() =>
+                      backendOnline && current ? void loadSignedUrlForDesign(current) : setSignedUrlSec(900)
+                    }
+                  >
                     <Icon name="refresh" size={14} /> Làm mới link
                   </button>
                   {demoMode && signedUrlSec > 0 && (
@@ -531,7 +676,7 @@ export function P3ModerationPanel({
                     <div style={{ background: "var(--color-bg-muted)" }}>
                       <span>Ảnh thiết kế gốc</span>
                       <img
-                        src={current.image}
+                        src={(current.apiApprovalId && signedUrlMap[current.apiApprovalId]) || current.image}
                         alt={`Ảnh gốc ${current.name}`}
                         style={{
                           transform: zoomed ? "scale(1.45)" : "scale(1)",
@@ -545,7 +690,7 @@ export function P3ModerationPanel({
                     >
                       <span>Xem trước trên nền áo</span>
                       <img
-                        src={current.image}
+                        src={(current.apiApprovalId && signedUrlMap[current.apiApprovalId]) || current.image}
                         alt={`Mockup ${current.name}`}
                         style={{
                           transform: zoomed ? "scale(1.3)" : "scale(1)",
@@ -670,8 +815,8 @@ export function P3ModerationPanel({
                       </button>
                       <button
                         className="approve-button"
-                        disabled={!allChecked || signedUrlSec === 0}
-                        onClick={() => handleApprove(current)}
+                        disabled={!allChecked || signedUrlSec === 0 || actionBusy}
+                        onClick={() => void handleApprove(current)}
                       >
                         <Icon name="check" size={17} />{" "}
                         {allChecked

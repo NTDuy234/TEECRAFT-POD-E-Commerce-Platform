@@ -103,6 +103,8 @@ export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
 
 export type ShipmentRecord = {
   id: string;
+  apiShipmentId?: string;
+  apiOrderId?: string;
   orderId: string;
   customerName: string;
   carrierCode: "GHN" | "GHTK" | "MOCK_3PL";

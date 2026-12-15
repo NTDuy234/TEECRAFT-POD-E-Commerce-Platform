@@ -46,6 +46,8 @@ export type DesignPlacement = {
 
 export type DesignItem = {
   id: number;
+  apiDesignId?: string;
+  apiApprovalId?: string;
   name: string;
   category: string;
   tags?: string[];
