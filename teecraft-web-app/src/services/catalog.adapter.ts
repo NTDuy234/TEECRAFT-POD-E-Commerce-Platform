@@ -56,17 +56,29 @@ export function hashUuidToNumericId(uuid: string): number {
   return 1000 + Math.abs(hash % 899999);
 }
 
+export function resolveApiMediaUrl(pathOrUrl?: string | null): string {
+  if (!pathOrUrl) return "";
+  if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://") || pathOrUrl.startsWith("data:")) {
+    return pathOrUrl;
+  }
+  const base = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+  return `${base}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
+}
+
 export function mapApiProductToUiProduct(api: ApiShopProduct, index = 0): Product {
   const localMatch = baseProducts.find(
     (p) => p.name.trim().toLowerCase() === api.title.trim().toLowerCase(),
   );
   const stableId = localMatch ? localMatch.id : hashUuidToNumericId(api.product_id);
   const numericSeed = stableId + index;
-  const image = localMatch
-    ? localMatch.image
-    : api.source_type === "SEED_IMPORT"
-      ? buildCatalogArtworkSvg(api.title, api.category_name, api.designer_name, numericSeed)
-      : photos[Math.abs(numericSeed) % photos.length];
+  const realPublicUrl = resolveApiMediaUrl(api.public_image_url);
+  const image = realPublicUrl
+    ? realPublicUrl
+    : localMatch
+      ? localMatch.image
+      : api.source_type === "SEED_IMPORT"
+        ? buildCatalogArtworkSvg(api.title, api.category_name, api.designer_name, numericSeed)
+        : photos[Math.abs(numericSeed) % photos.length];
 
   const soldCount = Number(api.sold_count ?? localMatch?.sold ?? 0);
   const reviewCount = Number(api.review_count ?? 0);
@@ -86,10 +98,14 @@ export function mapApiProductToUiProduct(api: ApiShopProduct, index = 0): Produc
     reviewCount,
     soldCount,
     garmentKey: api.garment_key,
+    description: api.description,
+    license: api.license,
     swatches: localMatch?.swatches || ["#22252A", "#1F2A44", "#F8FAFC", "#1E5641"],
     tag:
       soldCount >= 5
         ? "Bán chạy"
-        : localMatch?.tag || (api.source_type === "DESIGNER_UPLOAD" ? "Mới" : ""),
+        : realPublicUrl && api.source_type === "SEED_IMPORT"
+          ? "Nhập mới"
+          : localMatch?.tag || (api.source_type === "DESIGNER_UPLOAD" ? "Mới" : ""),
   };
 }

@@ -791,7 +791,7 @@ export class P2StorefrontService
           ? `p.base_price DESC`
           : filters.sort === "new"
             ? `p.published_at DESC`
-            : `d.source_type ASC, COALESCE(sstat.sold_count, 0) DESC, COALESCE(rstat.rating_avg, 5.0) DESC, p.published_at DESC`;
+            : `CASE WHEN d.source_type = 'DESIGNER_UPLOAD' THEN 0 WHEN m.image_key LIKE 'public:%' THEN 1 ELSE 2 END ASC, COALESCE(sstat.sold_count, 0) DESC, COALESCE(rstat.rating_avg, 5.0) DESC, p.published_at DESC`;
 
     const countRes = await query<{ total: number }>(
       `SELECT COUNT(*)::int AS total
@@ -808,8 +808,9 @@ export class P2StorefrontService
     const itemsRes = await query(
       `SELECT p.product_id, p.design_id, p.design_version_id, p.title, p.base_price, p.status, p.published_at,
               c.name AS category_name, c.slug AS category_slug,
-              d.source_type, dp.display_name AS designer_name,
+              d.source_type, d.description, d.license, dp.display_name AS designer_name,
               m.image_key AS mockup_image_key, m.placement, m.color AS primary_color,
+              CASE WHEN m.image_key LIKE 'public:%' THEN '/api/media/' || SUBSTRING(m.image_key FROM 8) ELSE NULL END AS public_image_url,
               bp.name AS blank_name, bp.garment_key, bp.available_colors_json,
               COALESCE(rstat.rating_avg, 4.9)::text AS rating_avg,
               COALESCE(rstat.review_count, 0) AS review_count,
@@ -857,6 +858,7 @@ export class P2StorefrontService
               dp.display_name AS designer_name,
               bp.name AS blank_name, bp.brand, bp.print_area, bp.garment_key, bp.default_fabric, bp.available_colors_json,
               m.image_key, m.placement, m.scale, m.offset_x, m.offset_y, m.rotation_deg,
+              CASE WHEN m.image_key LIKE 'public:%' THEN '/api/media/' || SUBSTRING(m.image_key FROM 8) ELSE NULL END AS public_image_url,
               COALESCE((SELECT ROUND(AVG(pr.rating)::numeric, 1) FROM product_reviews pr WHERE pr.product_id = p.product_id), 4.9)::text AS rating_avg,
               COALESCE((SELECT COUNT(*)::int FROM product_reviews pr WHERE pr.product_id = p.product_id), 0) AS review_count,
               COALESCE((
@@ -877,7 +879,7 @@ export class P2StorefrontService
     );
     if (!res.rows[0]) throw new NotFoundError("PRODUCT_NOT_FOUND", "Sản phẩm không tồn tại hoặc đã bị gỡ.");
 
-    const [variantsRes, reviewsData] = await Promise.all([
+    const [variantsRes, reviewsData, extraMediaRes] = await Promise.all([
       query(
         `SELECT variant_id, sku, size, color, price_delta, stock, is_available
          FROM product_variants
@@ -886,10 +888,19 @@ export class P2StorefrontService
         [productId],
       ),
       this.listProductReviews(productId),
+      query<{ url: string }>(
+        `SELECT '/api/media/' || SUBSTRING(image_key FROM 8) AS url
+         FROM mockups
+         WHERE version_id = $1 AND image_key LIKE 'public:%' AND is_primary = FALSE
+         ORDER BY created_at ASC
+         LIMIT 6`,
+        [res.rows[0].design_version_id],
+      ),
     ]);
 
     return {
       ...res.rows[0],
+      extra_images: extraMediaRes.rows.map((r) => r.url),
       variants: variantsRes.rows,
       reviews: reviewsData.items,
     };

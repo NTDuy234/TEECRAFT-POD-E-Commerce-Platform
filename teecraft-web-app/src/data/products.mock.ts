@@ -62,6 +62,7 @@ export type Product = {
   price: number;
   designer: string;
   image: string;
+  extraImages?: string[];
   rating: string;
   sold: number;
   reviewCount?: number;

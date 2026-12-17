@@ -1,6 +1,16 @@
 import crypto from "node:crypto";
 import { query, withTransaction } from "../../infra/db.js";
-import { getSignedPrivateUrl, uploadPrivateObject } from "../../infra/minio.js";
+import {
+  getPrivateObject,
+  getSignedPrivateUrl,
+  uploadPrivateObject,
+  uploadPublicObject,
+} from "../../infra/minio.js";
+import {
+  downloadAndPersistSeedImage,
+  parseExternalCatalogDocument,
+  scrapeExternalCatalogUrl,
+} from "./catalog-scraper.js";
 import { sha256Hex } from "../../infra/crypto.js";
 import { eventBus } from "../../shared/event-bus.js";
 import {
@@ -447,10 +457,14 @@ export class P1DesignerService {
       design_id: string;
       current_version_id: string | null;
       user_id: string;
+      file_key: string | null;
+      file_format: string | null;
     }>(
-      `SELECT d.design_id, d.current_version_id, dp.user_id
+      `SELECT d.design_id, d.current_version_id, dp.user_id,
+              dv.file_key, dv.file_format
        FROM designs d
        JOIN designer_profiles dp ON dp.designer_profile_id = d.designer_id
+       LEFT JOIN design_versions dv ON dv.version_id = d.current_version_id
        WHERE d.design_id = $1`,
       [params.designId],
     );
@@ -463,7 +477,16 @@ export class P1DesignerService {
       throw new BadRequestError("MISSING_VERSION", "Vui lòng tải tệp thiết kế trước khi tạo mockup.");
     }
 
-    const imageKey = `mockups/${params.designId}/${design.current_version_id}-${params.placement.toLowerCase()}.webp`;
+    let imageKey = `mockups/${params.designId}/${design.current_version_id}-${params.placement.toLowerCase()}.webp`;
+    if (design.file_key) {
+      const privObj = await getPrivateObject(design.file_key);
+      if (privObj) {
+        const ext = design.file_format === "SVG" ? "svg" : "png";
+        const pubKey = `mockups/${params.designId}-${design.current_version_id}.${ext}`;
+        await uploadPublicObject(pubKey, privObj.body, privObj.contentType).catch(() => {});
+        imageKey = `public:${pubKey}`;
+      }
+    }
     const ins = await query<{ mockup_id: string }>(
       `INSERT INTO mockups (
          version_id, blank_product_id, image_key, placement, color,
@@ -586,7 +609,32 @@ export class P1DesignerService {
     return getSignedPrivateUrl(res.rows[0].file_key, 900);
   }
 
-  /** FR-D-07: Admin batch seed import with source_url, license, SHA-256 dedupe */
+  /** Scrape an external catalog/product URL or parse pasted HTML/JSON/CSV for admin import preview */
+  async scrapeCatalogPreview(params: {
+    url?: string;
+    rawHtml?: string;
+    limit?: number;
+    categorySlug?: string;
+  }) {
+    if (params.url?.trim()) {
+      return scrapeExternalCatalogUrl(params.url.trim(), {
+        limit: params.limit,
+        categorySlug: params.categorySlug,
+      });
+    }
+    if (params.rawHtml?.trim()) {
+      return parseExternalCatalogDocument({
+        url: "https://external-import.teecraft.vn",
+        contentType: "text/html",
+        body: params.rawHtml.trim(),
+        limit: params.limit,
+        defaultCategorySlug: params.categorySlug,
+      });
+    }
+    throw new BadRequestError("MISSING_SCRAPE_INPUT", "Vui lòng nhập URL trang nguồn hoặc nội dung HTML/CSV.");
+  }
+
+  /** FR-D-07: Admin batch seed import with source_url, license, SHA-256 dedupe, and real MinIO image persistence */
   async importSeedBatch(
     adminUserId: string,
     items: Array<{
@@ -596,6 +644,8 @@ export class P1DesignerService {
       basePrice: number;
       sourceUrl: string;
       license: string;
+      imageUrl?: string;
+      galleryImageUrls?: string[];
     }>,
   ) {
     const designerId = await this.ensureDesignerProfile(adminUserId, "TeeCraft Seed Importer");
@@ -614,6 +664,9 @@ export class P1DesignerService {
 
     let imported = 0;
     let skipped = 0;
+    let imagesPersisted = 0;
+    const warnings: string[] = [];
+
     for (const item of items) {
       if (!item.sourceUrl?.trim() || !item.license?.trim()) {
         skipped++;
@@ -625,6 +678,34 @@ export class P1DesignerService {
         skipped++;
         continue;
       }
+
+      let primaryPrivateKey = `seed/imported/${fileHash.slice(0, 12)}.png`;
+      let primaryMockupKey = `seed/mockups/${fileHash.slice(0, 12)}.webp`;
+      let primaryByteSize = 4200000;
+      const extraMockupKeys: string[] = [];
+
+      if (item.imageUrl?.trim()) {
+        const storedPrimary = await downloadAndPersistSeedImage(item.imageUrl.trim(), fileHash, 0);
+        if (storedPrimary) {
+          primaryPrivateKey = storedPrimary.privateFileKey;
+          primaryMockupKey = storedPrimary.publicImageKey;
+          primaryByteSize = Math.max(1024, Math.min(20971520, storedPrimary.byteLength));
+          imagesPersisted++;
+
+          const extras = (item.galleryImageUrls || []).slice(0, 2);
+          for (let gIdx = 0; gIdx < extras.length; gIdx++) {
+            const extraUrl = extras[gIdx]?.trim();
+            if (!extraUrl || extraUrl === item.imageUrl.trim()) continue;
+            const storedExtra = await downloadAndPersistSeedImage(extraUrl, fileHash, gIdx + 1);
+            if (storedExtra) {
+              extraMockupKeys.push(storedExtra.publicImageKey);
+            }
+          }
+        } else {
+          warnings.push(`Không thể tải ảnh thật từ nguồn cho mẫu "${item.title}", dùng ảnh mặc định.`);
+        }
+      }
+
       const catId = (item.categorySlug && catBySlug.get(item.categorySlug)) || fallbackCat;
       const created = await withTransaction(async (client) => {
         const desId = crypto.randomUUID();
@@ -646,8 +727,8 @@ export class P1DesignerService {
         );
         await client.query(
           `INSERT INTO design_versions (version_id, design_id, version_no, file_key, file_hash, file_format, file_size_bytes, width_px, height_px, dpi)
-           VALUES ($1, $2, 1, $3, $4, 'PNG', 4200000, 3000, 3600, 300)`,
-          [verId, desId, `seed/imported/${fileHash.slice(0, 12)}.png`, fileHash],
+           VALUES ($1, $2, 1, $3, $4, 'PNG', $5, 3000, 3600, 300)`,
+          [verId, desId, primaryPrivateKey, fileHash, primaryByteSize],
         );
         await client.query(`UPDATE designs SET current_version_id = $2 WHERE design_id = $1`, [
           desId,
@@ -656,8 +737,15 @@ export class P1DesignerService {
         await client.query(
           `INSERT INTO mockups (mockup_id, version_id, blank_product_id, image_key, placement, color, is_primary)
            VALUES ($1, $2, $3, $4, 'FRONT', 'Đen Classic', TRUE)`,
-          [mokId, verId, blankId, `seed/mockups/${fileHash.slice(0, 12)}.webp`],
+          [mokId, verId, blankId, primaryMockupKey],
         );
+        for (const extraKey of extraMockupKeys) {
+          await client.query(
+            `INSERT INTO mockups (mockup_id, version_id, blank_product_id, image_key, placement, color, is_primary)
+             VALUES ($1, $2, $3, $4, 'FRONT', 'Đen Classic', FALSE)`,
+            [crypto.randomUUID(), verId, blankId, extraKey],
+          );
+        }
         return { desId, verId, mokId };
       });
 
@@ -672,6 +760,6 @@ export class P1DesignerService {
       });
       imported++;
     }
-    return { imported, skipped };
+    return { imported, skipped, imagesPersisted, warnings };
   }
 }

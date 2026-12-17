@@ -27,9 +27,10 @@ import { ProductCard } from "../../../components/commerce/ProductCard";
 import {
   type ApiProductReview,
   ApiClientError,
-  fetchProductReviewsApi,
+  fetchShopProductDetailApi,
   submitProductReviewApi,
 } from "../../../services/api.client";
+import { resolveApiMediaUrl } from "../../../services/catalog.adapter";
 
 function GarmentMiniIcon({ garment }: { garment: GarmentSilhouette }) {
   const paths: Record<GarmentSilhouette, string> = {
@@ -111,10 +112,13 @@ export function Detail({
   const [activeThumb, setActiveThumb] = useState(0);
   const [previewMode, setPreviewMode] = useState<"3d" | "photo">("3d");
 
-  // Real reviews from Postgres
+  // Real reviews & scraped media from Postgres
   const [reviews, setReviews] = useState<ApiProductReview[]>([]);
   const [ratingAvg, setRatingAvg] = useState<number>(Number(product.rating || 4.9));
   const [reviewCount, setReviewCount] = useState<number>(Number(product.reviewCount || 0));
+  const [detailExtraImages, setDetailExtraImages] = useState<string[]>(product.extraImages || []);
+  const [detailDescription, setDetailDescription] = useState<string>(product.description || "");
+  const [detailLicense, setDetailLicense] = useState<string>(product.license || "");
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState("");
@@ -125,7 +129,11 @@ export function Detail({
   useEffect(() => {
     setCustomArtworkSrc(null);
     setCustomUploadName("");
-  }, [product.id, product.apiProductId]);
+    setActiveThumb(0);
+    setDetailExtraImages(product.extraImages || []);
+    setDetailDescription(product.description || "");
+    setDetailLicense(product.license || "");
+  }, [product.id, product.apiProductId, product.extraImages, product.description, product.license]);
 
   useEffect(() => {
     if (!backendOnline || !product.apiProductId) {
@@ -134,13 +142,19 @@ export function Detail({
     }
     let active = true;
     setReviewsLoading(true);
-    fetchProductReviewsApi(product.apiProductId)
+    fetchShopProductDetailApi(product.apiProductId)
       .then((res) => {
         if (!active) return;
-        setReviews(res.items);
-        if (res.reviewCount > 0) {
-          setRatingAvg(res.ratingAvg);
-          setReviewCount(res.reviewCount);
+        setReviews(res.reviews || []);
+        const revCount = Number(res.review_count || (res.reviews || []).length);
+        if (revCount > 0) {
+          setRatingAvg(Number(res.rating_avg || 5));
+          setReviewCount(revCount);
+        }
+        if (res.description) setDetailDescription(res.description);
+        if (res.license) setDetailLicense(res.license);
+        if (Array.isArray(res.extra_images) && res.extra_images.length > 0) {
+          setDetailExtraImages(res.extra_images);
         }
       })
       .catch(() => {})
@@ -214,12 +228,23 @@ export function Detail({
     [garment, colorHex, product.name, printSide],
   );
 
-  const gallery = [
-    activeArtworkUrl,
-    photos[(product.id + 1) % photos.length],
-    photos[(product.id + 2) % photos.length],
-    flatlayUrl,
-  ];
+  const resolvedExtraImages = useMemo(
+    () =>
+      detailExtraImages
+        .map((url) => resolveApiMediaUrl(url))
+        .filter((url) => Boolean(url) && url !== activeArtworkUrl),
+    [detailExtraImages, activeArtworkUrl],
+  );
+
+  const gallery =
+    resolvedExtraImages.length > 0
+      ? [activeArtworkUrl, ...resolvedExtraImages, flatlayUrl].slice(0, 5)
+      : [
+          activeArtworkUrl,
+          photos[(product.id + 1) % photos.length],
+          photos[(product.id + 2) % photos.length],
+          flatlayUrl,
+        ];
 
   const handleSelectCategory = (cat: GarmentCategory) => {
     setActiveCategory(cat);
@@ -623,8 +648,9 @@ export function Detail({
                 <p>
                   <b>{product.name}</b> được in trên phôi <b>{garmentSpec.label}</b> (phom{" "}
                   <b>{gender}</b> · {fabricSpec.label}).{" "}
-                  {product.description || fabricSpec.description} Tác phẩm độc quyền bởi{" "}
-                  <b>{product.designer}</b>.
+                  {detailDescription || product.description || fabricSpec.description} Tác phẩm bởi{" "}
+                  <b>{product.designer}</b>
+                  {detailLicense ? ` · Nguồn/Bản quyền: ${detailLicense}` : ""}.
                 </p>
               </div>
             )}

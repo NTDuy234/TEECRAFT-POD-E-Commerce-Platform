@@ -45,6 +45,51 @@ export async function uploadPrivateObject(
   );
 }
 
+export async function uploadPublicObject(
+  key: string,
+  body: Buffer,
+  contentType: string,
+): Promise<void> {
+  await s3Client.send(
+    new PutObjectCommand({
+      Bucket: env.s3PublicBucket,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+    }),
+  );
+}
+
+async function readObjectFromBucket(
+  bucket: string,
+  key: string,
+): Promise<{ body: Buffer; contentType: string } | null> {
+  try {
+    const out = await s3Client.send(
+      new GetObjectCommand({
+        Bucket: bucket,
+        Key: key,
+      }),
+    );
+    if (!out.Body) return null;
+    const bytes = await out.Body.transformToByteArray();
+    return {
+      body: Buffer.from(bytes),
+      contentType: out.ContentType || "application/octet-stream",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getPrivateObject(key: string) {
+  return readObjectFromBucket(env.s3PrivateBucket, key);
+}
+
+export async function getPublicObject(key: string) {
+  return readObjectFromBucket(env.s3PublicBucket, key);
+}
+
 export async function objectExistsInPrivateBucket(key: string): Promise<boolean> {
   try {
     await s3Client.send(
