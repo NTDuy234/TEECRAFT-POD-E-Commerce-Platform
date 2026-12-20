@@ -162,6 +162,27 @@ export function createP1Router(p1Service: P1DesignerService) {
   );
 
   router.post(
+    "/admin/catalog/scrape-preview",
+    authenticate,
+    requireRoles("ADMIN"),
+    async (req: AuthenticatedRequest, res, next) => {
+      try {
+        const body = z
+          .object({
+            url: z.string().max(1500).optional(),
+            rawHtml: z.string().max(500000).optional(),
+            limit: z.number().int().min(1).max(30).optional(),
+            categorySlug: z.string().max(80).optional(),
+          })
+          .parse(req.body);
+        res.json(await p1Service.scrapeCatalogPreview(body));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
     "/admin/catalog/seed",
     authenticate,
     requireRoles("ADMIN"),
@@ -178,9 +199,12 @@ export function createP1Router(p1Service: P1DesignerService) {
                   basePrice: z.number().positive(),
                   sourceUrl: z.string().min(1),
                   license: z.string().min(1),
+                  imageUrl: z.string().url().optional(),
+                  galleryImageUrls: z.array(z.string().url()).max(5).optional(),
                 }),
               )
-              .min(1),
+              .min(1)
+              .max(50),
           })
           .parse(req.body);
         res.json(await p1Service.importSeedBatch(req.user!.userId, body.items));

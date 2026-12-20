@@ -22,8 +22,11 @@ export type ApiShopProduct = {
   category_name: string;
   category_slug: string;
   source_type?: string;
+  description?: string;
+  license?: string;
   designer_name: string;
   mockup_image_key: string;
+  public_image_url?: string | null;
   placement: string;
   primary_color: string;
   blank_name: string;
@@ -448,6 +451,8 @@ export async function fetchShopProductDetailApi(productId: string) {
       brand: string;
       print_area: string;
       default_fabric?: string;
+      public_image_url?: string | null;
+      extra_images?: string[];
       variants: Array<{
         variant_id: string;
         sku: string;
@@ -1212,6 +1217,36 @@ export async function updateAdminVariantApi(
   });
 }
 
+export type ApiScrapedCandidate = {
+  title: string;
+  description: string;
+  categorySlug: string;
+  basePrice: number;
+  sourceUrl: string;
+  imageUrl: string;
+  galleryImageUrls: string[];
+  license: string;
+  brand?: string;
+};
+
+export async function scrapeAdminCatalogPreviewApi(input: {
+  url?: string;
+  rawHtml?: string;
+  limit?: number;
+  categorySlug?: string;
+}) {
+  return requestJson<{
+    strategy: string;
+    sourceOrigin: string;
+    scrapedAt: string;
+    items: ApiScrapedCandidate[];
+    warnings: string[];
+  }>("/api/admin/catalog/scrape-preview", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 export async function importAdminCatalogSeedApi(
   items: Array<{
     title: string;
@@ -1220,9 +1255,16 @@ export async function importAdminCatalogSeedApi(
     basePrice: number;
     sourceUrl: string;
     license: string;
+    imageUrl?: string;
+    galleryImageUrls?: string[];
   }>,
 ) {
-  return requestJson<{ imported: number; skipped: number }>("/api/admin/catalog/seed", {
+  return requestJson<{
+    imported: number;
+    skipped: number;
+    imagesPersisted?: number;
+    warnings?: string[];
+  }>("/api/admin/catalog/seed", {
     method: "POST",
     body: JSON.stringify({ items }),
   });

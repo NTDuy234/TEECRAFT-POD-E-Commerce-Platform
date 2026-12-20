@@ -56,6 +56,15 @@ export function hashUuidToNumericId(uuid: string): number {
   return 1000 + Math.abs(hash % 899999);
 }
 
+export function resolveApiMediaUrl(pathOrUrl?: string | null): string {
+  if (!pathOrUrl) return "";
+  if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://") || pathOrUrl.startsWith("data:")) {
+    return pathOrUrl;
+  }
+  const base = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+  return `${base}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
+}
+
 export function mapApiProductToUiProduct(api: ApiShopProduct, index = 0): Product {
   const localMatch = baseProducts.find(
     (p) => p.name.trim().toLowerCase() === api.title.trim().toLowerCase(),
@@ -63,8 +72,11 @@ export function mapApiProductToUiProduct(api: ApiShopProduct, index = 0): Produc
   const stableId = localMatch ? localMatch.id : hashUuidToNumericId(api.product_id);
   const numericSeed = stableId + index;
   const hasRealMockupUrl = /^https?:\/\//i.test(api.mockup_image_key || "");
+  const realPublicUrl = resolveApiMediaUrl(api.public_image_url);
   const image = hasRealMockupUrl
     ? api.mockup_image_key
+    : realPublicUrl
+      ? realPublicUrl
     : localMatch
       ? localMatch.image
       : api.source_type === "SEED_IMPORT"
@@ -96,6 +108,8 @@ export function mapApiProductToUiProduct(api: ApiShopProduct, index = 0): Produc
     reviewCount,
     soldCount,
     garmentKey: api.garment_key,
+    description: api.description,
+    license: api.license,
     swatches:
       matchedSwatches.length > 0
         ? matchedSwatches
@@ -103,6 +117,8 @@ export function mapApiProductToUiProduct(api: ApiShopProduct, index = 0): Produc
     tag:
       soldCount >= 5
         ? "Bán chạy"
-        : localMatch?.tag || (api.source_type === "DESIGNER_UPLOAD" ? "Mới" : ""),
+        : realPublicUrl && api.source_type === "SEED_IMPORT"
+          ? "Nhập mới"
+          : localMatch?.tag || (api.source_type === "DESIGNER_UPLOAD" ? "Mới" : ""),
   };
 }

@@ -1,14 +1,14 @@
 import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
-import dns from "node:dns/promises";
-import net from "node:net";
 import express, { type NextFunction, type Request, type Response } from "express";
 import multer from "multer";
 import { ZodError } from "zod";
 import { env } from "./config/env.js";
 import { query } from "./infra/db.js";
+import { getPublicObject } from "./infra/minio.js";
 import { redis } from "./infra/redis.js";
+import { validateSafeExternalUrl } from "./infra/ssrf.js";
 import { createP1Router } from "./modules/p1/p1.routes.js";
 import { P1DesignerService } from "./modules/p1/p1.service.js";
 import { createP2Router } from "./modules/p2/p2.routes.js";
@@ -123,75 +123,43 @@ export function createApp(): AppContainer {
   app.use("/api", createP3Router(p3Service));
   app.use("/api", createP4Router(p4Service));
 
-  // SSRF-safe external image proxy allowing WebGL canvas textures to load scraped product photos cleanly
-  const isPrivateOrReservedIp = (ip: string): boolean => {
-    const cleanIp = ip.trim().replace(/^\[|\]$/g, "").toLowerCase();
-    const mappedMatch = cleanIp.match(/^(?:(?:0+:){1,5}|::)ffff:([0-9a-f.:]+)$/i);
-    if (mappedMatch) {
-      const rest = mappedMatch[1];
-      if (net.isIPv4(rest)) return isPrivateOrReservedIp(rest);
-      const hexParts = rest.split(":");
-      if (hexParts.length === 2) {
-        const hi = Number.parseInt(hexParts[0], 16);
-        const lo = Number.parseInt(hexParts[1], 16);
-        if (!Number.isNaN(hi) && !Number.isNaN(lo)) {
-          const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
-          return isPrivateOrReservedIp(ipv4);
-        }
-      }
-      return true;
+  // Public catalog media streaming from MinIO teecraft-public (cross-origin WebGL canvas safe)
+  app.get(/^\/api\/media\/([a-zA-Z0-9/_\-.]+)$/, async (req, res) => {
+    const key = String(req.params[0] || "").replace(/^\/+/, "");
+    const allowedPrefix =
+      key.startsWith("scraped/") || key.startsWith("mockups/") || key.startsWith("seed/");
+    if (!key || key.includes("..") || !allowedPrefix) {
+      return res.status(400).json({ error: { code: "INVALID_MEDIA_KEY", message: "Khóa media không hợp lệ." } });
     }
-    if (net.isIPv4(cleanIp)) {
-      const parts = cleanIp.split(".").map(Number);
-      if (parts[0] === 10 || parts[0] === 127 || parts[0] === 0) return true;
-      if (parts[0] === 169 && parts[1] === 254) return true;
-      if (parts[0] === 192 && parts[1] === 168) return true;
-      if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
-      if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true;
-      return false;
+    const obj = await getPublicObject(key);
+    if (!obj) {
+      return res.status(404).json({ error: { code: "MEDIA_NOT_FOUND", message: "Không tìm thấy tệp media." } });
     }
-    return (
-      cleanIp === "::1" ||
-      cleanIp === "::" ||
-      cleanIp === "0:0:0:0:0:0:0:0" ||
-      cleanIp.startsWith("fc") ||
-      cleanIp.startsWith("fd") ||
-      cleanIp.startsWith("fe80")
-    );
-  };
+    if (obj.contentType.toLowerCase().includes("svg")) {
+      res.setHeader("Content-Security-Policy", "sandbox");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+    }
+    res.setHeader("Content-Type", obj.contentType);
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    return res.status(200).send(obj.body);
+  });
 
+  // SSRF-safe external image proxy allowing WebGL canvas textures to load scraped product photos cleanly
   app.get("/api/image-proxy", proxyLimiter, async (req, res) => {
     const rawUrl = typeof req.query.url === "string" ? req.query.url.trim() : "";
-    if (!rawUrl || rawUrl.length > 1500) {
-      return res.status(400).json({ error: { code: "INVALID_URL", message: "Thiếu URL hình ảnh hợp lệ." } });
-    }
     let targetUrl: URL;
     try {
-      targetUrl = new URL(rawUrl);
-    } catch {
-      return res.status(400).json({ error: { code: "INVALID_URL", message: "URL không đúng định dạng." } });
-    }
-    if (targetUrl.protocol !== "http:" && targetUrl.protocol !== "https:") {
-      return res.status(400).json({ error: { code: "INVALID_PROTOCOL", message: "Chỉ hỗ trợ HTTP/HTTPS." } });
-    }
-
-    const host = targetUrl.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    if (host === "localhost" || host.endsWith(".local")) {
-      return res.status(403).json({ error: { code: "FORBIDDEN_HOST", message: "Không cho phép truy cập nội bộ." } });
+      targetUrl = await validateSafeExternalUrl(rawUrl);
+    } catch (err) {
+      if (err instanceof AppError) {
+        return res.status(err.statusCode).json({ error: { code: err.code, message: err.message } });
+      }
+      return res.status(400).json({ error: { code: "INVALID_URL", message: "URL không hợp lệ." } });
     }
 
     try {
-      if (net.isIP(host)) {
-        if (isPrivateOrReservedIp(host)) {
-          return res.status(403).json({ error: { code: "FORBIDDEN_IP", message: "Địa chỉ IP không hợp lệ." } });
-        }
-      } else {
-        const resolved = await dns.lookup(host, { all: true });
-        if (resolved.length === 0 || resolved.some((r) => isPrivateOrReservedIp(r.address))) {
-          return res.status(403).json({ error: { code: "FORBIDDEN_HOST", message: "Tên miền trỏ vào mạng nội bộ." } });
-        }
-      }
-
       const upstream = await fetch(targetUrl.toString(), {
         redirect: "error",
         headers: {
@@ -218,6 +186,7 @@ export function createApp(): AppContainer {
 
       res.setHeader("Content-Type", contentType);
       res.setHeader("Cache-Control", "public, max-age=86400");
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
       res.setHeader("Access-Control-Allow-Origin", "*");
       return res.status(200).send(buf);
     } catch {

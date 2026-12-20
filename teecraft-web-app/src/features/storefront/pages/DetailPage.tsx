@@ -37,6 +37,7 @@ import {
   fetchShopProductDetailApi,
   submitProductReviewApi,
 } from "../../../services/api.client";
+import { resolveApiMediaUrl } from "../../../services/catalog.adapter";
 
 function GarmentMiniIcon({ garment }: { garment: GarmentSilhouette }) {
   const paths: Record<GarmentSilhouette, string> = {
@@ -153,10 +154,13 @@ export function Detail({
   const [loadingGarmentPhoto, setLoadingGarmentPhoto] = useState(false);
   const [prefetchTick, setPrefetchTick] = useState(0);
 
-  // Real reviews from Postgres
+  // Real reviews & scraped media from Postgres
   const [reviews, setReviews] = useState<ApiProductReview[]>([]);
   const [ratingAvg, setRatingAvg] = useState<number>(Number(product.rating || 4.9));
   const [reviewCount, setReviewCount] = useState<number>(Number(product.reviewCount || 0));
+  const [detailExtraImages, setDetailExtraImages] = useState<string[]>(product.extraImages || []);
+  const [detailDescription, setDetailDescription] = useState<string>(product.description || "");
+  const [detailLicense, setDetailLicense] = useState<string>(product.license || "");
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState("");
@@ -294,15 +298,21 @@ export function Detail({
             setColorHex(sw.hex);
           }
         }
+        if (detail.description) setDetailDescription(detail.description);
+        if (detail.license) setDetailLicense(detail.license);
+        if (Array.isArray(detail.extra_images) && detail.extra_images.length > 0) {
+          setDetailExtraImages(detail.extra_images);
+        }
       })
       .catch(() => {});
     fetchProductReviewsApi(product.apiProductId)
       .then((res) => {
         if (!active) return;
-        setReviews(res.items);
-        if (res.reviewCount > 0) {
-          setRatingAvg(res.ratingAvg);
-          setReviewCount(res.reviewCount);
+        setReviews(res.items || []);
+        const revCount = Number(res.reviewCount || (res.items || []).length);
+        if (revCount > 0) {
+          setRatingAvg(Number(res.ratingAvg || 5));
+          setReviewCount(revCount);
         }
       })
       .catch(() => {})
