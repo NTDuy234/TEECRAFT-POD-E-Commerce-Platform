@@ -1,9 +1,11 @@
 import { Suspense, lazy, useMemo } from "react";
+import { CartDrawer } from "../components/commerce/CartDrawer";
 import { PaymentGatewayModal } from "../components/commerce/PaymentGatewayModal";
 import { Footer } from "../components/layout/Footer";
 import { Header } from "../components/layout/Header";
 import { COLOR_SWATCHES, type Product } from "../data/products.mock";
 import { Returns } from "../features/returns";
+import { flyToCart } from "../utils/flyToCart";
 
 const Admin = lazy(() =>
   import("../features/admin").then((m) => ({ default: m.Admin })),
@@ -16,6 +18,7 @@ const Factory = lazy(() =>
 );
 import {
   Account,
+  ArtistCollection,
   Cart,
   Checkout,
   Confirmation,
@@ -35,6 +38,7 @@ function AppContent() {
     role,
     setRole,
     authUser,
+    isAuthHydrating,
     loginUser,
     registerUser,
     logoutUser,
@@ -44,6 +48,8 @@ function AppContent() {
     view,
     setView,
     selected,
+    selectedArtist,
+    openArtist,
     openProduct,
     catalogPreset,
     setCatalogPreset,
@@ -65,6 +71,8 @@ function AppContent() {
     confirmEmailVerifyOtpItem,
     cartItems,
     setCartItems,
+    cartDrawerOpen,
+    setCartDrawerOpen,
     addToCart,
     updateCartQuantity,
     removeCartLine,
@@ -127,27 +135,57 @@ function AppContent() {
     );
   }, [activeInvoiceCode, lastOrder, orders]);
 
-  const quickAdd = (id: number, prodObj?: Product) => {
+  const handleAddWithEffect = async (
+    payload: Parameters<typeof addToCart>[0],
+    originEl?: HTMLElement | null,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const matchedProd = catalogProducts.find((p) => p.id === payload.productId);
+    const res = await addToCart(payload);
+    if (!res || res.ok) {
+      if (matchedProd?.image) {
+        flyToCart(matchedProd.image, originEl);
+      }
+    }
+    return res || { ok: true };
+  };
+
+  const quickAdd = (id: number, prodObj?: Product, originEl?: HTMLElement | null) => {
     const targetProd = prodObj || catalogProducts.find((p) => p.id === id);
     if (targetProd && !catalogProducts.some((p) => p.id === targetProd.id)) {
       openProduct(targetProd.id, targetProd);
     }
-    return addToCart({
-      productId: id,
-      color: COLOR_SWATCHES[0].name,
-      colorHex: COLOR_SWATCHES[0].hex,
-      size: "L",
-      printSide: "Mặt trước",
-      blankStyle: "Áo thun Cổ tròn (Unisex) · Cotton Compact 250gsm",
-      garmentKey: "crew-tee",
-      fabricKey: "compact-250",
-      genderFit: "Unisex",
-      unitPrice: targetProd?.price,
-      quantity: 1,
-    });
+    return handleAddWithEffect(
+      {
+        productId: id,
+        color: COLOR_SWATCHES[0].name,
+        colorHex: COLOR_SWATCHES[0].hex,
+        size: "L",
+        printSide: "Mặt trước",
+        blankStyle: "Áo thun Cổ tròn (Unisex) - Cotton Compact 250gsm",
+        garmentKey: "crew-tee",
+        fabricKey: "compact-250",
+        genderFit: "Unisex",
+        unitPrice: targetProd?.price,
+        quantity: 1,
+      },
+      originEl,
+    );
   };
 
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const isPortalRouteLoading =
+    isAuthHydrating &&
+    ["/designer", "/factory", "/admin"].includes(window.location.pathname.replace(/\/+$/, ""));
+
+  if (isPortalRouteLoading) {
+    return (
+      <div className="app">
+        <div className="empty-state" style={{ padding: 64, textAlign: "center" }}>
+          Đang xác thực phiên đăng nhập...
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app">
@@ -163,13 +201,18 @@ function AppContent() {
         setDemoMode={setDemoMode}
         backendOnline={backendOnline}
         backendProductCount={backendProductCount}
-        onSearchClick={() => openProductsWithFilter({ focusSearch: true })}
+        catalogProducts={catalogProducts}
+        onSelectProduct={(id, prodObj) => openProduct(prodObj?.apiProductId || id, prodObj)}
+        onFilterProducts={openProductsWithFilter}
+        onCartClick={() => setCartDrawerOpen(true)}
       />
       {role === "store" && view === "home" && (
         <Home
           catalogProducts={catalogProducts}
           onProducts={() => openProductsWithFilter({})}
           onFilterProducts={openProductsWithFilter}
+          onSelectArtist={openArtist}
+          onReturns={() => setView("returns")}
           onSelect={(id, prodObj) => openProduct(prodObj?.apiProductId || id, prodObj)}
           onAdd={quickAdd}
           wishlistIds={wishlistIds}
@@ -184,7 +227,20 @@ function AppContent() {
           preset={catalogPreset}
           onConsumePreset={() => setCatalogPreset({})}
           onSelect={(id, prodObj) => openProduct(prodObj?.apiProductId || id, prodObj)}
+          onSelectArtist={openArtist}
           onAdd={quickAdd}
+          wishlistIds={wishlistIds}
+          onToggleWishlist={toggleWishlist}
+        />
+      )}
+      {role === "store" && view === "artist" && selectedArtist && (
+        <ArtistCollection
+          artistName={selectedArtist}
+          catalogProducts={catalogProducts}
+          backendOnline={backendOnline}
+          onSelect={(id, prodObj) => openProduct(prodObj?.apiProductId || id, prodObj)}
+          onAdd={quickAdd}
+          onAllProducts={() => openProductsWithFilter({})}
           wishlistIds={wishlistIds}
           onToggleWishlist={toggleWishlist}
         />
@@ -204,8 +260,10 @@ function AppContent() {
             setPostLoginView("detail");
             setView("account");
           }}
-          onAdd={addToCart}
+          onAdd={handleAddWithEffect}
           onSelect={(id, prodObj) => openProduct(prodObj?.apiProductId || id, prodObj)}
+          onSelectArtist={openArtist}
+          onFilterProducts={openProductsWithFilter}
         />
       )}
       {role === "store" && view === "cart" && (
@@ -240,7 +298,10 @@ function AppContent() {
           catalogProducts={catalogProducts}
           designItems={designItems}
           appliedCoupon={appliedCoupon}
+          onApplyCoupon={(code) => setAppliedCoupon(code)}
           onPlaceOrder={placeOrder}
+          onGoCart={() => setView("cart")}
+          onGoProducts={() => openProductsWithFilter({})}
         />
       )}
       {role === "store" && view === "confirmation" && lastOrder && (
@@ -345,6 +406,10 @@ function AppContent() {
             demoMode={demoMode}
             backendOnline={backendOnline}
             authUserName={authUser?.fullName}
+            onOpenArtistShop={(artistName) => {
+              setRole("store");
+              openArtist(artistName);
+            }}
           />
         </Suspense>
       )}
@@ -398,6 +463,32 @@ function AppContent() {
         onResolve={resolveActivePayment}
         onClose={closeActivePayment}
       />
+      {role === "store" && (
+        <CartDrawer
+          open={cartDrawerOpen}
+          items={cartItems}
+          catalogProducts={catalogProducts}
+          onClose={() => setCartDrawerOpen(false)}
+          onUpdateQty={updateCartQuantity}
+          onRemoveLine={removeCartLine}
+          onViewCart={() => {
+            setCartDrawerOpen(false);
+            setView("cart");
+          }}
+          onCheckout={() => {
+            setCartDrawerOpen(false);
+            if (!customerSession.loggedIn) {
+              setAuthPromptMessage(
+                "Vui lòng đăng nhập hoặc tạo tài khoản TeeCraft để tiến hành thanh toán.",
+              );
+              setPostLoginView("checkout");
+              setView("account");
+              return;
+            }
+            setView("checkout");
+          }}
+        />
+      )}
     </div>
   );
 }

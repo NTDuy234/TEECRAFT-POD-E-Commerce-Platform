@@ -1,25 +1,25 @@
 :root {
-  /* TeeCraft Brand — Extracted 100% from TeeFury (teefury.com) */
+  /* TeeCraft Brand — Extracted 100% from live TeeFury (teefury.com) */
   --brand-primary: #00b9bd;
-  --brand-primary-hover: #00999d;
-  --brand-primary-ink: #007a7e;
+  --brand-primary-hover: #009da1;
+  --brand-primary-ink: #007f82;
   --brand-primary-soft: #e6f8f8;
-  --brand-cta: #5534eb;
-  --brand-cta-hover: #4324d6;
-  --brand-cta-soft: #eeecfd;
-  --brand-ink: #222222;
-  --brand-charcoal: #2b3133;
+  --brand-cta: #111111;
+  --brand-cta-hover: #2c3233;
+  --brand-cta-soft: #f1f5f9;
+  --brand-ink: #111111;
+  --brand-charcoal: #2c3233;
 
-  /* Semantic Surfaces & Borders */
+  /* Semantic Surfaces & Borders — High Contrast, Zero Washed-Out Gray */
   --color-bg: #ffffff;
   --color-bg-subtle: #f7f9fa;
   --color-bg-muted: #f1f1f1;
   --color-surface: #ffffff;
-  --color-text: #222222;
-  --color-text-secondary: #525b65;
-  --color-text-tertiary: #76808c;
-  --color-border: #e3e8ee;
-  --color-border-strong: #cbd5e1;
+  --color-text: #111111;
+  --color-text-secondary: #333333;
+  --color-text-tertiary: #444444;
+  --color-border: #d5dce2;
+  --color-border-strong: #989898;
 
   /* Status Palette — Synchronized with TEECRAFT_UNIFIED_FIGMA_SPEC */
   --color-success: #15803d;
@@ -30,20 +30,20 @@
   --color-warning-bg: #fef3c7;
   --color-danger: #b91c1c;
   --color-danger-bg: #fee2e2;
-  --color-neutral: #475569;
+  --color-neutral: #334155;
   --color-neutral-bg: #f1f5f9;
 
-  /* Typography — Plus Jakarta Sans (Vietnamese-complete) + JetBrains Mono (JSON tab only) */
+  /* Typography — 16px base matching TeeFury */
   --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --text-caption: 11px;
-  --text-label: 12px;
-  --text-body-sm: 13px;
-  --text-body: 14px;
-  --text-title-sm: 18px;
-  --text-title: 28px;
-  --text-display: 44px;
+  --text-caption: 12.5px;
+  --text-label: 13.5px;
+  --text-body-sm: 14.5px;
+  --text-body: 16px;
+  --text-title-sm: 20px;
+  --text-title: 30px;
+  --text-display: 46px;
   --leading-tight: 1.15;
   --leading-body: 1.6;
 
@@ -56,12 +56,12 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
   --radius-pill: 999px;
-  --control-height: 44px;
-  --shadow-card: 0 8px 24px rgba(34, 34, 34, 0.06);
-  --shadow-focus: 0 0 0 3px rgba(85, 52, 235, 0.18);
+  --control-height: 42px;
+  --shadow-card: 0 4px 16px rgba(17, 17, 17, 0.06);
+  --shadow-focus: 0 0 0 3px rgba(0, 181, 184, 0.22);
 
   /* Clean Aliases */
   --ink: var(--color-text);

@@ -5,6 +5,7 @@ import type { StoreOrder } from "../../../domain/order";
 import { formatPrice, products as baseProducts, type Product } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
 import { Modal } from "../../../components/ui/Modal";
+import { PaginationBar } from "../../../components/ui/PaginationBar";
 import { ShopeeBuyerShell } from "../components/ShopeeBuyerShell";
 
 const BUYER_TABS: Array<{ label: string; match: (status: string) => boolean }> = [
@@ -16,7 +17,8 @@ const BUYER_TABS: Array<{ label: string; match: (status: string) => boolean }> =
   },
   { label: "Đang giao", match: (s) => s === "Đang giao" },
   { label: "Hoàn thành", match: (s) => s === "Hoàn tất" },
-  { label: "Đã hủy", match: (s) => s === "Đã hủy" || s === "Đã hoàn tiền" },
+  { label: "Đã hủy", match: (s) => s === "Đã hủy" },
+  { label: "Trả hàng / Hoàn tiền", match: (s) => s === "Đã hoàn tiền" },
 ];
 
 export function MyOrders({
@@ -42,6 +44,7 @@ export function MyOrders({
 }) {
   const [activeTab, setActiveTab] = useState<string>("Tất cả");
   const [query, setQuery] = useState("");
+  const [ordersPage, setOrdersPage] = useState(1);
   const [cancelTarget, setCancelTarget] = useState<StoreOrder | null>(null);
   const [cancelReason, setCancelReason] = useState("Đổi ý / Muốn đặt mẫu thiết kế khác");
   const [cancelFeedback, setCancelFeedback] = useState<{
@@ -136,7 +139,10 @@ export function MyOrders({
               key={tab.label}
               type="button"
               className={activeTab === tab.label ? "active" : ""}
-              onClick={() => setActiveTab(tab.label)}
+              onClick={() => {
+                setActiveTab(tab.label);
+                setOrdersPage(1);
+              }}
             >
               {tab.label} {count > 0 ? `(${count})` : ""}
             </button>
@@ -148,7 +154,10 @@ export function MyOrders({
         <Icon name="search" size={16} />
         <input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOrdersPage(1);
+          }}
           placeholder="Bạn có thể tìm kiếm theo tên nghệ sĩ, mã đơn hàng hoặc tên sản phẩm"
         />
       </div>
@@ -178,7 +187,7 @@ export function MyOrders({
             <span>Hãy thử chuyển sang tab "Tất cả" hoặc tiếp tục khám phá mẫu áo mới.</span>
           </div>
         ) : (
-          filteredOrders.map((order) => {
+          filteredOrders.slice((ordersPage - 1) * 6, ordersPage * 6).map((order) => {
             const isCanceled = order.status === "Đã hủy" || order.status === "Đã hoàn tiền";
             const canRequestCancel =
               !isCanceled &&
@@ -190,14 +199,14 @@ export function MyOrders({
               <article className="tc-sh-order-card" key={order.id}>
                 <div className="tc-sh-order-head">
                   <div className="tc-sh-shop-left">
-                    <span className="tc-sh-mall-badge">TeeCraft Studio</span>
+                    <span className="tc-sh-mall-badge">TeeCraft</span>
                     <b>Đơn hàng {order.id}</b>
                     <button
                       type="button"
                       className="tc-sh-shop-btn"
                       onClick={() => setView("products")}
                     >
-                      Xem Shop
+                      Mua thêm
                     </button>
                   </div>
                   <div className="tc-sh-status-right">
@@ -224,7 +233,7 @@ export function MyOrders({
                       <div className="tc-sh-line-info">
                         <b>{line.name}</b>
                         <small>
-                          Phân loại hàng: {line.color}, Size {line.size} ·{" "}
+                          Phân loại hàng: {line.color}, Size {line.size} -{" "}
                           {line.printSide || "Mặt trước"}
                         </small>
                         <span>x{line.quantity}</span>
@@ -244,7 +253,7 @@ export function MyOrders({
 
                   <div className="tc-sh-footer-actions">
                     <span className="tc-sh-date-note">
-                      Đặt lúc {order.date} · {order.paymentMethod}
+                      Đặt lúc {order.date} - {order.paymentMethod}
                     </span>
                     <div className="tc-sh-btn-group">
                       {order.status === "Chờ thanh toán" &&
@@ -304,6 +313,14 @@ export function MyOrders({
           })
         )}
       </div>
+
+      <PaginationBar
+        page={ordersPage}
+        totalItems={filteredOrders.length}
+        pageSize={6}
+        onPageChange={setOrdersPage}
+        itemLabel="đơn hàng"
+      />
 
       <Modal open={Boolean(cancelTarget)} onClose={() => setCancelTarget(null)}>
         <p className="page-kicker">Xác nhận thu hồi đơn trước khi in</p>

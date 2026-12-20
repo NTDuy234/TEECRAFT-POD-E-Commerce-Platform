@@ -16,7 +16,7 @@ export function createOrder(input: CheckoutOrderInput, now = new Date()): StoreO
   return {
     ...input,
     id: orderCode,
-    contact: `${input.phone} · ${input.address.split(",").at(-1)?.trim()}`,
+    contact: `${input.phone} - ${input.address.split(",").at(-1)?.trim()}`,
     product: `${firstLine.name} / ${firstLine.color} / ${firstLine.size}${
       input.lines.length > 1 ? ` +${input.lines.length - 1} sản phẩm` : ""
     }`,
@@ -33,6 +33,6 @@ export function createOrder(input: CheckoutOrderInput, now = new Date()): StoreO
     paymentStatus: outcome,
     status: outcome === "Success" ? "Đã duyệt" : "Chờ thanh toán",
     canRevoke: true,
-    date: `${date} · ${time}`,
+    date: `${date} - ${time}`,
   };
 }

@@ -1365,7 +1365,7 @@ footer small {
   font-size: 11px;
 }
 .table-row button.retry {
-  color: #5534eb;
+  color: var(--brand-primary-ink);
   font-weight: 700;
 }
 

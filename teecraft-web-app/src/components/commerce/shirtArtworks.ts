@@ -229,7 +229,7 @@ function paintEditorialGraphic(
       ctx.fillStyle = inkPrimary;
       ctx.textAlign = "center";
       ctx.font = `800 ${Math.max(11, Math.round(boxW * 0.13))}px "Plus Jakarta Sans", sans-serif`;
-      ctx.fillText("TEECRAFT · VN", cx, dy + dh + boxW * 0.16);
+      ctx.fillText("TEECRAFT - VN", cx, dy + dh + boxW * 0.16);
     } else {
       const r = boxW * 0.42;
       const cy = topY + r;
@@ -252,8 +252,9 @@ function paintEditorialGraphic(
 
   if (artworkImg && artworkImg.naturalWidth > 0) {
     const transparent = isTransparentCutout(artworkImg);
-    const scale = Math.min(panelW / artworkImg.naturalWidth, panelH / artworkImg.naturalHeight);
-    const dw = artworkImg.naturalWidth * scale;
+    const uvAspectComp = 0.84;
+    const scale = Math.min((panelW / uvAspectComp) / artworkImg.naturalWidth, panelH / artworkImg.naturalHeight);
+    const dw = artworkImg.naturalWidth * scale * uvAspectComp;
     const dh = artworkImg.naturalHeight * scale;
     const dx = cx - dw / 2;
     const dy = topY + (panelH - dh) * 0.45;
@@ -300,22 +301,6 @@ function paintEditorialGraphic(
     ctx.fill();
   }
 
-  // Crisp subtle product title & designer lockup cleanly below artwork
-  const textY = actualBottomY + boxH * 0.075;
-  ctx.fillStyle = inkPrimary;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  const fontSizeMain = Math.max(20, Math.round(boxW * 0.08));
-  ctx.font = `900 ${fontSizeMain}px "Plus Jakarta Sans", system-ui, sans-serif`;
-  ctx.fillText(art.name.toUpperCase(), cx, textY);
-
-  ctx.fillStyle = inkMuted;
-  ctx.font = `700 ${Math.max(12, Math.round(boxW * 0.042))}px "Plus Jakarta Sans", system-ui, sans-serif`;
-  ctx.fillText(`${art.category.toUpperCase()}  ·  BY ${art.designer.toUpperCase()}`, cx, textY + fontSizeMain * 1.24);
-
-  ctx.fillStyle = accentA;
-  ctx.fillRect(cx - boxW * 0.14, textY + fontSizeMain * 1.78, boxW * 0.28, 4);
-
   ctx.restore();
 }
 
@@ -330,6 +315,11 @@ export function paintGarmentTextureCanvas(
   printSide: "Mặt trước" | "Mặt sau",
   artwork: GarmentArtworkMeta,
   artworkImg: HTMLImageElement | null,
+  dualSide?: {
+    frontEnabled: boolean;
+    backEnabled: boolean;
+    backArtworkImg?: HTMLImageElement | null;
+  },
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -396,14 +386,37 @@ export function paintGarmentTextureCanvas(
   }
   ctx.restore();
 
-  // Prominent high-clarity DTG Artwork aligned orthogonally across chest & back panels
-  if (isOpenFront && printSide === "Mặt trước") {
+  // Prominent high-clarity DTG Artwork aligned orthogonally across chest & back panels (1:1 aspect ratio)
+  if (dualSide) {
+    if (dualSide.frontEnabled) {
+      if (isOpenFront) {
+        paintEditorialGraphic(ctx, artwork, artworkImg, W * 0.325, H * 0.24, W * 0.115, H * 0.19, light, true);
+      } else {
+        const topY = hasKangarooPocket ? H * 0.14 : H * 0.16;
+        const printH = hasKangarooPocket ? H * 0.34 : H * 0.44;
+        paintEditorialGraphic(ctx, artwork, artworkImg, W * 0.25, topY, W * 0.225, printH, light, false);
+      }
+    }
+    if (dualSide.backEnabled) {
+      paintEditorialGraphic(
+        ctx,
+        artwork,
+        dualSide.backArtworkImg ?? artworkImg,
+        W * 0.75,
+        H * 0.16,
+        W * 0.225,
+        H * 0.44,
+        light,
+        false,
+      );
+    }
+  } else if (isOpenFront && printSide === "Mặt trước") {
     paintEditorialGraphic(ctx, artwork, artworkImg, W * 0.325, H * 0.24, W * 0.115, H * 0.19, light, true);
   } else {
     const centerX = printSide === "Mặt trước" ? W * 0.25 : W * 0.75;
-    const topY = printSide === "Mặt trước" ? (hasKangarooPocket ? H * 0.14 : H * 0.17) : H * 0.16;
-    const printH = hasKangarooPocket && printSide === "Mặt trước" ? H * 0.36 : H * 0.46;
-    paintEditorialGraphic(ctx, artwork, artworkImg, centerX, topY, W * 0.295, printH, light, false);
+    const topY = printSide === "Mặt trước" ? (hasKangarooPocket ? H * 0.14 : H * 0.16) : H * 0.16;
+    const printH = hasKangarooPocket && printSide === "Mặt trước" ? H * 0.34 : H * 0.44;
+    paintEditorialGraphic(ctx, artwork, artworkImg, centerX, topY, W * 0.225, printH, light, false);
   }
 
   // Subtle woven hem tag near bottom front left (wearer's left -> u ~ 0.36)
@@ -423,13 +436,13 @@ export function paintGarmentTextureCanvas(
   for (let x = 0; x < W; x += 6) ctx.fillRect(x, 0, 1, H);
   ctx.restore();
 
-  if (printSide === "Mặt trước") {
+  if (dualSide ? !dualSide.backEnabled : printSide === "Mặt trước") {
     ctx.save();
     ctx.globalAlpha = 0.5;
     ctx.fillStyle = light ? "#1e293b" : "#e2e8f0";
     ctx.font = `700 16px "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = "center";
-    ctx.fillText(`TEECRAFT · ${fabric.weightLabel.toUpperCase()}`, W * 0.75, H * 0.14);
+    ctx.fillText(`TEECRAFT - ${fabric.weightLabel.toUpperCase()}`, W * 0.75, H * 0.14);
     ctx.restore();
   }
 }

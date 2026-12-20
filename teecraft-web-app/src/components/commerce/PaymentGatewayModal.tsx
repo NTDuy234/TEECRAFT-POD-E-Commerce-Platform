@@ -169,7 +169,7 @@ export function PaymentGatewayModal({
       >
         <div>
           <span style={{ fontSize: 12, opacity: 0.85, display: "block" }}>
-            TeeCraft Sandbox Gateway · Mã đơn {session.orderCode}
+            Cổng thanh toán TeeCraft | Mã đơn {session.orderCode}
           </span>
           <h2 style={{ margin: "2px 0 0", fontSize: 18, color: "#ffffff" }}>{brandTitle}</h2>
         </div>
@@ -352,7 +352,7 @@ export function PaymentGatewayModal({
               <input value={cardDate} onChange={(e) => setCardDate(e.target.value)} />
             </label>
             <label className="full">
-              Mã OTP Sandbox (VNPAY test: 123456)
+              Mã xác thực OTP (Mặc định kiểm thử: 123456)
               <input value={otpInput} onChange={(e) => setOtpInput(e.target.value)} />
             </label>
           </div>
@@ -365,8 +365,8 @@ export function PaymentGatewayModal({
       >
         <Icon name="lock" size={14} />
         <span>
-          Môi trường Sandbox đồ án: Sau khi quét QR hoặc nhập thẻ test, bấm{" "}
-          <b>Xác nhận thanh toán</b> để kích hoạt IPN ký HMAC-SHA256 &amp; tự động duyệt đơn.
+          Sau khi quét mã QR hoặc nhập thông tin thẻ, bấm{" "}
+          <b>Xác nhận thanh toán</b> để hoàn tất giao dịch và xác nhận đơn hàng.
         </span>
       </div>
 
@@ -381,7 +381,7 @@ export function PaymentGatewayModal({
           {submitting
             ? "Đang đối soát IPN..."
             : session.gateway === "VIETQR"
-              ? "Tôi đã chuyển khoản · Xác nhận"
+              ? "Tôi đã chuyển khoản - Xác nhận"
               : "Xác nhận thanh toán"}
         </button>
         <button
@@ -403,7 +403,7 @@ export function PaymentGatewayModal({
           style={{ fontSize: 12, color: "var(--color-text-secondary)" }}
           onClick={() => handleAction("Timeout")}
         >
-          (Sandbox) Giả lập cổng thanh toán Timeout đối soát
+          Kiểm thử trường hợp hết thời gian chờ thanh toán (Timeout)
         </button>
       </div>
     </Modal>

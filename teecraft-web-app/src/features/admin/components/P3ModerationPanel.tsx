@@ -10,6 +10,7 @@ import type {
 import type { StoreOrder } from "../../../domain/order";
 import { Icon } from "../../../components/ui/Icon";
 import { Modal } from "../../../components/ui/Modal";
+import { PaginationBar } from "../../../components/ui/PaginationBar";
 import {
   approveReviewDesignApi,
   fetchReviewSignedUrlApi,
@@ -92,6 +93,7 @@ export function P3ModerationPanel({
   const [subTab, setSubTab] = useState<"Pending" | "Approved" | "Rejected" | "Logs" | "Phase2">(
     "Pending",
   );
+  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number>(2);
   const [checks, setChecks] = useState<boolean[]>(MANUAL_IP_CHECKS.map(() => false));
   const [signedUrlSec, setSignedUrlSec] = useState(868);
@@ -134,7 +136,7 @@ export function P3ModerationPanel({
       setSignedUrlMap((prev) => ({ ...prev, [design.apiApprovalId!]: res.url }));
       setSignedUrlSec(res.expiresInSeconds || 900);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Không thể cấp liên kết ảnh gốc từ MinIO.");
+      setActionError(err instanceof Error ? err.message : "Không thể cấp liên kết ảnh gốc từ kho lưu trữ bảo mật.");
     }
   };
 
@@ -341,7 +343,7 @@ export function P3ModerationPanel({
         reviewer: "Chuyên viên thẩm định TeeCraft",
         reasonCode: "IP_VIOLATION",
         evidenceUrl: takedownEvidenceUrl.trim(),
-        note: `${takedownNote.trim()} · Bằng chứng: ${takedownEvidenceUrl.trim()} · Tác động ${impacted.length} đơn sản xuất.`,
+        note: `${takedownNote.trim()} - Bằng chứng: ${takedownEvidenceUrl.trim()} - Tác động ${impacted.length} đơn sản xuất.`,
         timestamp: ts,
       },
       ...prev,
@@ -482,9 +484,6 @@ export function P3ModerationPanel({
         <button className={subTab === "Logs" ? "active" : ""} onClick={() => setSubTab("Logs")}>
           Lịch sử thẩm định <span className="p3-count-pill">{approvalLogs.length}</span>
         </button>
-        <button className={subTab === "Phase2" ? "active" : ""} onClick={() => setSubTab("Phase2")}>
-          Ảnh khách tự tải <span className="p3-count-pill">Sắp ra mắt</span>
-        </button>
       </div>
 
       {actionError && (
@@ -504,23 +503,7 @@ export function P3ModerationPanel({
         </div>
       )}
 
-      {subTab === "Phase2" ? (
-        <section className="admin-surface admin-data-section">
-          <div className="admin-section-head">
-            <div>
-              <p>Tính năng sắp ra mắt</p>
-              <h2>Hàng đợi kiểm duyệt ảnh cá nhân do khách tải lên</h2>
-            </div>
-            <span className="p3-badge warning">Sắp ra mắt</span>
-          </div>
-          <div className="p3-preflight-card">
-            <b>Quy trình kiểm duyệt ảnh cá nhân</b>
-            <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--color-text-secondary)" }}>
-              Khi tính năng khách hàng tự tải ảnh lên áo được mở, các đơn hàng này sẽ vào hàng đợi để chuyên viên kiểm tra bản quyền và chất lượng in trước khi chuyển sang xưởng.
-            </p>
-          </div>
-        </section>
-      ) : subTab === "Logs" ? (
+      {subTab === "Logs" ? (
         <section className="admin-surface admin-data-section">
           <div className="admin-section-head">
             <div>
@@ -528,7 +511,7 @@ export function P3ModerationPanel({
               <h2>Lịch sử thẩm định bản quyền</h2>
             </div>
             <span className="p3-lock-pill">
-              <Icon name="lock" size={13} /> Chỉ đọc · Không cho phép sửa hoặc xóa
+              <Icon name="lock" size={13} /> Chỉ đọc - Không cho phép sửa hoặc xóa
             </span>
           </div>
           <div className="admin-table-wrap">
@@ -543,27 +526,42 @@ export function P3ModerationPanel({
               <span>Ghi chú & Bằng chứng</span>
               <span>Thời gian</span>
             </div>
-            {approvalLogs.map((log) => (
-              <div
-                key={log.id}
-                className="admin-order-row"
-                style={{ gridTemplateColumns: "110px 1.1fr 125px 1.1fr 1.9fr 140px" }}
-              >
-                <span>{log.designCode}</span>
-                <b>{log.designName}</b>
-                <i className={`p3-badge ${log.action.toLowerCase()}`}>{log.action}</i>
-                <span>{log.reviewer}</span>
-                <span>
-                  {log.note}
-                  {log.evidenceUrl && (
-                    <small style={{ display: "block", color: "var(--brand-primary-ink)" }}>
-                      Bằng chứng: {log.evidenceUrl}
-                    </small>
-                  )}
-                </span>
-                <span>{log.timestamp}</span>
-              </div>
-            ))}
+            {approvalLogs.map((log) => {
+              const actionMap: Record<string, string> = {
+                SUBMITTED: "Đã gửi duyệt",
+                APPROVED: "Đã duyệt",
+                REJECTED: "Từ chối",
+                TAKEDOWN: "Gỡ bản quyền",
+              };
+              const cleanReviewer = log.reviewer
+                .replace(/\(DESIGNER\)/g, "(Nhà thiết kế)")
+                .replace(/\(REVIEWER\)/g, "(Kiểm duyệt viên)")
+                .replace(/\(ADMIN\)/g, "(Quản trị viên)");
+              const cleanNote = log.note.replace(/\bSHTT\b/g, "bản quyền");
+              return (
+                <div
+                  key={log.id}
+                  className="admin-order-row"
+                  style={{ gridTemplateColumns: "110px 1.1fr 125px 1.1fr 1.9fr 140px" }}
+                >
+                  <span>{log.designCode}</span>
+                  <b>{log.designName}</b>
+                  <i className={`p3-badge ${log.action.toLowerCase()}`}>
+                    {actionMap[log.action] || log.action}
+                  </i>
+                  <span>{cleanReviewer}</span>
+                  <span>
+                    {cleanNote}
+                    {log.evidenceUrl && (
+                      <small style={{ display: "block", color: "var(--brand-primary-ink)" }}>
+                        Bằng chứng: {log.evidenceUrl}
+                      </small>
+                    )}
+                  </span>
+                  <span>{log.timestamp}</span>
+                </div>
+              );
+            })}
           </div>
         </section>
       ) : (
@@ -576,7 +574,7 @@ export function P3ModerationPanel({
               </div>
               <span>Mới nhất trước</span>
             </div>
-            {activeList.map((design) => (
+            {activeList.slice((page - 1) * 8, page * 8).map((design) => (
               <button
                 className={current?.id === design.id ? "active" : ""}
                 onClick={() => resetChecklistAndRefreshUrl(design.id)}
@@ -586,7 +584,7 @@ export function P3ModerationPanel({
                 <span>
                   <b>{design.name}</b>
                   <small>
-                    {design.designer || "Linh Nguyễn"} · {design.submitted || design.date}
+                    {design.designer || "DrMonekers"} - {design.submitted || design.date}
                   </small>
                 </span>
                 <i
@@ -611,6 +609,13 @@ export function P3ModerationPanel({
             {!activeList.length && (
               <div className="empty-state">Không có thiết kế nào trong danh mục này.</div>
             )}
+            <PaginationBar
+              page={page}
+              totalItems={activeList.length}
+              pageSize={8}
+              onPageChange={setPage}
+              itemLabel="hồ sơ"
+            />
           </section>
 
           {current ? (
@@ -621,7 +626,7 @@ export function P3ModerationPanel({
                   <b>
                     {signedUrlSec === 0
                       ? "Liên kết xem ảnh gốc đã hết hạn (15 phút)"
-                      : `Liên kết bảo mật · còn ${formatCountdown(signedUrlSec)}`}
+                      : `Liên kết bảo mật - còn ${formatCountdown(signedUrlSec)}`}
                   </b>
                 </div>
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -633,11 +638,6 @@ export function P3ModerationPanel({
                   >
                     <Icon name="refresh" size={14} /> Làm mới link
                   </button>
-                  {demoMode && signedUrlSec > 0 && (
-                    <button className="reject-button" onClick={() => setSignedUrlSec(0)}>
-                      Kiểm tra hết hạn liên kết
-                    </button>
-                  )}
                 </div>
               </div>
 
@@ -678,6 +678,11 @@ export function P3ModerationPanel({
                       <img
                         src={(current.apiApprovalId && signedUrlMap[current.apiApprovalId]) || current.image}
                         alt={`Ảnh gốc ${current.name}`}
+                        onError={(e) => {
+                          if (e.currentTarget.src !== current.image) {
+                            e.currentTarget.src = current.image;
+                          }
+                        }}
                         style={{
                           transform: zoomed ? "scale(1.45)" : "scale(1)",
                           transition: "transform 220ms ease",
@@ -692,6 +697,11 @@ export function P3ModerationPanel({
                       <img
                         src={(current.apiApprovalId && signedUrlMap[current.apiApprovalId]) || current.image}
                         alt={`Mockup ${current.name}`}
+                        onError={(e) => {
+                          if (e.currentTarget.src !== current.image) {
+                            e.currentTarget.src = current.image;
+                          }
+                        }}
                         style={{
                           transform: zoomed ? "scale(1.3)" : "scale(1)",
                           transition: "transform 220ms ease",
@@ -729,9 +739,9 @@ export function P3ModerationPanel({
                   <div>
                     <dt>Nhà thiết kế</dt>
                     <dd>
-                      <b>{current.designer || "Linh Nguyễn"}</b>
+                      <b>{current.designer || "DrMonekers"}</b>
                       <small>
-                        {current.designerEmail || "linh.nguyen@studio.vn"} ·{" "}
+                        {current.designerEmail || "linh.nguyen@studio.vn"} - 
                         {current.tier || "Designer cấp Bạc"}
                       </small>
                     </dd>
@@ -740,13 +750,13 @@ export function P3ModerationPanel({
                     <dt>Giấy phép & Tệp</dt>
                     <dd>
                       <b>{current.license || "Tác giả sở hữu toàn bộ bản quyền"}</b>
-                      <small>{current.proof || "ban-quyen-artwork.pdf · 1,8 MB"}</small>
+                      <small>{current.proof || "ban-quyen-artwork.pdf - 1,8 MB"}</small>
                     </dd>
                   </div>
                   <div>
                     <dt>Thông số tệp in</dt>
                     <dd>
-                      <b>{current.resolution || "4800 × 5600 px"} · PNG nền trong suốt</b>
+                      <b>{current.resolution || "4800 × 5600 px"} - PNG nền trong suốt</b>
                       <small>Đã kiểm tra tính toàn vẹn tệp tải lên</small>
                     </dd>
                   </div>

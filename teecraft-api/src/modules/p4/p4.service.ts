@@ -1370,6 +1370,10 @@ export class P4AfterSalesService {
       `SELECT rr.*, o.order_code, o.total_amount, u.email AS customer_email,
               (SELECT oi.title_snapshot || ' (' || oi.color_snapshot || ' / ' || oi.size_snapshot || ')'
                FROM order_items oi WHERE oi.order_id = o.order_id LIMIT 1) AS item_summary,
+              (SELECT m.image_key
+               FROM order_items oi
+               JOIN mockups m ON m.mockup_id = oi.mockup_id
+               WHERE oi.order_id = o.order_id LIMIT 1) AS item_image_url,
               COALESCE(
                 (SELECT json_agg(json_build_object(
                   'evidence_id', re.evidence_id,

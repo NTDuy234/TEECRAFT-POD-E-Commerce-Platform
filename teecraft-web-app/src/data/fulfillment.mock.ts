@@ -24,7 +24,7 @@ export const initialPartners: PartnerConfig[] = [
     active: true,
     slaHours: 48,
     region: "TP. Hồ Chí Minh (DTG Brother GTXpro)",
-    lastPingStatus: "200 OK · 142 ms",
+    lastPingStatus: "200 OK - 142 ms",
   },
   {
     id: "PRT-02",
@@ -62,7 +62,7 @@ export const initialPartners: PartnerConfig[] = [
     active: true,
     slaHours: 36,
     region: "TP. Hồ Chí Minh (Khu dự phòng Failover)",
-    lastPingStatus: "200 OK · 118 ms",
+    lastPingStatus: "200 OK - 118 ms",
   },
 ];
 
@@ -75,7 +75,7 @@ export const initialApprovalLogs: ApprovalLog[] = [
     action: "SUBMITTED",
     reviewer: "Linh Nguyễn (Designer)",
     note: "Tải lên file PNG 4800×5600px 300 DPI kèm tuyên bố bản quyền.",
-    timestamp: "18/03/2025 · 08:15",
+    timestamp: "18/03/2025 - 08:15",
   },
   {
     id: "AL-9002",
@@ -85,7 +85,7 @@ export const initialApprovalLogs: ApprovalLog[] = [
     action: "APPROVED",
     reviewer: "Moderator P3 (admin.ip@teecraft.vn)",
     note: "Đạt đủ 5/5 tiêu chí kiểm duyệt IP & vùng in an toàn 35×45 cm.",
-    timestamp: "18/03/2025 · 09:05",
+    timestamp: "18/03/2025 - 09:05",
   },
   {
     id: "AL-9003",
@@ -96,7 +96,7 @@ export const initialApprovalLogs: ApprovalLog[] = [
     reviewer: "Moderator P3 (admin.ip@teecraft.vn)",
     reasonCode: "LOW_RESOLUTION",
     note: "Nét vector < 2px ở vùng ngực trái và độ phân giải thực tế 240 DPI.",
-    timestamp: "15/03/2025 · 14:20",
+    timestamp: "15/03/2025 - 14:20",
   },
   {
     id: "AL-9004",
@@ -106,7 +106,7 @@ export const initialApprovalLogs: ApprovalLog[] = [
     action: "RESUBMITTED",
     reviewer: "Linh Nguyễn (Designer)",
     note: "Bổ sung file PNG 5000×6000px 300 DPI và giấy phép thương mại.",
-    timestamp: "12/03/2025 · 11:02",
+    timestamp: "12/03/2025 - 11:02",
   },
   {
     id: "AL-9005",
@@ -117,7 +117,7 @@ export const initialApprovalLogs: ApprovalLog[] = [
     reviewer: "Moderator P3 (admin.ip@teecraft.vn)",
     reasonCode: "IP_VIOLATION",
     note: "Tạm gỡ mẫu theo Notice & Takedown (không ghi nhận PO đang chờ hủy).",
-    timestamp: "10/03/2025 · 17:40",
+    timestamp: "10/03/2025 - 17:40",
   },
 ];
 
@@ -134,7 +134,7 @@ export const initialProductionOrders: ProductionOrder[] = [
     maxAttempts: 4,
     fileSha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     signedUrlExpiresIn: "24h",
-    updatedAt: "18/03/2025 · 10:33",
+    updatedAt: "18/03/2025 - 10:33",
     items: [
       {
         id: "PI-01",
@@ -157,7 +157,7 @@ export const initialProductionOrders: ProductionOrder[] = [
         actor: "P2 Order.Paid Listener",
         source: "P2 Event",
         note: "Pre-flight đạt: Order.Paid + Approval=Approved + File SHA-256 hợp lệ.",
-        timestamp: "18/03/2025 · 10:33:02",
+        timestamp: "18/03/2025 - 10:33:02",
       },
     ],
   },
@@ -174,7 +174,7 @@ export const initialProductionOrders: ProductionOrder[] = [
     fileSha256: "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
     signedUrlExpiresIn: "24h",
     lastError: "504 Gateway Timeout sau 4 lần thử (1 lần gốc + 3 retry × 5m, timeout 15s).",
-    updatedAt: "18/03/2025 · 10:38",
+    updatedAt: "18/03/2025 - 10:38",
     items: [
       {
         id: "PI-02",
@@ -197,7 +197,7 @@ export const initialProductionOrders: ProductionOrder[] = [
         actor: "P2 Order.Paid Listener",
         source: "P2 Event",
         note: "Khởi tạo đơn sản xuất sang Xưởng In 247.",
-        timestamp: "18/03/2025 · 10:20:00",
+        timestamp: "18/03/2025 - 10:20:00",
       },
       {
         id: "PSH-837-2",
@@ -206,7 +206,7 @@ export const initialProductionOrders: ProductionOrder[] = [
         actor: "Outbound Worker",
         source: "Outbound Worker",
         note: "Attempt 1: POST https://partner.xuongin247.vn/api/orders/create",
-        timestamp: "18/03/2025 · 10:20:05",
+        timestamp: "18/03/2025 - 10:20:05",
       },
       {
         id: "PSH-837-3",
@@ -215,7 +215,7 @@ export const initialProductionOrders: ProductionOrder[] = [
         actor: "Outbound Worker",
         source: "Outbound Worker",
         note: "Timeout 15s -> Xếp lịch retry #1..#3 (cách nhau 5 phút).",
-        timestamp: "18/03/2025 · 10:20:20",
+        timestamp: "18/03/2025 - 10:20:20",
       },
       {
         id: "PSH-837-4",
@@ -223,8 +223,8 @@ export const initialProductionOrders: ProductionOrder[] = [
         toStatus: "FailedFinal",
         actor: "Outbound Worker",
         source: "Outbound Worker",
-        note: "Cạn 4/4 lần thử. Yêu cầu đối soát GET status_lookup_path (UC-F05).",
-        timestamp: "18/03/2025 · 10:38:04",
+        note: "Đã hết 4 lần thử gửi tự động. Vui lòng đối soát trạng thái đơn với đối tác xưởng in.",
+        timestamp: "18/03/2025 - 10:38:04",
       },
     ],
   },
@@ -240,7 +240,7 @@ export const initialProductionOrders: ProductionOrder[] = [
     maxAttempts: 4,
     fileSha256: "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
     signedUrlExpiresIn: "24h",
-    updatedAt: "18/03/2025 · 10:42",
+    updatedAt: "18/03/2025 - 10:42",
     items: [
       {
         id: "PI-03",
@@ -263,7 +263,7 @@ export const initialProductionOrders: ProductionOrder[] = [
         actor: "Outbound Worker",
         source: "Outbound Worker",
         note: "POST https://api.printhub.vn/v2/production-orders",
-        timestamp: "18/03/2025 · 10:40:10",
+        timestamp: "18/03/2025 - 10:40:10",
       },
       {
         id: "PSH-841-2",
@@ -271,8 +271,8 @@ export const initialProductionOrders: ProductionOrder[] = [
         toStatus: "Acknowledged",
         actor: "PrintHubAdapter",
         source: "Outbound Worker",
-        note: "201 Created · partner_order_id = PH-250318-0912",
-        timestamp: "18/03/2025 · 10:40:11",
+        note: "201 Created - partner_order_id = PH-250318-0912",
+        timestamp: "18/03/2025 - 10:40:11",
       },
       {
         id: "PSH-841-3",
@@ -281,7 +281,7 @@ export const initialProductionOrders: ProductionOrder[] = [
         actor: "POST /api/partner/callback",
         source: "Inbound Callback",
         note: "Xưởng báo đã đưa phôi lên máy in DTG (HMAC-SHA256 hợp lệ).",
-        timestamp: "18/03/2025 · 10:42:18",
+        timestamp: "18/03/2025 - 10:42:18",
       },
     ],
   },
@@ -300,8 +300,8 @@ export const initialProductionOrders: ProductionOrder[] = [
     revokeConflict409: true,
     takenDownImpact: true,
     isDelayed: true,
-    lastError: "409 Conflict (ALREADY_PRINTING) khi thử thu hồi · Chậm SLA xưởng (>48h).",
-    updatedAt: "16/03/2025 · 09:10",
+    lastError: "409 Conflict (ALREADY_PRINTING) khi thử thu hồi - Chậm SLA xưởng (>48h).",
+    updatedAt: "16/03/2025 - 09:10",
     items: [
       {
         id: "PI-04",
@@ -324,7 +324,7 @@ export const initialProductionOrders: ProductionOrder[] = [
         actor: "POST /api/partner/callback",
         source: "Inbound Callback",
         note: "Xưởng xác nhận đang in.",
-        timestamp: "16/03/2025 · 09:10:00",
+        timestamp: "16/03/2025 - 09:10:00",
       },
     ],
   },
@@ -340,7 +340,7 @@ export const initialProductionOrders: ProductionOrder[] = [
     maxAttempts: 4,
     fileSha256: "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
     signedUrlExpiresIn: "24h",
-    updatedAt: "18/03/2025 · 09:50",
+    updatedAt: "18/03/2025 - 09:50",
     items: [
       {
         id: "PI-05",
@@ -362,8 +362,8 @@ export const initialProductionOrders: ProductionOrder[] = [
         toStatus: "Acknowledged",
         actor: "InNhanhSGAdapter",
         source: "Outbound Worker",
-        note: "201 Created · Có thể thu hồi (REVOKE 200 OK) nếu phát sinh Takedown/Hủy.",
-        timestamp: "18/03/2025 · 09:50:12",
+        note: "201 Created - Có thể thu hồi (REVOKE 200 OK) nếu phát sinh Takedown/Hủy.",
+        timestamp: "18/03/2025 - 09:50:12",
       },
     ],
   },
@@ -379,7 +379,7 @@ export const initialProductionOrders: ProductionOrder[] = [
     maxAttempts: 4,
     fileSha256: "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
     signedUrlExpiresIn: "24h",
-    updatedAt: "18/03/2025 · 08:15",
+    updatedAt: "18/03/2025 - 08:15",
     items: [
       {
         id: "PI-06",
@@ -402,7 +402,7 @@ export const initialProductionOrders: ProductionOrder[] = [
         actor: "POST /api/partner/callback",
         source: "Inbound Callback",
         note: "Xưởng báo đã QC & đóng gói xong, phát sự kiện sang P4 bàn giao GHN.",
-        timestamp: "18/03/2025 · 08:15:30",
+        timestamp: "18/03/2025 - 08:15:30",
       },
     ],
   },
@@ -419,7 +419,7 @@ export const initialProductionOrders: ProductionOrder[] = [
     fileSha256: "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
     signedUrlExpiresIn: "24h",
     lateCallbackBlocked: true,
-    updatedAt: "17/03/2025 · 16:05",
+    updatedAt: "17/03/2025 - 16:05",
     items: [
       {
         id: "PI-07",
@@ -441,8 +441,8 @@ export const initialProductionOrders: ProductionOrder[] = [
         toStatus: "Revoked",
         actor: "InNhanhSGAdapter (REVOKE_ORDER)",
         source: "Admin Takedown",
-        note: "POST /gateway/jobs/INSG-43990/revoke -> 200 OK · Đã chuyển Revoked & báo hủy sang bộ phận Đơn hàng.",
-        timestamp: "17/03/2025 · 16:05:10",
+        note: "POST /gateway/jobs/INSG-43990/revoke -> 200 OK - Đã chuyển Revoked & báo hủy sang bộ phận Đơn hàng.",
+        timestamp: "17/03/2025 - 16:05:10",
       },
     ],
   },
@@ -459,7 +459,7 @@ export const initialProductionOrders: ProductionOrder[] = [
     fileSha256: "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
     signedUrlExpiresIn: "24h",
     lastError: "Đang chờ retry lần 2/3 (sau 5 phút) do 502 Bad Gateway.",
-    updatedAt: "18/03/2025 · 10:44",
+    updatedAt: "18/03/2025 - 10:44",
     items: [
       {
         id: "PI-08",
@@ -481,8 +481,8 @@ export const initialProductionOrders: ProductionOrder[] = [
         toStatus: "Retrying",
         actor: "Outbound Worker",
         source: "Outbound Worker",
-        note: "502 Bad Gateway · Giữ nguyên Idempotency-Key để thử lại sau 5m.",
-        timestamp: "18/03/2025 · 10:44:00",
+        note: "502 Bad Gateway - Giữ nguyên Idempotency-Key để thử lại sau 5m.",
+        timestamp: "18/03/2025 - 10:44:00",
       },
     ],
   },
@@ -506,7 +506,7 @@ export const initialWebhookLogs: WebhookLog[] = [
     latencyMs: 112,
     hmacValid: true,
     timestampSkewSec: 4,
-    time: "18/03/2025 · 10:42:18",
+    time: "18/03/2025 - 10:42:18",
     headersJson: JSON.stringify(
       {
         "X-Event-Id": "evt_ph_20260318_0091",
@@ -547,7 +547,7 @@ export const initialWebhookLogs: WebhookLog[] = [
     latencyMs: 15000,
     hmacValid: true,
     timestampSkewSec: 0,
-    time: "18/03/2025 · 10:38:04",
+    time: "18/03/2025 - 10:38:04",
     headersJson: JSON.stringify(
       {
         "Idempotency-Key": "idem-po-2026-0837-v1",
@@ -569,7 +569,7 @@ export const initialWebhookLogs: WebhookLog[] = [
       2,
     ),
     response: JSON.stringify(
-      { error: "upstream_timeout_15s", attempts_exhausted: "4/4", action_required: "UC-F05 Lookup" },
+      { error: "upstream_timeout_15s", attempts_exhausted: "4/4", action_required: "Cần đối soát trực tiếp với xưởng in" },
       null,
       2,
     ),
@@ -591,7 +591,7 @@ export const initialWebhookLogs: WebhookLog[] = [
     latencyMs: 214,
     hmacValid: true,
     timestampSkewSec: 0,
-    time: "18/03/2025 · 09:58:10",
+    time: "18/03/2025 - 09:58:10",
     headersJson: JSON.stringify(
       {
         "Idempotency-Key": "idem-rev-2026-0835",
@@ -609,7 +609,7 @@ export const initialWebhookLogs: WebhookLog[] = [
       {
         error: "ALREADY_PRINTING",
         retryable: false,
-        policy: "NO_RETRY · Keep InProduction · Notify P2/P4",
+        policy: "NO_RETRY - Keep InProduction - Notify P2/P4",
       },
       null,
       2,
@@ -632,7 +632,7 @@ export const initialWebhookLogs: WebhookLog[] = [
     latencyMs: 4100,
     hmacValid: true,
     timestampSkewSec: 0,
-    time: "18/03/2025 · 10:44:00",
+    time: "18/03/2025 - 10:44:00",
     headersJson: JSON.stringify(
       {
         "Idempotency-Key": "idem-po-2026-0836-v1",
@@ -665,7 +665,7 @@ export const initialWebhookLogs: WebhookLog[] = [
     latencyMs: 0,
     hmacValid: true,
     timestampSkewSec: 0,
-    time: "18/03/2025 · 10:33:05",
+    time: "18/03/2025 - 10:33:05",
     headersJson: JSON.stringify({ "Idempotency-Key": "idem-po-2026-0842-v1" }, null, 2),
     payload: JSON.stringify({ production_order_id: "PO-2026-0842", status: "Pending" }, null, 2),
     response: JSON.stringify({ note: "Đang chờ Outbound Worker điều phối sang PrintHub VN." }, null, 2),

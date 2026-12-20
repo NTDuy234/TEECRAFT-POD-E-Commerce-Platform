@@ -1,6 +1,7 @@
 import type { StoreOrder } from "../../../domain/order";
 import { formatPrice } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
+import { cleanTimelineNote } from "../../../utils/display";
 
 export function Invoice({
   order,
@@ -28,12 +29,11 @@ export function Invoice({
   }
 
   const subtotal = order.lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
-  const shipping =
-    order.shippingMethod.toLowerCase().includes("nhanh")
-      ? 45000
-      : Math.max(0, order.total - subtotal) >= 30000
-        ? 30000
-        : 0;
+  const shipping = order.shippingMethod.toLowerCase().includes("nhanh")
+    ? 45000
+    : subtotal >= 500000
+      ? 0
+      : 30000;
   const discount = Math.max(0, subtotal + shipping - order.total);
 
   return (
@@ -49,23 +49,72 @@ export function Invoice({
       <div
         className="tc-invoice-actions"
         style={{
+          maxWidth: 720,
+          margin: "0 auto 16px",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          marginBottom: 16,
           flexWrap: "wrap",
           gap: 10,
         }}
       >
-        <button type="button" className="outline" onClick={onBack}>
+        <button
+          type="button"
+          className="outline"
+          onClick={onBack}
+          style={{
+            margin: 0,
+            height: 40,
+            minHeight: 40,
+            padding: "0 16px",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+            whiteSpace: "nowrap",
+            lineHeight: 1,
+          }}
+        >
           ← Quay lại
         </button>
-        <div style={{ display: "flex", gap: 10 }}>
-          <button type="button" className="outline" onClick={onShop}>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="outline"
+            onClick={onShop}
+            style={{
+              margin: 0,
+              height: 40,
+              minHeight: 40,
+              padding: "0 16px",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              whiteSpace: "nowrap",
+              lineHeight: 1,
+            }}
+          >
             Tiếp tục mua sắm
           </button>
-          <button type="button" className="primary dark" onClick={() => window.print()}>
-            <Icon name="check" size={16} /> In / Lưu PDF hóa đơn
+          <button
+            type="button"
+            className="primary dark"
+            onClick={() => window.print()}
+            style={{
+              margin: 0,
+              height: 40,
+              minHeight: 40,
+              padding: "0 16px",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              whiteSpace: "nowrap",
+              lineHeight: 1,
+            }}
+          >
+            <Icon name="upload" size={15} /> In / Lưu PDF hóa đơn
           </button>
         </div>
       </div>
@@ -76,14 +125,13 @@ export function Invoice({
       >
         <div
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
+            display: "grid",
+            gridTemplateColumns: "minmax(0, 1fr) auto",
+            alignItems: "start",
             borderBottom: "2px solid var(--color-border)",
             paddingBottom: 18,
             marginBottom: 18,
             gap: 16,
-            flexWrap: "wrap",
           }}
         >
           <div>
@@ -95,7 +143,7 @@ export function Invoice({
               CÔNG TY TNHH NỀN TẢNG POD TEECRAFT VIỆT NAM
             </p>
             <p style={{ margin: 0, fontSize: 12, color: "var(--color-text-secondary)" }}>
-              125 Nguyễn Trãi, Quận 1, TP. Hồ Chí Minh · Hotline: 1900 6868 · hotro@teecraft.vn
+              125 Nguyễn Trãi, Quận 1, TP. Hồ Chí Minh - Hotline: 1900 6868 - hotro@teecraft.vn
             </p>
           </div>
           <div style={{ textAlign: "right" }}>
@@ -114,17 +162,17 @@ export function Invoice({
             <small>KHÁCH HÀNG &amp; ĐỊA CHỈ NHẬN</small>
             <b>{order.customer}</b>
             <i>
-              {order.phone} · {order.email}
+              {order.phone} - {order.email}
             </i>
             <i>{order.address}</i>
           </span>
           <span>
             <small>THANH TOÁN &amp; VẬN CHUYỂN</small>
             <b>
-              {order.paymentMethod} · {order.payment}
+              {order.paymentMethod} - {order.payment}
             </b>
             <i>Hình thức giao: {order.shippingMethod}</i>
-            <i>Trạng thái đơn: {order.status}</i>
+            <i>Trạng thái đơn: {cleanTimelineNote(order.status)}</i>
             {order.trackingCode && <i>Mã vận đơn: {order.trackingCode}</i>}
           </span>
         </div>
@@ -155,8 +203,8 @@ export function Invoice({
                   <td style={{ padding: "12px 8px" }}>
                     <b>{line.name}</b>
                     <div style={{ color: "var(--color-text-secondary)", fontSize: 12 }}>
-                      Màu: {line.color} · Size: {line.size} · {line.printSide || "Mặt trước"}
-                      {line.blankStyle ? ` · ${line.blankStyle}` : ""}
+                      Màu: {line.color} - Size: {line.size} - {line.printSide || "Mặt trước"}
+                      {line.blankStyle ? `, ${line.blankStyle}` : ""}
                     </div>
                   </td>
                   <td style={{ padding: "12px 8px", textAlign: "center" }}>{line.quantity}</td>

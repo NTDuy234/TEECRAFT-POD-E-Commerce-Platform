@@ -1,13 +1,9 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import type { ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Product } from "../../../data/products.mock";
 import { COLOR_SWATCHES, formatPrice, photos, products as baseProducts } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
 import { Modal } from "../../../components/ui/Modal";
-
-const Shirt3DViewer = lazy(() =>
-  import("../../../components/commerce/Shirt3DViewer").then((m) => ({ default: m.Shirt3DViewer })),
-);
+import { MockupCanvas } from "../../../components/commerce/MockupCanvas";
 import { buildGarmentFlatlayUrl } from "../../../components/commerce/shirtArtworks";
 import {
   ALL_FABRIC_OPTIONS,
@@ -15,19 +11,30 @@ import {
   FABRIC_LINES,
   FIT_GENDERS,
   GARMENT_CATALOG,
-  GARMENT_CATEGORIES,
-  SIZE_PRICE_DELTAS,
   type FabricLineId,
   type FitGender,
   type GarmentCategory,
   type GarmentSilhouette,
   getGarmentSpec,
 } from "../../../components/commerce/shirtTypes";
+
+const SIZE_GUIDE_ROWS = [
+  ["S", "50 cm", "68 cm", "1m55 – 1m65", "48 – 56 kg"],
+  ["M", "53 cm", "71 cm", "1m65 – 1m72", "57 – 65 kg"],
+  ["L", "56 cm", "74 cm", "1m72 – 1m78", "66 – 74 kg"],
+  ["XL", "59 cm", "77 cm", "1m78 – 1m84", "75 – 84 kg"],
+  ["2XL", "62 cm", "80 cm", "1m84 – 1m90", "85 – 95 kg"],
+  ["3XL", "65 cm", "82 cm", "Trên 1m88", "96 – 108 kg"],
+] as const;
 import { ProductCard } from "../../../components/commerce/ProductCard";
 import {
+  type ApiGarmentMockupResult,
   type ApiProductReview,
   ApiClientError,
+  fetchAllProductGarmentMockupsApi,
+  fetchProductGarmentMockupsApi,
   fetchProductReviewsApi,
+  fetchShopProductDetailApi,
   submitProductReviewApi,
 } from "../../../services/api.client";
 
@@ -50,6 +57,30 @@ function GarmentMiniIcon({ garment }: { garment: GarmentSilhouette }) {
   );
 }
 
+const garmentMockupClientCache = new Map<string, ApiGarmentMockupResult>();
+const preloadedGarmentImgs = new Set<string>();
+const GARMENT_PREFETCH_KEYS = [
+  "oversize-tee:Unisex",
+  "long-sleeve:Unisex",
+  "heavy-boxy:Unisex",
+  "crew-tee:Nữ",
+] as const;
+
+function preloadImageUrls(urls: Array<string | null | undefined>) {
+  if (typeof Image === "undefined") return;
+  for (const raw of urls) {
+    if (!raw || !/^https?:\/\//i.test(raw) || preloadedGarmentImgs.has(raw)) continue;
+    preloadedGarmentImgs.add(raw);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = raw;
+  }
+}
+
+function getGarmentCacheKey(productId: string, g: GarmentSilhouette, gen: FitGender): string {
+  return `${productId}:${g}:${g === "crew-tee" && gen === "Nữ" ? "Nữ" : "Unisex"}`;
+}
+
 export function Detail({
   product,
   catalogProducts = baseProducts,
@@ -61,6 +92,8 @@ export function Detail({
   onRequireLogin,
   onAdd,
   onSelect,
+  onSelectArtist,
+  onFilterProducts,
 }: {
   product: Product;
   catalogProducts?: Product[];
@@ -82,8 +115,10 @@ export function Detail({
     genderFit?: FitGender;
     unitPrice?: number;
     quantity: number;
-  }) => Promise<{ ok: boolean; error?: string }> | { ok: boolean; error?: string } | void;
+  }, originEl?: HTMLElement | null) => Promise<{ ok: boolean; error?: string }> | { ok: boolean; error?: string } | void;
   onSelect: (id: number, prodObj?: Product) => void;
+  onSelectArtist?: (artistName: string) => void;
+  onFilterProducts?: (preset: { category?: string; sort?: string; search?: string; price?: string }) => void;
 }) {
   const initialGarment = (GARMENT_CATALOG.find((g) => g.id === product.garmentKey)?.id ||
     "crew-tee") as GarmentSilhouette;
@@ -102,14 +137,21 @@ export function Detail({
   const [addError, setAddError] = useState("");
   const [copied, setCopied] = useState(false);
   const [sizeModalOpen, setSizeModalOpen] = useState(false);
-  const [uploadModalOpen, setUploadModalOpen] = useState(false);
-  const [customUploadName, setCustomUploadName] = useState("");
-  const [customArtworkSrc, setCustomArtworkSrc] = useState<string | null>(null);
-  const customFileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"desc" | "details" | "policy" | "reviews">("desc");
+  const [activeTab, setActiveTab] = useState<"desc" | "sizeguide" | "policy">("desc");
+  const [reviewFilter, setReviewFilter] = useState<"all" | "5" | "4" | "3" | "2" | "1" | "comment">("all");
+  const [relatedSlide, setRelatedSlide] = useState(0);
+  const mainPhotoRef = useRef<HTMLDivElement | null>(null);
   const [activeThumb, setActiveThumb] = useState(0);
-  const [previewMode, setPreviewMode] = useState<"3d" | "photo">("3d");
+  const [previewMode, setPreviewMode] = useState<"2d" | "photo">("photo");
+  const [colorMockupMap, setColorMockupMap] = useState<Record<string, string>>({});
+  const [garmentOverrideMockups, setGarmentOverrideMockups] = useState<{
+    defaultImage: string | null;
+    colorImages: Record<string, string>;
+    images: string[];
+  } | null>(null);
+  const [loadingGarmentPhoto, setLoadingGarmentPhoto] = useState(false);
+  const [prefetchTick, setPrefetchTick] = useState(0);
 
   // Real reviews from Postgres
   const [reviews, setReviews] = useState<ApiProductReview[]>([]);
@@ -123,9 +165,103 @@ export function Detail({
   const [submittingReview, setSubmittingReview] = useState(false);
 
   useEffect(() => {
-    setCustomArtworkSrc(null);
-    setCustomUploadName("");
+    setReviewFilter("all");
+    setRelatedSlide(0);
+    setActiveThumb(0);
+    setPreviewMode("photo");
+    setColorMockupMap({});
+    setGarmentOverrideMockups(null);
   }, [product.id, product.apiProductId]);
+
+  useEffect(() => {
+    if (!backendOnline || !product.apiProductId) return;
+    const pid = product.apiProductId;
+    const allCached = GARMENT_PREFETCH_KEYS.every((k) =>
+      garmentMockupClientCache.has(`${pid}:${k}`),
+    );
+    if (allCached) return;
+
+    let active = true;
+    fetchAllProductGarmentMockupsApi(pid)
+      .then((res) => {
+        if (!active || !res?.items) return;
+        for (const [variantKey, data] of Object.entries(res.items)) {
+          garmentMockupClientCache.set(`${pid}:${variantKey}`, data);
+          preloadImageUrls([
+            data.defaultImage,
+            ...Object.values(data.colorImages || {}),
+            ...(data.images || []).slice(0, 3),
+          ]);
+        }
+        setPrefetchTick((t) => t + 1);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [backendOnline, product.apiProductId]);
+
+  useEffect(() => {
+    if (!backendOnline || !product.apiProductId) {
+      setGarmentOverrideMockups(null);
+      setLoadingGarmentPhoto(false);
+      return;
+    }
+    if (garment === "crew-tee" && gender !== "Nữ") {
+      setGarmentOverrideMockups(null);
+      setLoadingGarmentPhoto(false);
+      return;
+    }
+
+    const applyMockupResult = (res: ApiGarmentMockupResult) => {
+      if (res.defaultImage || res.images.length > 0 || Object.keys(res.colorImages).length > 0) {
+        setGarmentOverrideMockups(res);
+        setActiveThumb(0);
+        const keys = Object.keys(res.colorImages);
+        if (keys.length > 0 && !res.colorImages[color]) {
+          const fallbackSw = COLOR_SWATCHES.find((sw) => keys.includes(sw.name));
+          if (fallbackSw) {
+            setColor(fallbackSw.name);
+            setColorHex(fallbackSw.hex);
+          }
+        }
+      } else {
+        setGarmentOverrideMockups(null);
+      }
+    };
+
+    const cacheKey = getGarmentCacheKey(product.apiProductId, garment, gender);
+    const cached = garmentMockupClientCache.get(cacheKey);
+    if (cached) {
+      applyMockupResult(cached);
+      setLoadingGarmentPhoto(false);
+      return;
+    }
+
+    let active = true;
+    setLoadingGarmentPhoto(true);
+    fetchProductGarmentMockupsApi(product.apiProductId, garment, gender)
+      .then((res) => {
+        if (!active) return;
+        garmentMockupClientCache.set(cacheKey, res);
+        preloadImageUrls([
+          res.defaultImage,
+          ...Object.values(res.colorImages || {}),
+          ...(res.images || []).slice(0, 3),
+        ]);
+        applyMockupResult(res);
+      })
+      .catch(() => {
+        if (active) setGarmentOverrideMockups(null);
+      })
+      .finally(() => {
+        if (active) setLoadingGarmentPhoto(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [backendOnline, product.apiProductId, garment, gender, prefetchTick]);
 
   useEffect(() => {
     if (!backendOnline || !product.apiProductId) {
@@ -134,6 +270,32 @@ export function Detail({
     }
     let active = true;
     setReviewsLoading(true);
+    fetchShopProductDetailApi(product.apiProductId)
+      .then((detail) => {
+        if (!active) return;
+        const map: Record<string, string> = {};
+        let primaryColor: string | null = null;
+        for (const m of detail.mockups || []) {
+          if (m.image_key && /^https?:\/\//i.test(m.image_key)) {
+            if (!map[m.color]) map[m.color] = m.image_key;
+            if (m.is_primary && !primaryColor) primaryColor = m.color;
+          }
+        }
+        setColorMockupMap(map);
+        preloadImageUrls(Object.values(map));
+        const initialColor =
+          primaryColor ||
+          Object.entries(map).find(([, u]) => u === product.image)?.[0] ||
+          Object.keys(map)[0];
+        if (initialColor) {
+          const sw = COLOR_SWATCHES.find((s) => s.name === initialColor);
+          if (sw) {
+            setColor(sw.name);
+            setColorHex(sw.hex);
+          }
+        }
+      })
+      .catch(() => {});
     fetchProductReviewsApi(product.apiProductId)
       .then((res) => {
         if (!active) return;
@@ -187,67 +349,102 @@ export function Detail({
     }
   };
 
-  const handleCustomImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setCustomArtworkSrc(reader.result);
-        setCustomUploadName(file.name);
-        setPreviewMode("3d");
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
   const garmentSpec = getGarmentSpec(garment);
   const fabricSpec = FABRIC_LINES[fabricId];
   const categoryItems = GARMENT_CATALOG.filter((g) => g.category === activeCategory);
   const computedUnitPrice = computeGarmentUnitPrice(product.price, garment, fabricId, size);
   const optionDelta = computedUnitPrice - product.price;
 
-  const activeArtworkUrl = customArtworkSrc || product.image;
+  const activeArtworkUrl = product.image;
 
   const flatlayUrl = useMemo(
     () => buildGarmentFlatlayUrl(garment, colorHex, product.name, printSide),
     [garment, colorHex, product.name, printSide],
   );
 
-  const gallery = [
-    activeArtworkUrl,
-    photos[(product.id + 1) % photos.length],
-    photos[(product.id + 2) % photos.length],
-    flatlayUrl,
-  ];
-
-  const handleSelectCategory = (cat: GarmentCategory) => {
-    setActiveCategory(cat);
-    const first = GARMENT_CATALOG.find((g) => g.category === cat);
-    if (first) {
-      setGarment(first.id);
-      setFabricId(first.defaultFabric);
+  const activeColorMap = useMemo(() => {
+    if (
+      garmentOverrideMockups &&
+      (Object.keys(garmentOverrideMockups.colorImages).length > 0 || garmentOverrideMockups.defaultImage)
+    ) {
+      return garmentOverrideMockups.colorImages;
     }
-    setPreviewMode("3d");
-  };
+    return colorMockupMap;
+  }, [garmentOverrideMockups, colorMockupMap]);
+
+  const realColorUrls = useMemo(() => {
+    const overrideImgs = garmentOverrideMockups?.images || [];
+    const urls =
+      overrideImgs.length > 0
+        ? overrideImgs
+        : [activeArtworkUrl, ...Object.values(colorMockupMap)].filter((u) => /^https?:\/\//i.test(u));
+    return Array.from(new Set(urls));
+  }, [garmentOverrideMockups, activeArtworkUrl, colorMockupMap]);
+
+  const availableSwatches = useMemo(() => {
+    const keys = Object.keys(activeColorMap);
+    if (keys.length === 0) return COLOR_SWATCHES;
+    const filtered = COLOR_SWATCHES.filter((sw) => keys.includes(sw.name));
+    return filtered.length > 0 ? filtered : COLOR_SWATCHES;
+  }, [activeColorMap]);
+
+  const gallery = realColorUrls.length > 0
+    ? realColorUrls
+    : [
+        activeArtworkUrl,
+        photos[(product.id + 1) % photos.length],
+        photos[(product.id + 2) % photos.length],
+        flatlayUrl,
+      ];
+
+  const mainDisplaySrc =
+    activeColorMap[color] ||
+    garmentOverrideMockups?.defaultImage ||
+    colorMockupMap[color] ||
+    gallery[activeThumb] ||
+    activeArtworkUrl;
 
   const handleSelectGarment = (id: GarmentSilhouette) => {
     const spec = getGarmentSpec(id);
     setGarment(id);
     setActiveCategory(spec.category);
     setFabricId(spec.defaultFabric);
-    setPreviewMode("3d");
   };
 
   const sameArtist = catalogProducts
     .filter((item) => item.id !== product.id && item.designer === product.designer)
     .concat(catalogProducts.filter((item) => item.id !== product.id && item.designer !== product.designer))
-    .slice(0, 4);
+    .slice(0, 12);
+  const relatedPageSize = 4;
+  const totalRelatedSlides = Math.max(1, Math.ceil(sameArtist.length / relatedPageSize));
+  const safeRelatedSlide = Math.min(relatedSlide, totalRelatedSlides - 1);
+  const visibleRelated = sameArtist.slice(
+    safeRelatedSlide * relatedPageSize,
+    (safeRelatedSlide + 1) * relatedPageSize,
+  );
+
+  const displayedReviews = useMemo(() => {
+    if (reviewFilter === "all") return reviews;
+    if (reviewFilter === "comment") return reviews.filter((r) => r.comment.trim().length > 0);
+    const star = Number(reviewFilter);
+    return reviews.filter((r) => r.rating === star);
+  }, [reviews, reviewFilter]);
 
   return (
     <main className="detail-page">
       <div className="breadcrumbs">
-        Cửa hàng / {product.category} / <b>{product.name}</b>
+        <button type="button" className="tc-link-inline" onClick={() => onFilterProducts?.({})}>
+          Cửa hàng
+        </button>{" "}
+        /{" "}
+        <button
+          type="button"
+          className="tc-link-inline"
+          onClick={() => onFilterProducts?.({ category: product.category })}
+        >
+          {product.category}
+        </button>{" "}
+        / <b>{product.name}</b>
       </div>
 
       <div className="detail-layout tf-pdp-layout">
@@ -276,76 +473,57 @@ export function Detail({
               </button>
             </div>
 
-            <div className="main-photo tf-main-photo tc-pdp-mockup-stage">
-              {previewMode === "3d" ? (
-                <Suspense
-                  fallback={
-                    <div
-                      style={{
-                        display: "grid",
-                        placeItems: "center",
-                        height: "100%",
-                        minHeight: 360,
-                        color: "var(--color-text-secondary)",
-                        fontSize: 14,
-                      }}
-                    >
-                      Đang tải mô hình áo 3D Studio...
-                    </div>
-                  }
+            <div ref={mainPhotoRef} className="main-photo tf-main-photo tc-pdp-mockup-stage">
+              {previewMode === "2d" ? (
+                <div
+                  style={{
+                    display: "grid",
+                    placeItems: "center",
+                    width: "100%",
+                    height: "100%",
+                    minHeight: 360,
+                    background: "#f7f9fa",
+                    padding: 24,
+                  }}
                 >
-                  <Shirt3DViewer
+                  <MockupCanvas
                     shirtColor={colorHex}
-                    garment={garment}
-                    gender={gender}
-                    fabricId={fabricId}
-                    artwork={{
-                      id: product.id,
-                      name: customUploadName || product.name,
-                      category: product.category,
-                      designer: product.designer,
-                      imageSrc: activeArtworkUrl,
-                    }}
+                    artworkSrc={activeArtworkUrl}
+                    artworkAlt={`Ướm mẫu ${product.name} lên áo ${color}`}
                     printSide={printSide}
+                    garment={garment}
+                    showSafeZone={false}
                   />
-                </Suspense>
+                </div>
               ) : (
-                <img src={gallery[activeThumb] || activeArtworkUrl} alt={`${garmentSpec.label} ${product.name}`} />
+                <img src={mainDisplaySrc} alt={`${garmentSpec.label} ${product.name}`} />
               )}
               <div className="tc-mockup-overlay-pill">
                 <i style={{ backgroundColor: colorHex }} />
                 <span>
-                  {previewMode === "3d" ? "3D Studio" : activeThumb === gallery.length - 1 ? "Bản vẽ 2D" : "Ảnh mẫu"} · {garmentSpec.label} · {color} · {printSide}
+                  {loadingGarmentPhoto
+                    ? "Đang tải ảnh phôi áo..."
+                    : realColorUrls.length > 0
+                      ? "Ảnh mẫu"
+                      : activeThumb === gallery.length - 1
+                        ? "Bản vẽ 2D"
+                        : "Ảnh mẫu"}{" "}
+                  | {garmentSpec.label} | {color} | {printSide}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="tc-pdp-side-switch">
-            <span>Vùng in &amp; Ướm áo:</span>
+            <span>Vùng in áo:</span>
             <div>
-              <button
-                className={previewMode === "photo" ? "active" : ""}
-                onClick={() => {
-                  if (activeThumb >= gallery.length - 1) setActiveThumb(0);
-                  setPreviewMode("photo");
-                }}
-              >
-                Ảnh mẫu
-              </button>
-              <button
-                className={previewMode === "3d" ? "active" : ""}
-                onClick={() => setPreviewMode("3d")}
-              >
-                Xem 3D 360°
-              </button>
               {(["Mặt trước", "Mặt sau"] as const).map((side) => (
                 <button
                   key={side}
                   className={printSide === side ? "active" : ""}
                   onClick={() => {
                     setPrintSide(side);
-                    setPreviewMode("3d");
+                    setPreviewMode("photo");
                   }}
                 >
                   {side === "Mặt trước" ? "In mặt trước" : "In mặt sau"}
@@ -361,6 +539,14 @@ export function Detail({
                 className={activeThumb === i && previewMode === "photo" ? "active" : ""}
                 onClick={() => {
                   setActiveThumb(i);
+                  const matchedEntry = Object.entries(activeColorMap).find(([, u]) => u === src);
+                  if (matchedEntry) {
+                    const sw = COLOR_SWATCHES.find((s) => s.name === matchedEntry[0]);
+                    if (sw) {
+                      setColor(sw.name);
+                      setColorHex(sw.hex);
+                    }
+                  }
                   setPreviewMode("photo");
                 }}
               >
@@ -369,56 +555,60 @@ export function Detail({
             ))}
           </div>
 
-          <div className="tf-artist-support-card">
+          <button
+            type="button"
+            className="tf-artist-support-card"
+            style={{ width: "100%", textAlign: "left", cursor: "pointer" }}
+            onClick={() =>
+              onSelectArtist
+                ? onSelectArtist(product.designer)
+                : onFilterProducts?.({ search: product.designer })
+            }
+          >
             <Icon name="star" size={18} />
             <div>
-              <b>Sáng tạo bởi người hiểu bạn</b>
+              <b>Thiết kế chính chủ từ tác giả</b>
               <span>
-                Ủng hộ họa sĩ độc lập <b>{product.designer}</b> · Phôi <b>{garmentSpec.label}</b> ·{" "}
-                {fabricSpec.label}.
+                Mỗi đơn hàng đều chia sẻ nhuận bút trực tiếp cho tác giả <b>{product.designer}</b>. Phôi{" "}
+                <b>{garmentSpec.label}</b> ({fabricSpec.label}).
               </span>
             </div>
-          </div>
+          </button>
         </div>
 
         <div className="detail-info tf-buy-box">
           <div className="tf-pdp-top-meta">
-            <span className="tf-artist-credit">
-              <Icon name="edit" size={15} /> bởi {product.designer}
-            </span>
-            <span className="tf-top-seller-badge">
-              ★ {ratingAvg.toFixed(1)} ({reviewCount} đánh giá) · Đã bán {product.soldCount ?? product.sold}
-            </span>
+            <button
+              type="button"
+              className="tf-artist-credit tc-link-inline"
+              onClick={() =>
+                onSelectArtist
+                  ? onSelectArtist(product.designer)
+                  : onFilterProducts?.({ search: product.designer })
+              }
+            >
+              <Icon name="edit" size={15} /> Tác giả: {product.designer}
+            </button>
+            <button
+              type="button"
+              className="tf-top-seller-badge tc-link-inline"
+              onClick={() => document.getElementById("product-reviews")?.scrollIntoView({ behavior: "smooth" })}
+            >
+              ★ {ratingAvg.toFixed(1)} ({reviewCount} đánh giá) | Đã bán {product.soldCount ?? product.sold}
+            </button>
           </div>
 
           <h1>{product.name}</h1>
 
           <div className="tf-price-row tf-pdp-price">
             <strong className="tf-sale-price">{formatPrice(computedUnitPrice)}</strong>
-            <span className="tf-regular-price">{formatPrice(computedUnitPrice + 60000)}</span>
-            {optionDelta > 0 && (
-              <small style={{ color: "var(--color-text-secondary)", fontSize: 12 }}>
-                (Gồm phụ phí phôi/vải/size +{formatPrice(optionDelta)})
-              </small>
-            )}
           </div>
 
           <div className="tf-option-block">
-            <div className="tf-pdp-type-links" role="tablist" aria-label="Nhóm phôi áo">
-              {GARMENT_CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeCategory === cat}
-                  className={activeCategory === cat ? "active" : ""}
-                  onClick={() => handleSelectCategory(cat)}
-                >
-                  {cat} {cat === "Áo khoác" ? "(3 mẫu)" : ""} ▾
-                </button>
-              ))}
-            </div>
-            <div className="fit-pill-list tf-fit-grid-3col">
+            <label style={{ display: "block", fontSize: 13.5, fontWeight: 700, marginBottom: 10, color: "#111111" }}>
+              Kiểu phôi áo thun
+            </label>
+            <div className="fit-pill-list">
               {categoryItems.map((item) => (
                 <button
                   key={item.id}
@@ -444,7 +634,6 @@ export function Detail({
                 value={gender}
                 onChange={(e) => {
                   setGender(e.target.value as FitGender);
-                  setPreviewMode("3d");
                 }}
               >
                 {FIT_GENDERS.map((g) => (
@@ -455,19 +644,17 @@ export function Detail({
               </select>
             </div>
             <div>
-              <label>Dòng phôi áo &amp; Vải</label>
+              <label>Chất liệu vải</label>
               <select
                 className="tf-teal-select"
                 value={fabricId}
                 onChange={(e) => {
                   setFabricId(e.target.value as FabricLineId);
-                  setPreviewMode("3d");
                 }}
               >
                 {ALL_FABRIC_OPTIONS.map((fb) => (
                   <option key={fb.id} value={fb.id}>
                     {fb.label}
-                    {fb.retailDelta > 0 ? ` (+${formatPrice(fb.retailDelta)})` : ""}
                   </option>
                 ))}
               </select>
@@ -481,17 +668,23 @@ export function Detail({
               </span>
             </label>
             <div className="color-list tf-pdp-swatches">
-              {COLOR_SWATCHES.map((c) => (
+              {availableSwatches.map((c) => (
                 <button
                   aria-label={c.name}
                   className={color === c.name ? "active" : ""}
                   onClick={() => {
                     setColor(c.name);
                     setColorHex(c.hex);
-                    setPreviewMode("3d");
+                    const matchedUrl = activeColorMap[c.name];
+                    if (matchedUrl) {
+                      const idx = gallery.indexOf(matchedUrl);
+                      if (idx >= 0) setActiveThumb(idx);
+                    }
+                    setPreviewMode("photo");
                   }}
                   key={c.name}
                   style={{ background: c.hex }}
+                  title={c.name}
                 />
               ))}
             </div>
@@ -500,20 +693,19 @@ export function Detail({
           <div className="selector">
             <label>
               <span>
-                Kích thước: <b>{size}</b>
+                Chọn size: <b>{size}</b>
               </span>
               <button
                 style={{ color: "var(--brand-primary-ink)", fontWeight: 700 }}
                 onClick={() => setSizeModalOpen(true)}
               >
-                Mở bảng kích thước
+                Bảng chọn size
               </button>
             </label>
             <div className="tf-size-pills">
               {["S", "M", "L", "XL", "2XL", "3XL"].map((s) => (
                 <button className={size === s ? "active" : ""} onClick={() => setSize(s)} key={s}>
                   {s}
-                  {(SIZE_PRICE_DELTAS[s] || 0) > 0 ? ` (+${Math.round(SIZE_PRICE_DELTAS[s] / 1000)}k)` : ""}
                 </button>
               ))}
             </div>
@@ -534,21 +726,25 @@ export function Detail({
             </div>
             <button
               className="add-main"
-              onClick={async () => {
+              onClick={async (e) => {
+                const triggerEl = e.currentTarget;
                 setAddError("");
-                const result = await onAdd({
-                  productId: product.id,
-                  color,
-                  colorHex,
-                  size,
-                  printSide,
-                  blankStyle: `${garmentSpec.label} (${gender}) · ${fabricSpec.label}`,
-                  garmentKey: garment,
-                  fabricKey: fabricId,
-                  genderFit: gender,
-                  unitPrice: computedUnitPrice,
-                  quantity,
-                });
+                const result = await onAdd(
+                  {
+                    productId: product.id,
+                    color,
+                    colorHex,
+                    size,
+                    printSide,
+                    blankStyle: `${garmentSpec.label} (${gender}) - ${fabricSpec.label}`,
+                    garmentKey: garment,
+                    fabricKey: fabricId,
+                    genderFit: gender,
+                    unitPrice: computedUnitPrice,
+                    quantity,
+                  },
+                  triggerEl,
+                );
                 if (result && !result.ok) {
                   setAddError(result.error || "Không thể thêm vào giỏ hàng.");
                   return;
@@ -569,23 +765,14 @@ export function Detail({
             </button>
           </div>
 
-          <button className="tc-phase2-teaser-btn" onClick={() => setUploadModalOpen(true)}>
-            <span>
-              <Icon name="upload" size={16} />{" "}
-              {customArtworkSrc
-                ? `Đang ướm ảnh: ${customUploadName}`
-                : "Ướm thử ảnh cá nhân lên áo 3D"}
-            </span>
-            <em className="phase2-badge">{customArtworkSrc ? "Đang bật 3D" : "Xem thử 3D"}</em>
-          </button>
-
           <div className="tc-pdp-policy-box">
             <Icon name="alert" size={16} />
             <div>
-              <b>Chính sách đổi trả POD 7 ngày</b>
+              <b>Đổi trả & Đổi size linh hoạt trong 7 ngày</b>
               <p>
-                Hỗ trợ hoàn tiền hoặc in lại trong 7 ngày nếu lỗi in ấn, sai mẫu hoặc hư hỏng vận
-                chuyển. Không áp dụng đổi trả vì đổi ý hoặc chọn nhầm size.
+                Miễn phí in lại hoặc hoàn tiền 100% nếu lỗi in ấn, sai mẫu hoặc hư hỏng vận chuyển.
+                Hỗ trợ đổi size 1 lần trong 7 ngày đối với mẫu danh mục có sẵn (áo chưa giặt, còn
+                nguyên tem mác; khách hàng thanh toán phí vận chuyển 2 chiều).
               </p>
             </div>
           </div>
@@ -596,25 +783,19 @@ export function Detail({
                 className={activeTab === "desc" ? "active" : ""}
                 onClick={() => setActiveTab("desc")}
               >
-                Mô tả
+                Mô tả &amp; Chất liệu
               </button>
               <button
-                className={activeTab === "details" ? "active" : ""}
-                onClick={() => setActiveTab("details")}
+                className={activeTab === "sizeguide" ? "active" : ""}
+                onClick={() => setActiveTab("sizeguide")}
               >
-                Chất liệu & Phôi áo
-              </button>
-              <button
-                className={activeTab === "reviews" ? "active" : ""}
-                onClick={() => setActiveTab("reviews")}
-              >
-                Đánh giá ({reviewCount})
+                Hướng dẫn chọn size
               </button>
               <button
                 className={activeTab === "policy" ? "active" : ""}
                 onClick={() => setActiveTab("policy")}
               >
-                Đổi trả 7 ngày
+                Chính sách đổi trả
               </button>
             </div>
 
@@ -622,16 +803,16 @@ export function Detail({
               <div className="tf-pdp-tab-body">
                 <p>
                   <b>{product.name}</b> được in trên phôi <b>{garmentSpec.label}</b> (phom{" "}
-                  <b>{gender}</b> · {fabricSpec.label}).{" "}
-                  {product.description || fabricSpec.description} Tác phẩm độc quyền bởi{" "}
-                  <b>{product.designer}</b>.
+                  <b>{gender}</b>, {fabricSpec.label}).{" "}
+                  {product.description &&
+                  !/is a great|from our amazing|this product was designed by|mens basic tee/i.test(
+                    product.description,
+                  )
+                    ? product.description
+                    : fabricSpec.description}{" "}
+                  Tác phẩm bản quyền bởi <b>{product.designer}</b>.
                 </p>
-              </div>
-            )}
-
-            {activeTab === "details" && (
-              <div className="tf-pdp-tab-body">
-                <ul>
+                <ul style={{ marginTop: 10 }}>
                   {garmentSpec.materialSpecs.map((line) => (
                     <li key={line}>{line}</li>
                   ))}
@@ -640,120 +821,36 @@ export function Detail({
               </div>
             )}
 
-            {activeTab === "reviews" && (
-              <div className="tf-pdp-tab-body" style={{ display: "grid", gap: 12 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-                  <strong>
-                    ★ {ratingAvg.toFixed(1)} / 5.0 · {reviewCount} đánh giá thực tế
-                  </strong>
-                  {reviewsLoading && <small>Đang tải đánh giá...</small>}
-                </div>
-
-                {reviews.length === 0 && !reviewsLoading ? (
-                  <p style={{ color: "var(--color-text-secondary)", margin: 0 }}>
-                    Chưa có bình luận chi tiết cho mẫu này. Hãy là người đầu tiên chia sẻ trải nghiệm!
-                  </p>
-                ) : (
-                  <div style={{ display: "grid", gap: 10 }}>
-                    {reviews.map((rev) => (
-                      <div
-                        key={rev.review_id}
-                        style={{
-                          padding: 10,
-                          border: "1px solid var(--color-border)",
-                          borderRadius: 10,
-                          background: "#fafafa",
-                        }}
-                      >
-                        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                          <span>
-                            <b>{rev.author_name}</b>{" "}
-                            <span style={{ color: "#f59e0b" }}>
-                              {"★".repeat(rev.rating)}
-                              {"☆".repeat(Math.max(0, 5 - rev.rating))}
-                            </span>
-                          </span>
-                          <span style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>
-                            {rev.verified_purchase && (
-                              <span
-                                style={{
-                                  background: "#dcfce7",
-                                  color: "#15803d",
-                                  padding: "2px 6px",
-                                  borderRadius: 999,
-                                  marginRight: 6,
-                                  fontWeight: 600,
-                                }}
-                              >
-                                Đã mua hàng
-                              </span>
-                            )}
-                            {new Date(rev.created_at).toLocaleDateString("vi-VN")}
-                          </span>
-                        </div>
-                        <p style={{ margin: "6px 0 0", fontSize: 13.5 }}>{rev.comment}</p>
-                      </div>
+            {activeTab === "sizeguide" && (
+              <div className="tf-pdp-tab-body">
+                <p style={{ marginBottom: 10 }}>
+                  Bảng thông số phôi <b>{garmentSpec.label}</b> ({gender}) tham khảo theo chiều cao &amp; cân nặng:
+                </p>
+                <table className="tc-size-table-inline">
+                  <thead>
+                    <tr>
+                      <th>Size</th>
+                      <th>Ngang áo</th>
+                      <th>Dài áo</th>
+                      <th>Chiều cao</th>
+                      <th>Cân nặng</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {SIZE_GUIDE_ROWS.map((row) => (
+                      <tr key={row[0]}>
+                        <td><b>{row[0]}</b></td>
+                        <td>{row[1]}</td>
+                        <td>{row[2]}</td>
+                        <td>{row[3]}</td>
+                        <td>{row[4]}</td>
+                      </tr>
                     ))}
-                  </div>
-                )}
-
-                <div
-                  style={{
-                    borderTop: "1px solid var(--color-border)",
-                    paddingTop: 12,
-                    display: "grid",
-                    gap: 8,
-                  }}
-                >
-                  <b>Viết đánh giá của bạn</b>
-                  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setNewRating(star)}
-                        style={{
-                          padding: "4px 10px",
-                          borderRadius: 8,
-                          border: "1px solid var(--color-border)",
-                          background: star <= newRating ? "#fef3c7" : "#fff",
-                          color: star <= newRating ? "#d97706" : "#64748b",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        {star} ★
-                      </button>
-                    ))}
-                  </div>
-                  <textarea
-                    rows={3}
-                    value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
-                    placeholder={
-                      loggedIn
-                        ? "Chia sẻ chất lượng vải, màu in DTG, form áo thực tế..."
-                        : "Đăng nhập để gửi đánh giá cho thiết kế này..."
-                    }
-                    style={{ padding: 10, borderRadius: 8, border: "1px solid var(--color-border)" }}
-                  />
-                  {reviewError && <small style={{ color: "#dc2626" }}>{reviewError}</small>}
-                  {reviewNotice && <small style={{ color: "#15803d" }}>{reviewNotice}</small>}
-                  <div>
-                    <button
-                      type="button"
-                      className="primary dark"
-                      disabled={submittingReview}
-                      onClick={handleReviewSubmit}
-                    >
-                      {submittingReview
-                        ? "Đang gửi..."
-                        : loggedIn
-                          ? "Gửi đánh giá"
-                          : "Đăng nhập để đánh giá"}
-                    </button>
-                  </div>
-                </div>
+                  </tbody>
+                </table>
+                <small style={{ display: "block", marginTop: 8, color: "var(--color-text-secondary)" }}>
+                  Sai số đo thủ công cho phép ±2 cm. Chọn tăng 1 size nếu bạn thích mặc rộng thoải mái.
+                </small>
               </div>
             )}
 
@@ -761,8 +858,14 @@ export function Detail({
               <div className="tf-pdp-tab-body">
                 <ul>
                   <li>Thời hạn hỗ trợ: trong vòng 7 ngày kể từ lúc giao thành công.</li>
-                  <li>Trường hợp được hỗ trợ: lỗi in ấn, lem mực, rách vải, giao sai size/màu.</li>
-                  <li>Không hỗ trợ đổi trả khi khách hàng đổi ý hoặc chọn nhầm kích thước.</li>
+                  <li>
+                    Miễn phí in lại hoặc hoàn tiền 100%: lỗi in ấn, lem mực, rách vải, giao sai mẫu/màu.
+                  </li>
+                  <li>
+                    Đổi size linh hoạt (1 lần trong 7 ngày): áp dụng cho mẫu danh mục có sẵn chưa
+                    giặt, còn nguyên tem mác (khách hàng thanh toán phí vận chuyển 2 chiều).
+                  </li>
+                  <li>Không hỗ trợ hoàn tiền đối với trường hợp đổi ý không muốn nhận hàng.</li>
                 </ul>
               </div>
             )}
@@ -770,124 +873,279 @@ export function Detail({
         </div>
       </div>
 
+      <section id="product-reviews" className="tc-shopee-reviews">
+        <h2>Đánh giá sản phẩm</h2>
+
+        <div className="tc-shopee-overview">
+          <div className="tc-shopee-score">
+            <div>
+              <strong>{ratingAvg.toFixed(1)}</strong>
+              <span>trên 5</span>
+            </div>
+            <div className="tc-shopee-stars" aria-label={`Đánh giá ${ratingAvg.toFixed(1)} trên 5 sao`}>
+              {"★★★★★"}
+            </div>
+            <small style={{ color: "var(--color-text-secondary)" }}>
+              {reviewCount} lượt đánh giá
+            </small>
+          </div>
+
+          <div className="tc-shopee-filters" role="group" aria-label="Lọc đánh giá theo số sao">
+            {(
+              [
+                { id: "all", label: `Tất cả (${reviews.length})` },
+                { id: "5", label: `5 Sao (${reviews.filter((r) => r.rating === 5).length})` },
+                { id: "4", label: `4 Sao (${reviews.filter((r) => r.rating === 4).length})` },
+                { id: "3", label: `3 Sao (${reviews.filter((r) => r.rating === 3).length})` },
+                { id: "2", label: `2 Sao (${reviews.filter((r) => r.rating === 2).length})` },
+                { id: "1", label: `1 Sao (${reviews.filter((r) => r.rating === 1).length})` },
+                { id: "comment", label: `Có bình luận (${reviews.filter((r) => r.comment.trim().length > 0).length})` },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={`tc-shopee-filter-btn ${reviewFilter === f.id ? "active" : ""}`}
+                onClick={() => setReviewFilter(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {reviewsLoading ? (
+          <p style={{ color: "var(--color-text-secondary)" }}>Đang tải đánh giá sản phẩm...</p>
+        ) : displayedReviews.length === 0 ? (
+          <p style={{ color: "var(--color-text-secondary)", padding: "12px 0" }}>
+            {reviews.length === 0
+              ? "Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên chia sẻ trải nghiệm!"
+              : "Không có đánh giá nào khớp bộ lọc sao đang chọn."}
+          </p>
+        ) : (
+          <div className="tc-shopee-review-list">
+            {displayedReviews.map((rev) => (
+              <article key={rev.review_id} className="tc-shopee-review-item">
+                <div className="tc-shopee-avatar" aria-hidden="true">
+                  {rev.author_name.trim().slice(0, 1).toUpperCase()}
+                </div>
+                <div className="tc-shopee-review-body">
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <b>{rev.author_name}</b>
+                    {rev.verified_purchase && (
+                      <span
+                        style={{
+                          background: "#dcfce7",
+                          color: "#15803d",
+                          padding: "2px 8px",
+                          borderRadius: 999,
+                          fontSize: 11,
+                          fontWeight: 600,
+                        }}
+                      >
+                        Đã mua hàng
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ color: "#ee4d2d", fontSize: 13, marginTop: 2 }}>
+                    {"★".repeat(rev.rating)}
+                    {"☆".repeat(Math.max(0, 5 - rev.rating))}
+                  </div>
+                  <div className="tc-shopee-review-meta">
+                    {(() => {
+                      const seed = rev.review_id
+                        .split("")
+                        .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+                      const revColors = ["Đen Classic", "Xanh Navy", "Trắng Tinh", "Xám Heather"];
+                      const revSizes = ["M", "L", "XL"];
+                      return `${new Date(rev.created_at).toLocaleDateString("vi-VN")} | Phân loại hàng: Áo thun Cổ tròn, ${revColors[seed % revColors.length]}, Size ${revSizes[seed % revSizes.length]}`;
+                    })()}
+                  </div>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>{rev.comment}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+        <div className="tc-shopee-write-box">
+          <b>Viết đánh giá của bạn</b>
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                onClick={() => setNewRating(star)}
+                style={{
+                  padding: "4px 10px",
+                  borderRadius: 6,
+                  border: "1px solid var(--color-border)",
+                  background: star <= newRating ? "#fef3c7" : "#fff",
+                  color: star <= newRating ? "#d97706" : "#64748b",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {star} ★
+              </button>
+            ))}
+          </div>
+          <textarea
+            rows={3}
+            value={newComment}
+            onChange={(e) => setNewComment(e.target.value)}
+            placeholder={
+              loggedIn
+                ? "Chia sẻ cảm nhận về chất vải, hình in và form áo thực tế..."
+                : "Đăng nhập để gửi đánh giá cho thiết kế này..."
+            }
+            style={{ padding: 10, borderRadius: 8, border: "1px solid var(--color-border)", background: "#ffffff" }}
+          />
+          {reviewError && <small style={{ color: "#dc2626" }}>{reviewError}</small>}
+          {reviewNotice && <small style={{ color: "#15803d" }}>{reviewNotice}</small>}
+          <div>
+            <button
+              type="button"
+              className="primary dark"
+              disabled={submittingReview}
+              onClick={handleReviewSubmit}
+            >
+              {submittingReview
+                ? "Đang gửi..."
+                : loggedIn
+                  ? "Gửi đánh giá"
+                  : "Đăng nhập để đánh giá"}
+            </button>
+          </div>
+        </div>
+      </section>
+
       <section className="related-products">
         <div className="section-heading">
           <div>
-            <p>Cùng tác giả sáng tạo</p>
-            <h2>Thêm thiết kế từ {product.designer}</h2>
+            <p>Gợi ý dành riêng cho bạn</p>
+            <h2>Có thể bạn cũng thích</h2>
           </div>
-        </div>
-        <div className="product-grid featured">
-          {sameArtist.map((item) => {
-            const itemLiked =
-              wishlistIds.includes(item.apiProductId || "") ||
-              wishlistIds.includes(String(item.id));
-            return (
-              <ProductCard
-                key={item.apiProductId || item.id}
-                product={item}
-                liked={itemLiked}
-                onToggleWishlist={() => onToggleWishlist?.(item.id, item.apiProductId)}
-                onSelect={() => onSelect(item.id, item)}
-                onAdd={() =>
-                  onAdd({
-                    productId: item.id,
-                    color: COLOR_SWATCHES[0].name,
-                    colorHex: COLOR_SWATCHES[0].hex,
-                    size: "L",
-                    printSide: "Mặt trước",
-                    blankStyle: `${GARMENT_CATALOG[0].label} (Unisex) · Cotton Compact 250gsm`,
-                    garmentKey: "crew-tee",
-                    fabricKey: "compact-250",
-                    genderFit: "Unisex",
-                    unitPrice: item.price,
-                    quantity: 1,
-                  })
+          {totalRelatedSlides > 1 && (
+            <div className="tf-carousel-controls">
+              <button
+                type="button"
+                className="tf-carousel-arrow"
+                aria-label="Xem 4 mẫu trước"
+                onClick={() =>
+                  setRelatedSlide((s) => (s - 1 + totalRelatedSlides) % totalRelatedSlides)
                 }
-              />
-            );
-          })}
+              >
+                ←
+              </button>
+              <span>
+                {safeRelatedSlide + 1} / {totalRelatedSlides}
+              </span>
+              <button
+                type="button"
+                className="tf-carousel-arrow"
+                aria-label="Xem 4 mẫu tiếp theo"
+                onClick={() => setRelatedSlide((s) => (s + 1) % totalRelatedSlides)}
+              >
+                →
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="tf-related-carousel-wrap">
+          {totalRelatedSlides > 1 && (
+            <button
+              type="button"
+              className="tf-carousel-edge-btn prev"
+              aria-label="Mẫu trước"
+              onClick={() =>
+                setRelatedSlide((s) => (s - 1 + totalRelatedSlides) % totalRelatedSlides)
+              }
+            >
+              ‹
+            </button>
+          )}
+          <div className="product-grid featured">
+            {visibleRelated.map((item) => {
+              const itemLiked =
+                wishlistIds.includes(item.apiProductId || "") ||
+                wishlistIds.includes(String(item.id));
+              return (
+                <ProductCard
+                  key={item.apiProductId || item.id}
+                  product={item}
+                  liked={itemLiked}
+                  onToggleWishlist={() => onToggleWishlist?.(item.id, item.apiProductId)}
+                  onSelect={() => onSelect(item.id, item)}
+                  onSelectArtist={onSelectArtist}
+                  onAdd={(originEl) =>
+                    onAdd(
+                      {
+                        productId: item.id,
+                        color: COLOR_SWATCHES[0].name,
+                        colorHex: COLOR_SWATCHES[0].hex,
+                        size: "L",
+                        printSide: "Mặt trước",
+                        blankStyle: `${GARMENT_CATALOG[0].label} (Unisex) - Cotton Compact 250gsm`,
+                        garmentKey: "crew-tee",
+                        fabricKey: "compact-250",
+                        genderFit: "Unisex",
+                        unitPrice: item.price,
+                        quantity: 1,
+                      },
+                      originEl,
+                    )
+                  }
+                />
+              );
+            })}
+          </div>
+          {totalRelatedSlides > 1 && (
+            <button
+              type="button"
+              className="tf-carousel-edge-btn next"
+              aria-label="Mẫu tiếp theo"
+              onClick={() => setRelatedSlide((s) => (s + 1) % totalRelatedSlides)}
+            >
+              ›
+            </button>
+          )}
         </div>
       </section>
 
       <Modal open={sizeModalOpen} onClose={() => setSizeModalOpen(false)}>
         <p className="page-kicker">Hướng dẫn chọn kích thước</p>
         <h2>Bảng size {garmentSpec.label} ({gender})</h2>
-        <div className="size-guide" style={{ marginTop: "12px" }}>
-          <div>
-            <b>Size</b>
-            <b>Ngang áo</b>
-            <b>Dài áo</b>
-          </div>
-          {[
-            ["S", "50 cm", "68 cm"],
-            ["M", "53 cm", "71 cm"],
-            ["L", "56 cm", "74 cm"],
-            ["XL", "59 cm", "77 cm"],
-            ["2XL", "62 cm", "80 cm"],
-            ["3XL", "65 cm", "82 cm"],
-          ].map((row) => (
-            <div key={row[0]}>
-              {row.map((cell) => (
-                <span key={cell}>{cell}</span>
+        <div style={{ marginTop: 12, overflowX: "auto" }}>
+          <table className="tc-size-table-inline">
+            <thead>
+              <tr>
+                <th>Size</th>
+                <th>Ngang áo</th>
+                <th>Dài áo</th>
+                <th>Chiều cao</th>
+                <th>Cân nặng</th>
+              </tr>
+            </thead>
+            <tbody>
+              {SIZE_GUIDE_ROWS.map((row) => (
+                <tr key={row[0]}>
+                  <td><b>{row[0]}</b></td>
+                  <td>{row[1]}</td>
+                  <td>{row[2]}</td>
+                  <td>{row[3]}</td>
+                  <td>{row[4]}</td>
+                </tr>
               ))}
-            </div>
-          ))}
-          <small>Sai số đo thủ công cho phép ± 2 cm. Chọn tăng 1 size nếu thích mặc rộng.</small>
+            </tbody>
+          </table>
+          <small style={{ display: "block", marginTop: 10, color: "var(--color-text-secondary)" }}>
+            Sai số đo thủ công cho phép ±2 cm. Chọn tăng 1 size nếu thích mặc rộng.
+          </small>
         </div>
         <div className="review-dialog-actions" style={{ marginTop: "16px" }}>
           <button className="primary dark" onClick={() => setSizeModalOpen(false)}>
             Đã hiểu
-          </button>
-        </div>
-      </Modal>
-
-      <Modal open={uploadModalOpen} onClose={() => setUploadModalOpen(false)}>
-        <span className="phase2-badge" style={{ marginBottom: "10px", display: "inline-flex" }}>
-          3D Live Preview
-        </span>
-        <h2>Ướm thử ảnh cá nhân lên áo 3D</h2>
-        <p style={{ color: "var(--color-text-secondary)", marginTop: "8px", lineHeight: 1.6 }}>
-          Chọn tệp PNG/JPG từ máy để xem ngay hình ảnh trên mô hình áo 3D 360° trước khi đặt in.
-          (Lưu ý: đơn đặt hàng chính thức hiện dùng mẫu đã kiểm duyệt SHTT DL-07).
-        </p>
-        <input
-          ref={customFileInputRef}
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          onChange={handleCustomImageUpload}
-          style={{ marginTop: 12, display: "block" }}
-        />
-        {customArtworkSrc && (
-          <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 12 }}>
-            <img
-              src={customArtworkSrc}
-              alt="Ảnh xem trước"
-              style={{ width: 68, height: 68, objectFit: "cover", borderRadius: 8, border: "1px solid var(--color-border)" }}
-            />
-            <div>
-              <b>{customUploadName}</b>
-              <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--color-text-secondary)" }}>
-                Đã áp dụng lên mặt in {printSide} của mô hình 3D.
-              </p>
-            </div>
-          </div>
-        )}
-        <div className="review-dialog-actions" style={{ marginTop: "16px", display: "flex", gap: 8 }}>
-          {customArtworkSrc && (
-            <button
-              className="outline"
-              onClick={() => {
-                setCustomArtworkSrc(null);
-                setCustomUploadName("");
-                if (customFileInputRef.current) customFileInputRef.current.value = "";
-              }}
-            >
-              Khôi phục mẫu gốc
-            </button>
-          )}
-          <button className="primary dark" onClick={() => setUploadModalOpen(false)}>
-            Xem trên áo 3D
           </button>
         </div>
       </Modal>

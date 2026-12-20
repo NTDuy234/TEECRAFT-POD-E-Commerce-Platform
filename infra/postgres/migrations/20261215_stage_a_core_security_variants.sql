@@ -78,14 +78,9 @@ ALTER TABLE shipments DROP CONSTRAINT IF EXISTS uq_shipments_order_id;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_shipments_production_order
     ON shipments (production_order_id);
 
--- 4. Đồng bộ giá size & sinh đủ biến thể 5 màu x 6 size (S..3XL) cho toàn bộ sản phẩm đang Published
+-- 4. Đồng bộ giá size (đồng giá 0đ mọi size S..3XL) & sinh đủ biến thể 5 màu x 6 size cho toàn bộ sản phẩm đang Published
 UPDATE product_variants
-SET price_delta = CASE size
-    WHEN 'XL' THEN 20000
-    WHEN '2XL' THEN 35000
-    WHEN '3XL' THEN 45000
-    ELSE 0
-END
+SET price_delta = 0
 WHERE size IN ('S', 'M', 'L', 'XL', '2XL', '3XL');
 
 INSERT INTO product_variants (product_id, blank_product_id, sku, size, color, price_delta, stock, is_available)
@@ -112,9 +107,9 @@ CROSS JOIN (
         ('S', 0),
         ('M', 0),
         ('L', 0),
-        ('XL', 20000),
-        ('2XL', 35000),
-        ('3XL', 45000)
+        ('XL', 0),
+        ('2XL', 0),
+        ('3XL', 0)
 ) AS s(size_code, price_delta)
 WHERE p.status = 'Published'
 ON CONFLICT (product_id, size, color) DO UPDATE SET

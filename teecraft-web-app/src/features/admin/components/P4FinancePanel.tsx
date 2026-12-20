@@ -11,6 +11,8 @@ import type {
 } from "../../../domain/finance";
 import { formatPrice } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
+import { PaginationBar } from "../../../components/ui/PaginationBar";
+import { cleanPartnerName } from "../../../utils/display";
 import {
   ApiClientError,
   createPartnerSettlementApi,
@@ -83,13 +85,20 @@ export function P4FinancePanel({
 }) {
   const [subTab, setSubTab] = useState<"Ledger" | "Payouts" | "Settlements">("Ledger");
   const [statusFilter, setStatusFilter] = useState<"Tất cả" | LedgerSettlementStatus>("Tất cả");
+  const [ledgerPage, setLedgerPage] = useState(1);
   const [jobMessage, setJobMessage] = useState<string>("");
   const [runningJob, setRunningJob] = useState(false);
 
   const onHoldEntries = ledgerEntries.filter((e) => e.settlementStatus === "ON_HOLD");
-  const onHoldTotal = onHoldEntries.reduce((s, e) => s + e.amount, 0);
+  const onHoldTotal = onHoldEntries.reduce(
+    (s, e) => s + (e.direction === "DEBIT" ? -e.amount : e.amount),
+    0,
+  );
   const availableEntries = ledgerEntries.filter((e) => e.settlementStatus === "AVAILABLE");
-  const availableTotal = availableEntries.reduce((s, e) => s + e.amount, 0);
+  const availableTotal = availableEntries.reduce(
+    (s, e) => s + (e.direction === "DEBIT" ? -e.amount : e.amount),
+    0,
+  );
   const payableDesignerTotal = payouts
     .filter((p) => p.status === "Pending")
     .reduce((s, p) => s + p.netAmount, 0);
@@ -215,9 +224,9 @@ export function P4FinancePanel({
       <div className="dash-head admin-page-head">
         <div>
           <p>Kế toán & Đối soát</p>
-          <h1>Tài chính, Tạm giữ 7 ngày & Công nợ Đối tác</h1>
+          <h1>Tài chính, Đối soát 7 ngày &amp; Công nợ Đối tác</h1>
           <span>
-            Phân chia dòng tiền 4 bên (Khách – Xưởng – Giao vận – Nhà thiết kế – Sàn), tạm giữ hoa hồng 7 ngày và chi trả định kỳ ngày 15.
+            Phân chia dòng tiền (Khách – Xưởng – Giao vận – Nhà thiết kế – Sàn), giữ đối soát 7 ngày và chi trả định kỳ ngày 15.
           </span>
         </div>
         <div className="p3-head-actions">
@@ -353,7 +362,10 @@ export function P4FinancePanel({
               <button
                 className={statusFilter === "Tất cả" ? "primary" : "outline"}
                 style={{ margin: 0, padding: "6px 12px", fontSize: 12 }}
-                onClick={() => setStatusFilter("Tất cả")}
+                onClick={() => {
+                  setStatusFilter("Tất cả");
+                  setLedgerPage(1);
+                }}
               >
                 Tất cả
               </button>
@@ -362,7 +374,10 @@ export function P4FinancePanel({
                   key={st}
                   className={statusFilter === st ? "primary" : "outline"}
                   style={{ margin: 0, padding: "6px 12px", fontSize: 12 }}
-                  onClick={() => setStatusFilter(st)}
+                  onClick={() => {
+                    setStatusFilter(st);
+                    setLedgerPage(1);
+                  }}
                 >
                   {LEDGER_STATUS_LABEL[st]}
                 </button>
@@ -381,7 +396,7 @@ export function P4FinancePanel({
               <span>Trạng thái</span>
               <span>Diễn giải</span>
             </div>
-            {filteredLedger.map((e) => (
+            {filteredLedger.slice((ledgerPage - 1) * 10, ledgerPage * 10).map((e) => (
               <div
                 key={e.id}
                 className="admin-order-row"
@@ -397,7 +412,9 @@ export function P4FinancePanel({
                   {LEDGER_STATUS_LABEL[e.settlementStatus]}
                 </i>
                 <span style={{ fontSize: 12 }}>
-                  {e.note}
+                  {(e.note || "")
+                    .replace(/Hoa hồng Designer giữ Escrow T\+7/gi, "Hoa hồng thiết kế (18%) - Chờ đối soát 7 ngày")
+                    .replace(/Escrow T\+7/gi, "Chờ đối soát 7 ngày")}
                   {e.holdUntil && (
                     <small style={{ display: "block", color: "var(--color-warning)" }}>
                       Giữ đến: {e.holdUntil}
@@ -407,6 +424,13 @@ export function P4FinancePanel({
               </div>
             ))}
           </div>
+          <PaginationBar
+            page={ledgerPage}
+            totalItems={filteredLedger.length}
+            pageSize={10}
+            onPageChange={setLedgerPage}
+            itemLabel="bút toán"
+          />
         </section>
       )}
 
@@ -476,6 +500,13 @@ export function P4FinancePanel({
               </div>
             ))}
           </div>
+          <PaginationBar
+            page={ledgerPage}
+            totalItems={filteredLedger.length}
+            pageSize={10}
+            onPageChange={setLedgerPage}
+            itemLabel="bút toán"
+          />
         </section>
       )}
 
@@ -518,36 +549,52 @@ export function P4FinancePanel({
               <span>Trạng thái</span>
               <span>Thao tác</span>
             </div>
-            {settlements.map((s) => (
-              <div
-                key={s.id}
-                className="admin-order-row"
-                style={{ gridTemplateColumns: "1.3fr 145px 120px 135px 125px 135px 150px" }}
-              >
-                <span>
-                  <b>{s.partnerName}</b>
-                  <small style={{ display: "block", color: "var(--color-text-secondary)" }}>{s.note}</small>
-                </span>
-                <span>{s.periodStart} – {s.periodEnd}</span>
-                <span>{formatPrice(s.grossPayable)}</span>
-                <span style={{ color: "var(--color-danger)" }}>
-                  −{formatPrice(s.debitNoteClawback + s.carrierClaimRecovered)}
-                </span>
-                <b>{formatPrice(s.netPayable)}</b>
-                <i className={`p3-badge ${s.status === "Settled" ? "packed" : s.status === "Approved" ? "info" : "warning"}`}>
-                  {SETTLEMENT_STATUS_LABEL[s.status]}
-                </i>
-                <span>
-                  {s.status !== "Settled" ? (
-                    <button className="outline" onClick={() => advanceSettlement(s.id)}>
-                      {s.status === "Reconciling" ? "Duyệt bảng kê" : "Chốt quyết toán"}
-                    </button>
-                  ) : (
-                    <small>{s.settledAt}</small>
-                  )}
-                </span>
-              </div>
-            ))}
+            {settlements.map((s) => {
+              const formatShortDate = (raw?: string | null) => {
+                if (!raw) return "—";
+                if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) {
+                  const d = new Date(raw);
+                  return Number.isNaN(d.getTime()) ? raw : d.toLocaleDateString("vi-VN");
+                }
+                return raw;
+              };
+              const displayPartner =
+                s.partnerName === "COOLXPRINT"
+                  ? "Xưởng in CoolXPrint"
+                  : cleanPartnerName(s.partnerName);
+              return (
+                <div
+                  key={s.id}
+                  className="admin-order-row"
+                  style={{ gridTemplateColumns: "1.3fr 145px 120px 135px 125px 135px 150px" }}
+                >
+                  <span>
+                    <b>{displayPartner}</b>
+                    <small style={{ display: "block", color: "var(--color-text-secondary)" }}>{s.note}</small>
+                  </span>
+                  <span>
+                    {formatShortDate(s.periodStart)} – {formatShortDate(s.periodEnd)}
+                  </span>
+                  <span>{formatPrice(s.grossPayable)}</span>
+                  <span style={{ color: "var(--color-danger)" }}>
+                    −{formatPrice(s.debitNoteClawback + s.carrierClaimRecovered)}
+                  </span>
+                  <b>{formatPrice(s.netPayable)}</b>
+                  <i className={`p3-badge ${s.status === "Settled" ? "packed" : s.status === "Approved" ? "info" : "warning"}`}>
+                    {SETTLEMENT_STATUS_LABEL[s.status]}
+                  </i>
+                  <span>
+                    {s.status !== "Settled" ? (
+                      <button className="outline" onClick={() => advanceSettlement(s.id)}>
+                        {s.status === "Reconciling" ? "Duyệt bảng kê" : "Chốt quyết toán"}
+                      </button>
+                    ) : (
+                      <small>{formatShortDate(s.settledAt)}</small>
+                    )}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

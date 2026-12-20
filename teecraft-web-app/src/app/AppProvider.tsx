@@ -251,7 +251,7 @@ function mapDbOrders(
       phone,
       email: userEmail,
       address: addr,
-      contact: `${phone} · ${addr}`,
+      contact: `${phone} - ${addr}`,
       product: first ? `${first.name} / ${first.color} / ${first.size}` : r.order_code,
       quantity: qty,
       value: formatPrice(total),
@@ -340,7 +340,7 @@ function mapDbReturnReasonLabel(reasonCode: string): string {
     case "WRONG_SIZE_BY_CUSTOMER":
       return "Đổi ý hoặc chọn nhầm size khi đặt";
     case "COPYRIGHT_TAKEDOWN":
-      return "Sự cố bản quyền hậu kiểm (DL-07 — Miễn hạn 7 ngày)";
+      return "Sự cố bản quyền hậu kiểm (Miễn hạn 7 ngày)";
     default:
       return reasonCode;
   }
@@ -383,9 +383,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [postLoginView, setPostLoginView] = useState<View | null>(null);
   const [view, setViewState] = useState<View>("home");
   const [selected, setSelected] = useState(1);
+  const [selectedArtist, setSelectedArtist] = useState("");
   const [catalogPreset, setCatalogPreset] = useState<{
     category?: string;
     sort?: string;
+    search?: string;
+    price?: string;
     focusSearch?: boolean;
   }>({});
   const [trackingPrefill, setTrackingPrefill] = useState<{
@@ -398,6 +401,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const [designItems, setDesignItems] = useState<DesignItem[]>(initialDesignerItems);
   const [liveFeaturedProducts, setLiveFeaturedProducts] = useState<Product[]>([]);
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [extraProducts, setExtraProducts] = useState<Product[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>(() => loadGuestWishlist());
   const [approvalLogs, setApprovalLogs] = useState<ApprovalLog[]>(initialApprovalLogs);
@@ -408,7 +412,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [webhookLogs, setWebhookLogs] = useState<WebhookLog[]>(initialWebhookLogs);
   const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>(initialReturnRequests);
   const [customerSession, setCustomerSession] = useState<CustomerSession>(GUEST_SESSION);
-  const [cartItems, setCartItems] = useState<CartSelectionItem[]>(() => loadGuestCart());
+  const [cartItems, setCartItems] = useState<CartSelectionItem[]>(() => {
+    const cached = loadGuestCart();
+    if (cached.length > 0) return cached;
+    try {
+      const authRaw = window.localStorage.getItem("teecraft_auth");
+      const userId = authRaw ? (JSON.parse(authRaw)?.user?.userId as string | undefined) : undefined;
+      if (userId) {
+        const userCart = window.localStorage.getItem(`teecraft_cart_${userId}`);
+        return userCart ? (JSON.parse(userCart) as CartSelectionItem[]) : [];
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
+  });
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [demoMode, setDemoMode] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
@@ -416,34 +435,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [activePaymentSession, setActivePaymentSession] = useState<PaymentGatewaySession | null>(null);
 
   const catalogProducts = useMemo(() => {
-    const base = deriveStoreCatalog(designItems);
     const takenDownNames = new Set(
       designItems.filter((d) => d.status === "Đã gỡ (SHTT)").map((d) => d.name.trim().toLowerCase()),
     );
-    const liveByLowerTitle = new Map<string, Product>();
-    for (const lp of liveFeaturedProducts) {
-      liveByLowerTitle.set(lp.name.trim().toLowerCase(), lp);
-    }
+    const sourceList =
+      liveFeaturedProducts.length > 0
+        ? [...liveFeaturedProducts, ...extraProducts]
+        : catalogLoaded
+          ? [...deriveStoreCatalog(designItems), ...extraProducts]
+          : extraProducts;
 
-    const merged: Product[] = base.map((p) => {
-      const live = liveByLowerTitle.get(p.name.trim().toLowerCase());
-      if (!live) return p;
-      return {
-        ...p,
-        apiProductId: live.apiProductId,
-        apiDesignId: live.apiDesignId,
-        rating: live.rating || p.rating,
-        reviewCount: live.reviewCount,
-        soldCount: live.soldCount,
-        sold: live.sold ?? p.sold,
-        garmentKey: live.garmentKey,
-      };
-    });
+    const merged: Product[] = [];
+    const seenKeys = new Set<string>();
+    const seenNames = new Set<string>();
 
-    const seenKeys = new Set(merged.map((m) => m.apiProductId || `id:${m.id}`));
-    const seenNames = new Set(merged.map((m) => m.name.trim().toLowerCase()));
-
-    for (const candidate of [...liveFeaturedProducts, ...extraProducts]) {
+    for (const candidate of sourceList) {
       const lowerName = candidate.name.trim().toLowerCase();
       if (takenDownNames.has(lowerName)) continue;
       const key = candidate.apiProductId || `id:${candidate.id}`;
@@ -485,9 +491,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const slug = opts?.policySlug ?? activePolicySlug;
         return `/policy/${encodeURIComponent(slug || "privacy")}`;
       }
+      if (v === "artist") {
+        return `/artists/${encodeURIComponent(selectedArtist || "all")}`;
+      }
       return STATIC_VIEW_PATHS[v] || "/";
     },
-    [catalogProducts, selected, activeInvoiceCode, activePolicySlug],
+    [catalogProducts, selected, selectedArtist, activeInvoiceCode, activePolicySlug],
   );
 
   const setView = useCallback(
@@ -538,7 +547,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const openProductsWithFilter = useCallback(
-    (preset?: { category?: string; sort?: string; focusSearch?: boolean }) => {
+    (preset?: { category?: string; sort?: string; search?: string; price?: string; focusSearch?: boolean }) => {
       setCatalogPreset(preset || {});
       setViewState("products");
       if (location.pathname !== "/products") {
@@ -554,6 +563,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setActiveInvoiceCode(orderCode);
       setViewState("invoice");
       navigate(`/invoice/${encodeURIComponent(orderCode.replace(/^#/, ""))}`);
+      window.scrollTo(0, 0);
+    },
+    [navigate],
+  );
+
+  const openArtist = useCallback(
+    (artistName: string) => {
+      const clean = artistName.trim();
+      if (!clean) return;
+      setSelectedArtist(clean);
+      setViewState("artist");
+      navigate(`/artists/${encodeURIComponent(clean)}`);
       window.scrollTo(0, 0);
     },
     [navigate],
@@ -618,7 +639,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         for (const gi of guestCart) {
           const matchedProd = catalog.find((p) => p.id === gi.productId);
           const resolved = await resolveVariantForUiProduct(
-            matchedProd?.name || "Sài Gòn Sau Nửa Đêm",
+            matchedProd?.name || "Beagle Samurai In Japan",
             gi.color,
             gi.size,
             matchedProd?.apiProductId,
@@ -647,9 +668,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
       setOrders(mapDbOrders(dbOrders, user.email, catalog));
       if (finalCartItems.length > 0) {
-        setCartItems(mapDbCartItems(finalCartItems, catalog));
+        const mapped = mapDbCartItems(finalCartItems, catalog);
+        setCartItems(mapped);
+        try {
+          window.localStorage.setItem(`teecraft_cart_${user.userId}`, JSON.stringify(mapped));
+        } catch {
+          // ignore
+        }
       } else {
         setCartItems([]);
+        try {
+          window.localStorage.setItem(`teecraft_cart_${user.userId}`, "[]");
+        } catch {
+          // ignore
+        }
       }
       if (dbReturns !== null) {
         setReturnRequests(mapDbReturns(dbReturns));
@@ -703,7 +735,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setCustomerSession(GUEST_SESSION);
         }
       } finally {
-        if (active) setIsAuthHydrating(false);
+        if (active) {
+          setCatalogLoaded(true);
+          setIsAuthHydrating(false);
+        }
       }
     })();
     return () => {
@@ -711,18 +746,58 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Keep authenticated user cart cached in localStorage so hard reloads never flash 0 items
+  useEffect(() => {
+    if (authUser?.userId) {
+      try {
+        window.localStorage.setItem(`teecraft_cart_${authUser.userId}`, JSON.stringify(cartItems));
+      } catch {
+        // ignore
+      }
+    }
+  }, [authUser?.userId, cartItems]);
+
+  // Sync auth state across tabs if teecraft_auth changes externally
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== "teecraft_auth") return;
+      const stored = getStoredAuth();
+      if (!stored) {
+        setAuthUser(null);
+        setCustomerSession(GUEST_SESSION);
+        setRoleState("store");
+      } else if (stored.user.userId !== authUser?.userId || stored.user.role !== authUser?.role) {
+        void hydrateAuthenticatedUser(stored.user, catalogProducts, false);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [authUser?.userId, authUser?.role, catalogProducts]);
+
   // Synchronize URL pathname & browser Back/Forward with view/role/product
   useEffect(() => {
     const rawPath = location.pathname.replace(/\/+$/, "") || "/";
 
+    if (rawPath === "/login") {
+      setRoleState("store");
+      setViewState("account");
+      navigate("/account", { replace: true });
+      return;
+    }
+
     if (rawPath === "/designer" || rawPath === "/factory" || rawPath === "/admin") {
-      const targetRole = rawPath.slice(1) as Role;
+      const targetRole = rawPath.slice(1) as "designer" | "factory" | "admin";
       if (isAuthHydrating) return;
       if (canRoleAccessPortal(targetRole, authUser?.role)) {
         setRoleState(targetRole);
       } else {
         setRoleState("store");
-        setAuthPromptMessage("Vui lòng đăng nhập tài khoản có quyền để truy cập trang quản trị.");
+        const roleMessages: Record<"designer" | "factory" | "admin", string> = {
+          designer: "Vui lòng đăng nhập tài khoản Nhà thiết kế để truy cập Kênh Thiết kế.",
+          factory: "Vui lòng đăng nhập tài khoản Xưởng in để truy cập Kênh Xưởng in.",
+          admin: "Vui lòng đăng nhập tài khoản Quản trị viên để truy cập Trang Quản trị.",
+        };
+        setAuthPromptMessage(roleMessages[targetRole]);
         setViewState("account");
         navigate("/account", { replace: true });
       }
@@ -769,7 +844,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (rawPath === "/tracking") {
+    if (rawPath.startsWith("/artists/")) {
+      const artistName = decodeURIComponent(rawPath.slice("/artists/".length));
+      setSelectedArtist(artistName);
+      setViewState("artist");
+      return;
+    }
+
+    if (rawPath === "/tracking" || rawPath === "/track") {
       const qs = new URLSearchParams(location.search);
       const qOrder = qs.get("order");
       const qEmail = qs.get("email");
@@ -1151,7 +1233,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                   toStatus: "Revoked",
                   actor: "Khách hàng yêu cầu hủy",
                   source: "Admin Reconciliation",
-                  note: `Thu hồi lệnh in trước khi sản xuất · Lý do: ${reason}`,
+                  note: `Thu hồi lệnh in trước khi sản xuất - Lý do: ${reason}`,
                   timestamp: ts,
                 },
               ],
@@ -1558,6 +1640,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setView,
       selected,
       setSelected,
+      selectedArtist,
+      openArtist,
       openProduct,
       catalogPreset,
       setCatalogPreset,
@@ -1580,6 +1664,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       confirmEmailVerifyOtpItem,
       cartItems,
       setCartItems,
+      cartDrawerOpen,
+      setCartDrawerOpen,
       addToCart,
       updateCartQuantity,
       removeCartLine,
@@ -1651,8 +1737,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       backendOnline,
       backendProductCount,
       activePaymentSession,
+      cartDrawerOpen,
+      selectedArtist,
       setView,
       openProduct,
+      openArtist,
       openProductsWithFilter,
       openInvoice,
       openPolicy,

@@ -8,7 +8,7 @@ export function ProductLine({ line }: { line: StoreOrderLine }) {
       <span>
         <b>{line.name}</b>
         <small>
-          {line.color} / {line.size} · Số lượng {line.quantity}
+          {line.color} / {line.size} - Số lượng {line.quantity}
         </small>
       </span>
       <strong>{formatPrice(line.unitPrice * line.quantity)}</strong>

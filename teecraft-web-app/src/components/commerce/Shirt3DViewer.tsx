@@ -35,6 +35,10 @@ type Shirt3DViewerProps = {
   artwork: GarmentArtworkMeta;
   printSide: "Mặt trước" | "Mặt sau";
   autoRotate?: boolean;
+  frontEnabled?: boolean;
+  backEnabled?: boolean;
+  backArtworkSrc?: string | null;
+  blankLabel?: string;
 };
 
 function disposeObjectTree(root: THREE.Object3D) {
@@ -53,6 +57,10 @@ export function Shirt3DViewer({
   artwork,
   printSide,
   autoRotate: initialAutoRotate = false,
+  frontEnabled,
+  backEnabled,
+  backArtworkSrc,
+  blankLabel,
 }: Shirt3DViewerProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglSupported, setWebglSupported] = useState(true);
@@ -67,8 +75,40 @@ export function Shirt3DViewer({
   const texCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const torsoTextureRef = useRef<THREE.CanvasTexture | null>(null);
   const artworkImgRef = useRef<HTMLImageElement | null>(null);
-  const latestStateRef = useRef({ shirtColor, fabricId, garment, printSide, artwork });
-  latestStateRef.current = { shirtColor, fabricId, garment, printSide, artwork };
+  const backArtworkImgRef = useRef<HTMLImageElement | null>(null);
+  const latestStateRef = useRef({
+    shirtColor,
+    fabricId,
+    garment,
+    printSide,
+    artwork,
+    frontEnabled,
+    backEnabled,
+    backArtworkSrc,
+  });
+  latestStateRef.current = {
+    shirtColor,
+    fabricId,
+    garment,
+    printSide,
+    artwork,
+    frontEnabled,
+    backEnabled,
+    backArtworkSrc,
+  };
+
+  const makeDualSide = (
+    f: boolean | undefined,
+    b: boolean | undefined,
+    side: "Mặt trước" | "Mặt sau",
+  ) =>
+    f !== undefined || b !== undefined
+      ? {
+          frontEnabled: f ?? side === "Mặt trước",
+          backEnabled: b ?? side === "Mặt sau",
+          backArtworkImg: backArtworkImgRef.current,
+        }
+      : undefined;
 
   const torsoMatRef = useRef<THREE.MeshPhysicalMaterial | null>(null);
   const sleeveMatRef = useRef<THREE.MeshPhysicalMaterial | null>(null);
@@ -115,6 +155,7 @@ export function Shirt3DViewer({
           st.printSide,
           st.artwork,
           img,
+          makeDualSide(st.frontEnabled, st.backEnabled, st.printSide),
         );
         torsoTextureRef.current.needsUpdate = true;
       }
@@ -276,6 +317,7 @@ export function Shirt3DViewer({
           st.printSide,
           st.artwork,
           img,
+          makeDualSide(st.frontEnabled, st.backEnabled, st.printSide),
         );
         torsoTextureRef.current.needsUpdate = true;
       }
@@ -320,7 +362,7 @@ export function Shirt3DViewer({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1.14;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
@@ -331,18 +373,18 @@ export function Shirt3DViewer({
     const roomEnv = new RoomEnvironment();
     const envTarget = pmrem.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.20;
+    scene.environmentIntensity = 0.28;
     roomEnv.dispose();
 
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 30);
-    camera.position.set(0, 0.05, 3.68);
+    camera.position.set(0, 0.04, 4.55);
     cameraRef.current = camera;
 
     // Diffused Photographic Editorial Key + Soft Fill + Subtle Rim
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xdbe2ea, 0.78);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xdbe2ea, 1.15);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfffcf5, 1.15);
+    const keyLight = new THREE.DirectionalLight(0xfffcf5, 1.25);
     keyLight.position.set(2.4, 3.8, 3.6);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
@@ -356,11 +398,11 @@ export function Shirt3DViewer({
     keyLight.shadow.normalBias = 0.015;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xeef6ff, 0.50);
+    const fillLight = new THREE.DirectionalLight(0xeef6ff, 0.78);
     fillLight.position.set(-3.2, 1.2, 2.4);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xffffff, 0.65);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.85);
     rimLight.position.set(0.2, 2.2, -3.8);
     scene.add(rimLight);
 
@@ -396,7 +438,7 @@ export function Shirt3DViewer({
       roughnessMap: activeMaps.roughnessMap,
       roughness: isTwill ? 0.68 : 0.96,
       metalness: 0.0,
-      sheen: isTwill ? 0.18 : 0.36,
+      sheen: isTwill ? 0.14 : 0.14,
       sheenRoughness: 0.88,
       sheenColor: tintedSheen,
       clearcoat: 0.0,
@@ -412,7 +454,7 @@ export function Shirt3DViewer({
       roughnessMap: activeMaps.roughnessMap,
       roughness: isTwill ? 0.68 : 0.96,
       metalness: 0.0,
-      sheen: isTwill ? 0.18 : 0.36,
+      sheen: isTwill ? 0.14 : 0.14,
       sheenRoughness: 0.88,
       sheenColor: tintedSheen,
       clearcoat: 0.0,
@@ -444,7 +486,7 @@ export function Shirt3DViewer({
       roughnessMap: activeMaps.roughnessMap,
       roughness: isTwill ? 0.68 : 0.96,
       metalness: 0.0,
-      sheen: isTwill ? 0.18 : 0.36,
+      sheen: isTwill ? 0.14 : 0.14,
       sheenRoughness: 0.88,
       sheenColor: tintedSheen,
       clearcoat: 0.0,
@@ -530,6 +572,7 @@ export function Shirt3DViewer({
       printSide,
       artwork,
       artworkImgRef.current,
+      makeDualSide(frontEnabled, backEnabled, printSide),
     );
     torsoTexture.needsUpdate = true;
     rebuildGarmentMesh(garment, gender);
@@ -637,6 +680,7 @@ export function Shirt3DViewer({
           st.printSide,
           st.artwork,
           img,
+          makeDualSide(st.frontEnabled, st.backEnabled, st.printSide),
         );
         torsoTextureRef.current.needsUpdate = true;
       }
@@ -692,6 +736,7 @@ export function Shirt3DViewer({
           st.printSide,
           st.artwork,
           img,
+          makeDualSide(st.frontEnabled, st.backEnabled, st.printSide),
         );
         torsoTextureRef.current.needsUpdate = true;
       }
@@ -744,7 +789,7 @@ export function Shirt3DViewer({
         mat.normalScale = normScale;
         mat.roughnessMap = m.roughnessMap;
         mat.roughness = isTwill ? 0.68 : 0.96;
-        mat.sheen = isTwill ? 0.18 : 0.36;
+        mat.sheen = isTwill ? 0.14 : 0.14;
         mat.sheenColor = sheenTint;
         mat.envMapIntensity = isTwill ? 0.35 : 0.16;
         mat.needsUpdate = true;
@@ -779,15 +824,80 @@ export function Shirt3DViewer({
         printSide,
         artwork,
         artworkImgRef.current,
+        makeDualSide(frontEnabled, backEnabled, printSide),
       );
       torsoTextureRef.current.needsUpdate = true;
     }
-  }, [shirtColor, fabricId, garment, printSide, artwork]);
+  }, [shirtColor, fabricId, garment, printSide, artwork, frontEnabled, backEnabled, backArtworkSrc]);
+
+  useEffect(() => {
+    if (!backArtworkSrc) {
+      backArtworkImgRef.current = null;
+      const st = latestStateRef.current;
+      const spec = getGarmentSpec(st.garment);
+      if (texCanvasRef.current && torsoTextureRef.current) {
+        paintGarmentTextureCanvas(
+          texCanvasRef.current,
+          st.shirtColor,
+          FABRIC_LINES[st.fabricId],
+          st.garment,
+          spec.isOpenFront,
+          spec.hasKangarooPocket,
+          st.printSide,
+          st.artwork,
+          artworkImgRef.current,
+          makeDualSide(st.frontEnabled, st.backEnabled, st.printSide),
+        );
+        torsoTextureRef.current.needsUpdate = true;
+      }
+      return;
+    }
+    let cancelled = false;
+    let triedProxy = false;
+    const applyBackLoaded = (img: HTMLImageElement) => {
+      if (cancelled) return;
+      backArtworkImgRef.current = img;
+      const st = latestStateRef.current;
+      const spec = getGarmentSpec(st.garment);
+      if (texCanvasRef.current && torsoTextureRef.current) {
+        paintGarmentTextureCanvas(
+          texCanvasRef.current,
+          st.shirtColor,
+          FABRIC_LINES[st.fabricId],
+          st.garment,
+          spec.isOpenFront,
+          spec.hasKangarooPocket,
+          st.printSide,
+          st.artwork,
+          artworkImgRef.current,
+          makeDualSide(st.frontEnabled, st.backEnabled, st.printSide),
+        );
+        torsoTextureRef.current.needsUpdate = true;
+      }
+    };
+    const loadBackUrl = (url: string) => {
+      const img = new Image();
+      if (/^https?:\/\//i.test(url)) img.crossOrigin = "anonymous";
+      img.onload = () => applyBackLoaded(img);
+      img.onerror = () => {
+        if (cancelled) return;
+        if (!triedProxy && /^https?:\/\//i.test(url)) {
+          triedProxy = true;
+          loadBackUrl(`/api/image-proxy?url=${encodeURIComponent(url)}`);
+        }
+      };
+      img.src = url;
+    };
+    loadBackUrl(backArtworkSrc);
+    return () => {
+      cancelled = true;
+    };
+  }, [backArtworkSrc]);
 
   const handleResetView = () => {
     if (cameraRef.current && controlsRef.current) {
-      controlsRef.current.target.set(0, -0.02, 0);
-      cameraRef.current.position.set(0, 0.05, 3.68);
+      controlsRef.current.target.set(0, 0.02, 0);
+      cameraRef.current.position.set(0, 0.04, 4.55);
       targetAzimuthRef.current = printSide === "Mặt sau" ? Math.PI : 0;
     }
     setCssYaw(printSide === "Mặt sau" ? 180 : 0);
@@ -806,7 +916,7 @@ export function Shirt3DViewer({
         <div
           ref={mountRef}
           className="tc-3d-canvas-host"
-          title="Kéo chuột để xoay 360° · Cuộn để phóng to"
+          title="Kéo chuột để xoay 360° - Cuộn để phóng to"
         />
       ) : (
         <div
@@ -840,7 +950,7 @@ export function Shirt3DViewer({
 
       <div className="tc-3d-hud-top">
         <span className="tc-3d-hint-badge">
-          Kéo xoay 360° · {garmentSpec.label} · {gender}
+          Kéo xoay 360° - {blankLabel || garmentSpec.label} - {gender}
         </span>
         <div className="tc-3d-hud-actions">
           <button

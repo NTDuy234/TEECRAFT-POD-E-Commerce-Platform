@@ -3,17 +3,17 @@ import { COLOR_SWATCHES, products as baseProducts, type Product } from "../../..
 import { GARMENT_CATALOG } from "../../../components/commerce/shirtTypes";
 import { ProductCard } from "../../../components/commerce/ProductCard";
 import { Icon } from "../../../components/ui/Icon";
-import { fetchShopProductsApi } from "../../../services/api.client";
+import { fetchShopArtistsApi, fetchShopProductsApi } from "../../../services/api.client";
 import { mapApiProductToUiProduct } from "../../../services/catalog.adapter";
 
 const CATEGORIES = [
   "Tất cả",
-  "Nghệ thuật Việt",
-  "Bộ sưu tập Đô thị",
-  "Đồ họa tối giản",
-  "Văn hóa Gen Z",
-  "Cảm hứng Hoài cổ",
-  "Thiên nhiên",
+  "Anime & Manga",
+  "Gaming & Pop Culture",
+  "Phim ảnh & Văn hóa đại chúng",
+  "Nghệ thuật & Minh họa",
+  "Hoài cổ & Retro",
+  "Thiên nhiên & Động vật",
 ];
 
 function buildPageNumbers(current: number, total: number): Array<number | "ellipsis"> {
@@ -36,28 +36,52 @@ export function Products({
   preset,
   onConsumePreset,
   onSelect,
+  onSelectArtist,
   onAdd,
   wishlistIds = [],
   onToggleWishlist,
 }: {
   catalogProducts?: Product[];
   backendOnline?: boolean;
-  preset?: { category?: string; sort?: string; focusSearch?: boolean };
+  preset?: { category?: string; sort?: string; search?: string; price?: string; focusSearch?: boolean };
   onConsumePreset?: () => void;
   onSelect: (id: number, prodObj?: Product) => void;
-  onAdd: (id: number, prodObj?: Product) => void;
+  onSelectArtist?: (artistName: string) => void;
+  onAdd: (id: number, prodObj?: Product, originEl?: HTMLElement | null) => void;
   wishlistIds?: string[];
   onToggleWishlist?: (uiProductId: number, apiProductId?: string) => void;
 }) {
-  const [category, setCategory] = useState("Tất cả");
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const initialQs =
+    typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  const [category, setCategory] = useState(initialQs?.get("category") || "Tất cả");
+  const [artist, setArtist] = useState(initialQs?.get("artist") || "Tất cả");
+  const [artistOptions, setArtistOptions] = useState<Array<{ name: string; count: number }>>([]);
+  const [query, setQuery] = useState(initialQs?.get("q") || "");
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQs?.get("q") || "");
   const [color, setColor] = useState("Tất cả");
   const [size, setSize] = useState("Tất cả");
   const [blankType, setBlankType] = useState<string>("Tất cả phôi");
   const [price, setPrice] = useState("Tất cả");
-  const [sort, setSort] = useState("popular");
-  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState(initialQs?.get("sort") || "popular");
+  const [page, setPage] = useState(() => {
+    const p = Number(initialQs?.get("page") || "1");
+    return Number.isFinite(p) && p >= 1 ? p : 1;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || window.location.pathname !== "/products") return;
+    const params = new URLSearchParams();
+    if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
+    if (category !== "Tất cả") params.set("category", category);
+    if (artist !== "Tất cả") params.set("artist", artist);
+    if (sort !== "popular") params.set("sort", sort);
+    if (page > 1) params.set("page", String(page));
+    const qs = params.toString();
+    const nextUrl = qs ? `/products?${qs}` : "/products";
+    if (window.location.pathname + window.location.search !== nextUrl) {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [debouncedQuery, category, artist, sort, page]);
 
   const [serverItems, setServerItems] = useState<Product[] | null>(null);
   const [serverTotal, setServerTotal] = useState<number | null>(null);
@@ -66,9 +90,14 @@ export function Products({
 
   useEffect(() => {
     if (!preset) return;
-    if (preset.category || preset.sort || preset.focusSearch) {
+    if (preset.category || preset.sort || preset.search || preset.price || preset.focusSearch) {
       if (preset.category) setCategory(preset.category);
       if (preset.sort) setSort(preset.sort);
+      if (preset.search !== undefined) {
+        setQuery(preset.search);
+        setDebouncedQuery(preset.search);
+      }
+      if (preset.price) setPrice(preset.price);
       setPage(1);
       if (preset.focusSearch) {
         window.setTimeout(() => searchInputRef.current?.focus(), 60);
@@ -88,6 +117,34 @@ export function Products({
 
   useEffect(() => {
     if (!backendOnline) {
+      const map = new Map<string, number>();
+      for (const item of catalogProducts) {
+        map.set(item.designer, (map.get(item.designer) || 0) + 1);
+      }
+      setArtistOptions(
+        Array.from(map.entries())
+          .map(([name, count]) => ({ name, count }))
+          .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+      );
+      return;
+    }
+
+    let active = true;
+    fetchShopArtistsApi()
+      .then((res) => {
+        if (active && Array.isArray(res.items)) {
+          setArtistOptions(res.items);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [backendOnline, catalogProducts]);
+
+  useEffect(() => {
+    if (!backendOnline) {
       setServerItems(null);
       setServerTotal(null);
       return;
@@ -103,6 +160,7 @@ export function Products({
     fetchShopProductsApi({
       search: debouncedQuery || undefined,
       category: category !== "Tất cả" ? category : undefined,
+      artist: artist !== "Tất cả" ? artist : undefined,
       color: color !== "Tất cả" ? color : undefined,
       size: size !== "Tất cả" ? size : undefined,
       garment: blankType !== "Tất cả phôi" ? blankType : undefined,
@@ -129,7 +187,7 @@ export function Products({
     return () => {
       active = false;
     };
-  }, [backendOnline, debouncedQuery, category, color, size, blankType, price, sort, page]);
+  }, [backendOnline, debouncedQuery, category, artist, color, size, blankType, price, sort, page]);
 
   // Local fallback when offline
   const availableColors = (id: number) =>
@@ -150,6 +208,7 @@ export function Products({
     .filter(
       (p) =>
         (category === "Tất cả" || p.category === category) &&
+        (artist === "Tất cả" || p.designer.toLowerCase() === artist.toLowerCase()) &&
         (p.name.toLowerCase().includes(query.toLowerCase()) ||
           p.designer.toLowerCase().includes(query.toLowerCase())) &&
         (color === "Tất cả" || availableColors(p.id).includes(color)) &&
@@ -177,6 +236,7 @@ export function Products({
 
   const resetFilters = () => {
     setCategory("Tất cả");
+    setArtist("Tất cả");
     setColor("Tất cả");
     setSize("Tất cả");
     setBlankType("Tất cả phôi");
@@ -195,12 +255,26 @@ export function Products({
     <main className="catalog-page tf-catalog-full">
       <section className="tf-catalog-banner tf-catalog-banner-bleed">
         <div className="tf-catalog-banner-inner">
-          <div className="tf-banner-badge">Chỉ từ 289K</div>
+          <button
+            type="button"
+            className={`tf-banner-badge ${price === "Dưới 300.000 ₫" ? "active" : ""}`}
+            onClick={() => {
+              const nextUnder300 = price !== "Dưới 300.000 ₫";
+              setPrice(nextUnder300 ? "Dưới 300.000 ₫" : "Tất cả");
+              if (nextUnder300) setSort("low");
+              setPage(1);
+              document.querySelector(".tf-dropdown-filter-bar")?.scrollIntoView({ behavior: "smooth" });
+            }}
+            title="Lọc nhanh các mẫu áo giá từ 289.000 ₫"
+          >
+            {price === "Dưới 300.000 ₫" ? "Đang lọc dưới 300.000 ₫" : "Giá từ 289.000 ₫"}
+          </button>
           <div>
-            <p>Bộ sưu tập áo thun nghệ sĩ độc lập</p>
-            <h1>Áo thun Thiết kế Mới</h1>
+            <p>Kho mẫu thiết kế chọn lọc</p>
+            <h1>Tất cả áo thun thiết kế</h1>
             <span>
-              Chọn hình in yêu thích, phôi áo cotton thoáng mát và màu sắc hợp phong cách bạn.
+              Khám phá hơn 500 hình in đa phong cách, chọn màu áo yêu thích và đặt in mới ngay khi
+              lên đơn.
             </span>
           </div>
         </div>
@@ -217,7 +291,7 @@ export function Products({
                 setQuery(e.target.value);
                 setPage(1);
               }}
-              placeholder="Tìm mẫu áo hoặc nghệ sĩ..."
+              placeholder="Tìm theo tên áo hoặc tác giả..."
             />
           </div>
 
@@ -232,7 +306,24 @@ export function Products({
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                {c === "Tất cả" ? "DANH MỤC: TẤT CẢ" : c.toUpperCase()}
+                {c === "Tất cả" ? "Danh mục: Tất cả" : c}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={artist}
+            onChange={(e) => {
+              setArtist(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Tác giả"
+            className="tf-select-filter"
+          >
+            <option value="Tất cả">Tác giả: Tất cả</option>
+            {artistOptions.map((a) => (
+              <option key={a.name} value={a.name}>
+                {a.name} ({a.count})
               </option>
             ))}
           </select>
@@ -246,10 +337,10 @@ export function Products({
             aria-label="Màu phôi"
             className="tf-select-filter"
           >
-            <option value="Tất cả">MÀU PHÔI: TẤT CẢ</option>
+            <option value="Tất cả">Màu phôi: Tất cả</option>
             {COLOR_SWATCHES.map((sw) => (
               <option key={sw.name} value={sw.name}>
-                {sw.name.toUpperCase()}
+                {sw.name}
               </option>
             ))}
           </select>
@@ -263,10 +354,10 @@ export function Products({
             aria-label="Kích cỡ"
             className="tf-select-filter"
           >
-            <option value="Tất cả">SIZE: TẤT CẢ</option>
+            <option value="Tất cả">Kích cỡ: Tất cả</option>
             {["S", "M", "L", "XL", "2XL", "3XL"].map((item) => (
               <option key={item} value={item}>
-                SIZE {item}
+                Size {item}
               </option>
             ))}
           </select>
@@ -280,10 +371,10 @@ export function Products({
             aria-label="Kiểu phôi áo"
             className="tf-select-filter"
           >
-            <option value="Tất cả phôi">KIỂU PHÔI: TẤT CẢ</option>
+            <option value="Tất cả phôi">Kiểu phôi: Tất cả</option>
             {GARMENT_CATALOG.map((g) => (
               <option key={g.id} value={g.id}>
-                {g.label.toUpperCase()}
+                {g.label}
               </option>
             ))}
           </select>
@@ -297,7 +388,7 @@ export function Products({
             aria-label="Khoảng giá"
             className="tf-select-filter"
           >
-            <option value="Tất cả">GIÁ: TẤT CẢ</option>
+            <option value="Tất cả">Khoảng giá: Tất cả</option>
             <option value="Dưới 300.000 ₫">Dưới 300.000 ₫</option>
             <option value="300.000 ₫ – 350.000 ₫">300.000 ₫ – 350.000 ₫</option>
             <option value="Trên 350.000 ₫">Trên 350.000 ₫</option>
@@ -312,14 +403,14 @@ export function Products({
             aria-label="Sắp xếp"
             className="tf-select-filter"
           >
-            <option value="popular">SẮP XẾP: BÁN CHẠY</option>
-            <option value="new">MỚI NHẤT</option>
-            <option value="low">GIÁ THẤP → CAO</option>
-            <option value="high">GIÁ CAO → THẤP</option>
+            <option value="popular">Sắp xếp: Bán chạy</option>
+            <option value="new">Mới nhất</option>
+            <option value="low">Giá thấp đến cao</option>
+            <option value="high">Giá cao đến thấp</option>
           </select>
 
           <button className="tf-unfilter-btn" onClick={resetFilters}>
-            XÓA LỌC
+            Xóa bộ lọc
           </button>
         </div>
 
@@ -327,13 +418,15 @@ export function Products({
           <div className="tf-results-left">
             <h2 className="tf-results-count">Bộ sưu tập</h2>
             <span>
-              <b>{totalCount}</b> Kết quả
-              {category !== "Tất cả" && ` · ${category}`}
-              {color !== "Tất cả" && ` · ${color}`}
-              {size !== "Tất cả" && ` · Size ${size}`}
+              <b>{totalCount}</b> sản phẩm
+              {category !== "Tất cả" && ` | ${category}`}
+              {artist !== "Tất cả" && ` | Tác giả: ${artist}`}
+              {color !== "Tất cả" && ` | ${color}`}
+              {size !== "Tất cả" && ` | Size ${size}`}
               {blankType !== "Tất cả phôi" &&
-                ` · ${GARMENT_CATALOG.find((g) => g.id === blankType)?.label || blankType}`}
-              {isLoading && " · Đang tải..."}
+                ` | ${GARMENT_CATALOG.find((g) => g.id === blankType)?.label || blankType}`}
+              {price !== "Tất cả" && ` | ${price}`}
+              {isLoading && " | Đang tải..."}
             </span>
           </div>
           <div className="tf-pager-inline">
@@ -369,7 +462,8 @@ export function Products({
               liked={isLiked(p)}
               onToggleWishlist={() => onToggleWishlist?.(p.id, p.apiProductId)}
               onSelect={() => onSelect(p.id, p)}
-              onAdd={() => onAdd(p.id, p)}
+              onSelectArtist={onSelectArtist}
+              onAdd={(originEl) => onAdd(p.id, p, originEl)}
             />
           ))}
         </div>
@@ -409,8 +503,17 @@ export function Products({
         )}
 
         {totalCount === 0 && !isLoading && (
-          <div className="empty-state">
-            <p>Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.</p>
+          <div
+            className="empty-state"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 12,
+              textAlign: "center",
+            }}
+          >
+            <p style={{ margin: 0 }}>Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.</p>
             <button className="outline" onClick={resetFilters}>
               Đặt lại bộ lọc
             </button>

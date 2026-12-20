@@ -3,7 +3,7 @@
 - **Dự án:** Hệ thống Thương mại điện tử B2C Print-on-Demand **TeeCraft** (EC312 – Nhóm 3)
 - **Kiến trúc mục tiêu:** Layered Architecture + Modular Monolith (Build từ đầu)
 - **Chuẩn UI tham chiếu duy nhất:** **TeeFury Light-Modern** (`UI_BENCHMARK_DECISION.md`, kiểm chứng DOM/CSS ngày `02/12/2026` tại `https://teefury.com/`) kết hợp đối chiếu xuyên suốt 3 nguồn chuẩn ngành (**TeeFury, Printify & Shopee**) tại `TEECRAFT_UI_UX_BENCHMARK_MATRIX.md`.
-- **Mục tiêu tệp:** Khóa cứng Design System, Sitemap 25 màn hình, Phân quyền 6 vai trò, 5 Luồng bấm Prototype khép kín, Nhãn trạng thái 14 đối tượng, Thông báo lỗi chuẩn và Ranh giới `[PHASE 2]` để khi chuyển sang thiết kế Figma cả 4 phân hệ đồng bộ **100%** với Báo cáo đồ án & CSDL 35 bảng.
+- **Mục tiêu tệp:** Khóa cứng Design System, Sitemap 25 màn hình, Phân quyền 6 vai trò, 5 Luồng bấm Prototype khép kín, Nhãn trạng thái 14 đối tượng, Thông báo lỗi chuẩn và Ranh giới `[PHASE 2]` để khi chuyển sang thiết kế Figma cả 4 phân hệ đồng bộ **100%** với Báo cáo đồ án & CSDL 38 bảng.
 
 ---
 

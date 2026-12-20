@@ -149,7 +149,7 @@ export function Cart({
                     <small>{product.category}</small>
                     <h3>{product.name}</h3>
                     <p>
-                      Màu: {entry.color} · Size: {entry.size} · {entry.printSide} ·{" "}
+                      Màu: {entry.color} - Size: {entry.size} - {entry.printSide} - 
                       {entry.blankStyle}
                     </p>
                     {blocked && (

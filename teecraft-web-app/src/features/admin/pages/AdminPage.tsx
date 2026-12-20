@@ -12,6 +12,7 @@ import type { ReturnRequest } from "../../../domain/return-request";
 import { formatPrice } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
 import { DataTable } from "../../../components/ui/DataTable";
+import { PaginationBar } from "../../../components/ui/PaginationBar";
 import { DashboardShell } from "../../../components/layout/DashboardShell";
 import {
   dispatchOrderToFactoryApi,
@@ -97,6 +98,7 @@ export function Admin({
   const [orderDetail, setOrderDetail] = useState<string | null>(null);
   const [orderQuery, setOrderQuery] = useState("");
   const [orderStatus, setOrderStatus] = useState("Tất cả trạng thái");
+  const [ordersPage, setOrdersPage] = useState(1);
   const [reconcilePoId, setReconcilePoId] = useState<string | null>(null);
   const [shipmentRecords, setShipmentRecords] = useState(initialShipments);
   const [ledgerEntries, setLedgerEntries] = useState(initialLedgerEntries);
@@ -327,7 +329,10 @@ export function Admin({
                     key={statusTab}
                     type="button"
                     className={orderStatus === statusTab ? "active" : ""}
-                    onClick={() => setOrderStatus(statusTab)}
+                    onClick={() => {
+                      setOrderStatus(statusTab);
+                      setOrdersPage(1);
+                    }}
                   >
                     <span>{statusTab === "Tất cả trạng thái" ? "Tất cả" : statusTab}</span>
                     <em className="tc-tab-count">{tabCount}</em>
@@ -340,11 +345,20 @@ export function Admin({
                 <Icon name="search" size={16} />
                 <input
                   value={orderQuery}
-                  onChange={(event) => setOrderQuery(event.target.value)}
+                  onChange={(event) => {
+                    setOrderQuery(event.target.value);
+                    setOrdersPage(1);
+                  }}
                   placeholder="Tìm mã đơn hoặc khách hàng..."
                 />
               </label>
-              <select value={orderStatus} onChange={(event) => setOrderStatus(event.target.value)}>
+              <select
+                value={orderStatus}
+                onChange={(event) => {
+                  setOrderStatus(event.target.value);
+                  setOrdersPage(1);
+                }}
+              >
                 {ADMIN_ORDER_STATUS_TABS.map((statusOption) => (
                   <option key={statusOption} value={statusOption}>
                     {statusOption}
@@ -368,7 +382,7 @@ export function Admin({
                 <span>Đơn hàng</span>
                 <span />
               </div>
-              {filteredOrders.map((order) => (
+              {filteredOrders.slice((ordersPage - 1) * 10, ordersPage * 10).map((order) => (
                 <div
                   className={`admin-order-row ${orderDetail === order.id ? "selected" : ""}`}
                   key={order.id}
@@ -411,7 +425,7 @@ export function Admin({
                         <span>Thông tin khách hàng</span>
                         <b>{order.customer}</b>
                         <small>
-                          {order.phone} · {order.email}
+                          {order.phone} - {order.email}
                         </small>
                         <small>{order.address}</small>
                       </div>
@@ -429,7 +443,7 @@ export function Admin({
                           >
                             <b>{line.name}</b>
                             <small>
-                              {line.color} / {line.size} · SL {line.quantity} ·{" "}
+                              {line.color} / {line.size} - SL {line.quantity} - 
                               {formatPrice(line.unitPrice * line.quantity)}
                             </small>
                           </span>
@@ -439,7 +453,7 @@ export function Admin({
                         <span>Tổng thanh toán</span>
                         <b>{formatPrice(order.total)}</b>
                         <small>
-                          {order.status} · {order.date}
+                          {order.status} - {order.date}
                         </small>
                         {order.status === "Đã duyệt" && (
                           <span className="order-production-actions">
@@ -463,6 +477,13 @@ export function Admin({
                 </div>
               ))}
             </DataTable>
+            <PaginationBar
+              page={ordersPage}
+              totalItems={filteredOrders.length}
+              pageSize={10}
+              onPageChange={setOrdersPage}
+              itemLabel="đơn hàng"
+            />
           </section>
         </>
       );
@@ -581,7 +602,7 @@ export function Admin({
             [
               "Doanh thu tháng",
               monthlyRevenueLabel,
-              backendOnline ? "Tổng giá trị đơn hợp lệ PostgreSQL" : "+8,2% so với kỳ trước",
+              backendOnline ? "Tổng giá trị đơn hàng hợp lệ" : "+8,2% so với kỳ trước",
             ],
           ].map((x, i) => (
             <div className={i === 5 ? "accent" : ""} key={x[0]}>

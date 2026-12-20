@@ -1,4 +1,4 @@
-import { photos, products as baseProducts, type Product } from "../data/products.mock";
+import { COLOR_SWATCHES, photos, products as baseProducts, type Product } from "../data/products.mock";
 import type { ApiShopProduct } from "./api.client";
 
 function escapeXml(str: string): string {
@@ -40,10 +40,10 @@ export function buildCatalogArtworkSvg(
     <rect x="190" y="210" width="420" height="300" rx="28" fill="none" stroke="${ink}" stroke-opacity="0.3" stroke-width="3"/>
     <text x="400" y="285" text-anchor="middle" fill="${accent}" font-family="system-ui,sans-serif" font-size="24" font-weight="800" letter-spacing="4">${escapeXml(category.toUpperCase())}</text>
     <text x="400" y="375" text-anchor="middle" fill="${ink}" font-family="system-ui,sans-serif" font-size="36" font-weight="900">${escapeXml(shortTitle)}</text>
-    <text x="400" y="435" text-anchor="middle" fill="${ink}" fill-opacity="0.72" font-family="system-ui,sans-serif" font-size="22" font-weight="600">TEECRAFT STUDIO · ${escapeXml(codeBadge)}</text>
+    <text x="400" y="435" text-anchor="middle" fill="${ink}" fill-opacity="0.72" font-family="system-ui,sans-serif" font-size="22" font-weight="600">TEECRAFT STUDIO - ${escapeXml(codeBadge)}</text>
     <line x1="250" y1="590" x2="550" y2="590" stroke="${accent}" stroke-width="5" stroke-linecap="round"/>
     <text x="400" y="650" text-anchor="middle" fill="${ink}" fill-opacity="0.85" font-family="system-ui,sans-serif" font-size="24" font-weight="700">BY ${escapeXml(designer.toUpperCase())}</text>
-    <text x="400" y="700" text-anchor="middle" fill="${accent}" font-family="system-ui,sans-serif" font-size="18" font-weight="700">POD COTTON 250GSM · DTG 300 DPI</text>
+    <text x="400" y="700" text-anchor="middle" fill="${accent}" font-family="system-ui,sans-serif" font-size="18" font-weight="700">POD COTTON 250GSM - DTG 300 DPI</text>
   </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
@@ -62,15 +62,25 @@ export function mapApiProductToUiProduct(api: ApiShopProduct, index = 0): Produc
   );
   const stableId = localMatch ? localMatch.id : hashUuidToNumericId(api.product_id);
   const numericSeed = stableId + index;
-  const image = localMatch
-    ? localMatch.image
-    : api.source_type === "SEED_IMPORT"
-      ? buildCatalogArtworkSvg(api.title, api.category_name, api.designer_name, numericSeed)
-      : photos[Math.abs(numericSeed) % photos.length];
+  const hasRealMockupUrl = /^https?:\/\//i.test(api.mockup_image_key || "");
+  const image = hasRealMockupUrl
+    ? api.mockup_image_key
+    : localMatch
+      ? localMatch.image
+      : api.source_type === "SEED_IMPORT"
+        ? buildCatalogArtworkSvg(api.title, api.category_name, api.designer_name, numericSeed)
+        : photos[Math.abs(numericSeed) % photos.length];
 
   const soldCount = Number(api.sold_count ?? localMatch?.sold ?? 0);
   const reviewCount = Number(api.review_count ?? 0);
   const ratingAvg = reviewCount > 0 ? Number(api.rating_avg || 5).toFixed(1) : localMatch?.rating || "4.9";
+
+  const matchedSwatches =
+    api.mockup_colors && api.mockup_colors.length > 0
+      ? COLOR_SWATCHES.filter((sw) => api.mockup_colors!.includes(sw.name)).map((sw) => sw.hex)
+      : [];
+  const primarySwatchHex =
+    COLOR_SWATCHES.find((sw) => sw.name === api.primary_color)?.hex || COLOR_SWATCHES[0].hex;
 
   return {
     id: stableId,
@@ -86,7 +96,10 @@ export function mapApiProductToUiProduct(api: ApiShopProduct, index = 0): Produc
     reviewCount,
     soldCount,
     garmentKey: api.garment_key,
-    swatches: localMatch?.swatches || ["#22252A", "#1F2A44", "#F8FAFC", "#1E5641"],
+    swatches:
+      matchedSwatches.length > 0
+        ? matchedSwatches
+        : localMatch?.swatches || [primarySwatchHex],
     tag:
       soldCount >= 5
         ? "Bán chạy"

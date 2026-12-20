@@ -22,6 +22,8 @@ export function Home({
   catalogProducts = baseProducts,
   onProducts,
   onFilterProducts,
+  onSelectArtist,
+  onReturns,
   onSelect,
   onAdd,
   wishlistIds = [],
@@ -30,9 +32,11 @@ export function Home({
 }: {
   catalogProducts?: Product[];
   onProducts: () => void;
-  onFilterProducts?: (preset: { category?: string; sort?: string }) => void;
+  onFilterProducts?: (preset: { category?: string; sort?: string; search?: string; price?: string }) => void;
+  onSelectArtist?: (artistName: string) => void;
+  onReturns?: () => void;
   onSelect: (id: number, prodObj?: Product) => void;
-  onAdd: (id: number, prodObj?: Product) => void;
+  onAdd: (id: number, prodObj?: Product, originEl?: HTMLElement | null) => void;
   wishlistIds?: string[];
   onToggleWishlist?: (uiProductId: number, apiProductId?: string) => void;
   onUsePromo?: (code: string) => void;
@@ -46,10 +50,9 @@ export function Home({
     return () => window.clearInterval(id);
   }, []);
 
-  const heroPair = [
-    catalogProducts[0] || baseProducts[0],
-    catalogProducts[4] || catalogProducts[1] || baseProducts[4],
-  ];
+  const heroPair = catalogProducts.length > 0
+    ? [catalogProducts[0], catalogProducts[4] || catalogProducts[1] || catalogProducts[0]].filter(Boolean)
+    : [];
 
   const isLiked = (p: Product) =>
     wishlistIds.includes(p.apiProductId || "") || wishlistIds.includes(String(p.id));
@@ -59,15 +62,21 @@ export function Home({
       <section className="tf-home-hero-full">
         <div className="tf-hero-burst-inner">
           <div className="tf-hero-copy-center">
-            <span className="tf-hero-promo-badge">BỘ SƯU TẬP MỚI · IN THEO ĐƠN</span>
+            <button
+              type="button"
+              className="tf-hero-promo-badge"
+              onClick={() => (onFilterProducts ? onFilterProducts({ sort: "new" }) : onProducts())}
+            >
+              Bộ sưu tập mới - In mới từng đơn
+            </button>
             <h1>
-              ÁO THUN ĐỒ HỌA ĐỘC BẢN
+              Áo thun in hình thiết kế riêng
               <br />
-              ƯU ĐÃI ĐẶC BIỆT TRONG NGÀY
+              Săn ưu đãi mới mỗi ngày
             </h1>
             <p>
-              Hơn 500 thiết kế từ cộng đồng họa sĩ độc lập Việt Nam · In DTG sắc nét trên phôi
-              Cotton 250gsm.
+              Hơn 500 mẫu áo chọn lọc từ cộng đồng sáng tạo, in sắc nét trên nền vải Cotton 100%
+              thoáng mát.
             </p>
             <div className="tf-hero-cta-row">
               <button
@@ -77,10 +86,10 @@ export function Home({
                   onProducts();
                 }}
               >
-                MÃ GIẢM 15%: <b>TEECRAFT15</b>
+                Mã giảm 15%: <b>TEECRAFT15</b>
               </button>
               <button className="tf-hero-shop-btn" onClick={onProducts}>
-                MUA NGAY <Icon name="arrow" size={16} />
+                Mua ngay <Icon name="arrow" size={16} />
               </button>
             </div>
           </div>
@@ -89,7 +98,7 @@ export function Home({
             {heroPair.map((item) => (
               <button key={item.id} className="tf-hero-card" onClick={() => onSelect(item.id, item)}>
                 <img src={item.image} alt={item.name} />
-                <span className="tf-hero-card-meta">bởi {item.designer}</span>
+                <span className="tf-hero-card-meta">Tác giả: {item.designer}</span>
                 <strong>{item.name}</strong>
               </button>
             ))}
@@ -98,32 +107,32 @@ export function Home({
       </section>
 
       <div className="tf-countdown-bar">
-        <span className="tf-countdown-label">ƯU ĐÃI TRONG NGÀY KẾT THÚC SAU:</span>
+        <span className="tf-countdown-label">Ưu đãi hôm nay còn lại:</span>
         <div className="tf-countdown-tiles">
           <div className="tf-cd-tile">
             <b>{countdown.hh}</b>
-            <small>GIỜ</small>
+            <small>Giờ</small>
           </div>
           <div className="tf-cd-tile">
             <b>{countdown.mm}</b>
-            <small>PHÚT</small>
+            <small>Phút</small>
           </div>
           <div className="tf-cd-tile">
             <b>{countdown.ss}</b>
-            <small>GIÂY</small>
+            <small>Giây</small>
           </div>
         </div>
         <button className="tf-cd-link" onClick={onProducts}>
-          XEM TẤT CẢ MẪU HÔM NAY →
+          Xem toàn bộ bộ sưu tập →
         </button>
       </div>
 
       <section className="category-strip">
         {[
           { label: "Mới ra mắt", preset: { sort: "new" } },
-          { label: "Nghệ thuật Việt", preset: { category: "Nghệ thuật Việt" } },
-          { label: "Đồ họa tối giản", preset: { category: "Đồ họa tối giản" } },
-          { label: "Văn hóa Gen Z", preset: { category: "Văn hóa Gen Z" } },
+          { label: "Anime & Manga", preset: { category: "Anime & Manga" } },
+          { label: "Gaming & Pop Culture", preset: { category: "Gaming & Pop Culture" } },
+          { label: "Nghệ thuật & Minh họa", preset: { category: "Nghệ thuật & Minh họa" } },
         ].map((item, i) => (
           <button
             key={item.label}
@@ -139,8 +148,8 @@ export function Home({
       <section className="content-section">
         <div className="section-heading">
           <div>
-            <p>Được yêu thích nhất</p>
-            <h2>Bộ sưu tập nổi bật</h2>
+            <p>Bán chạy nhất tuần</p>
+            <h2>Những mẫu áo được săn đón</h2>
           </div>
           <button className="text-link" onClick={onProducts}>
             Xem tất cả thiết kế <Icon name="arrow" size={18} />
@@ -154,25 +163,26 @@ export function Home({
               liked={isLiked(p)}
               onToggleWishlist={() => onToggleWishlist?.(p.id, p.apiProductId)}
               onSelect={() => onSelect(p.id, p)}
-              onAdd={() => onAdd(p.id, p)}
+              onSelectArtist={onSelectArtist}
+              onAdd={(originEl) => onAdd(p.id, p, originEl)}
             />
           ))}
         </div>
       </section>
 
       <section className="tc-trust-strip">
-        <div>
-          <b>In DTG sắc nét, bền màu</b>
-          <span>Phôi áo Cotton 220–250gsm bền màu, kiểm soát chất lượng tại xưởng.</span>
-        </div>
-        <div>
-          <b>100% kiểm duyệt bản quyền</b>
-          <span>Ủng hộ họa sĩ độc lập với minh bạch tác giả trên từng sản phẩm.</span>
-        </div>
-        <div>
-          <b>Bảo hành đổi trả 7 ngày</b>
-          <span>Miễn phí in lại hoặc hoàn tiền nhanh khi có lỗi in ấn hay vận chuyển.</span>
-        </div>
+        <button type="button" onClick={() => (onFilterProducts ? onFilterProducts({ sort: "popular" }) : onProducts())}>
+          <b>Hình in sắc nét, bền màu</b>
+          <span>Áo cotton dày dặn, thoáng mát, kiểm tra kỹ từng đường in trước khi giao.</span>
+        </button>
+        <button type="button" onClick={onProducts}>
+          <b>Minh bạch tác giả & bản quyền</b>
+          <span>100% mẫu thiết kế được kiểm duyệt bản quyền rõ ràng trước khi mở bán.</span>
+        </button>
+        <button type="button" onClick={() => (onReturns ? onReturns() : onProducts())}>
+          <b>Đổi trả dễ dàng trong 7 ngày</b>
+          <span>Miễn phí in lại hoặc hoàn tiền 100% nếu sản phẩm có lỗi in ấn hay giao nhầm.</span>
+        </button>
       </section>
     </main>
   );

@@ -8,6 +8,7 @@ export function Sidebar({
   pendingApprovalCount = 0,
   failedProductionCount = 0,
   displayName,
+  onOpenArtistShop,
 }: {
   role: "designer" | "admin" | "factory";
   active: string;
@@ -15,6 +16,7 @@ export function Sidebar({
   pendingApprovalCount?: number;
   failedProductionCount?: number;
   displayName?: string;
+  onOpenArtistShop?: () => void;
 }) {
   const designerGroups: Array<{ label: string; items: Array<[string, IconName]> }> = [
     {
@@ -77,15 +79,15 @@ export function Sidebar({
     role === "designer"
       ? "Kênh Designer"
       : role === "factory"
-        ? "Xưởng in CoolXPrint"
+        ? "Xưởng in TeeCraft TP.HCM"
         : "Quản trị TeeCraft";
 
   const resolvedName =
     displayName?.trim() ||
     (role === "designer"
-      ? "Linh Nguyễn"
+      ? "DrMonekers"
       : role === "factory"
-        ? "Xưởng in CoolXPrint"
+        ? "Xưởng in TeeCraft TP.HCM"
         : "Quản trị viên");
   const avatar = resolvedName
     .split(/\s+/)
@@ -131,6 +133,15 @@ export function Sidebar({
             ))}
           </div>
         ))}
+        {role === "designer" && onOpenArtistShop && (
+          <div className="tc-nav-group">
+            <span className="tc-nav-group-label">Cửa hàng công khai</span>
+            <button type="button" onClick={onOpenArtistShop}>
+              <Icon name="bag" size={18} />
+              Xem gian hàng tác giả ↗
+            </button>
+          </div>
+        )}
       </nav>
       <div className="profile">
         <span>{avatar}</span>

@@ -3,7 +3,6 @@ import type { View } from "../../../app/navigation";
 import type { StoreOrder } from "../../../domain/order";
 import { formatPrice } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
-import { ProductLine } from "../../../components/commerce/ProductLine";
 
 export function Confirmation({
   order,
@@ -81,158 +80,198 @@ export function Confirmation({
     }
   };
 
+  const totalQty = order.lines.reduce((s, l) => s + l.quantity, 0);
+
   return (
-    <main className="confirmation-page">
-      <div
-        className={`success-icon ${
-          !isConfirmed && outcome === "Failed"
-            ? "tc-icon-danger"
-            : !isConfirmed && outcome === "Timeout"
-              ? "tc-icon-warn"
-              : ""
-        }`}
-      >
-        <Icon name={isConfirmed ? "check" : outcome === "Failed" ? "close" : "clock"} size={34} />
-      </div>
-
-      <p className="page-kicker">
-        {isCodConfirmed
-          ? "Đặt hàng COD thành công · Đơn tự động duyệt"
-          : outcome === "Success"
-            ? "Thanh toán thành công · Đơn tự động duyệt"
-            : outcome === "Failed"
-              ? "Thanh toán thất bại"
-              : "Giao dịch đang chờ đối soát"}
-      </p>
-
-      <h1>
-        {isConfirmed
-          ? "Cảm ơn bạn đã đặt hàng tại TeeCraft."
-          : outcome === "Failed"
-            ? "Giao dịch chưa thể hoàn tất."
-            : "Đang đối soát giao dịch với cổng thanh toán."}
-      </h1>
-
-      <p className="confirmation-note">
-        {isCodConfirmed
-          ? `Đơn hàng COD đã tự động chuyển trạng thái Đã duyệt và chuẩn bị đồng bộ sang xưởng in. Quý khách vui lòng chuẩn bị ${formatPrice(order.total)} thanh toán tiền mặt khi nhận hàng.`
-          : outcome === "Success"
-            ? "Đơn hàng đã tự động chuyển trạng thái Đã duyệt và chuẩn bị đồng bộ sang xưởng in đối tác."
-            : outcome === "Failed"
-              ? "Cổng thanh toán báo giao dịch không thành công. Bạn có thể bấm Thanh toán lại trên cùng mã đơn này."
-              : "Giao dịch đang chờ phản hồi xác nhận từ cổng thanh toán. Hệ thống tạm khóa tạo giao dịch mới để tránh trừ tiền trùng."}
-      </p>
-
-      {demoMode && (
-        <div className="tc-payment-state-switcher">
-          <span>Xem nhanh 3 trạng thái kết quả thanh toán:</span>
-          <div>
-            <button
-              className={outcome === "Success" ? "active" : ""}
-              onClick={() => updateOrderPayment("Success")}
+    <main className="tf-thankyou-page">
+      <div className="tf-checkout-layout">
+        <div className="tf-checkout-main">
+          <div className="tf-thankyou-head">
+            <div
+              className={`success-icon ${
+                !isConfirmed && outcome === "Failed"
+                  ? "tc-icon-danger"
+                  : !isConfirmed && outcome === "Timeout"
+                    ? "tc-icon-warn"
+                    : ""
+              }`}
+              style={{ margin: 0, flexShrink: 0 }}
             >
-              Thành công
-            </button>
-            <button
-              className={outcome === "Failed" ? "active" : ""}
-              onClick={() => updateOrderPayment("Failed")}
-            >
-              Thất bại
-            </button>
-            <button
-              className={outcome === "Timeout" ? "active" : ""}
-              onClick={() => updateOrderPayment("Timeout")}
-            >
-              Hết thời gian chờ
-            </button>
+              <Icon name={isConfirmed ? "check" : outcome === "Failed" ? "close" : "clock"} size={28} />
+            </div>
+            <div>
+              <span className="tf-thankyou-code">Đơn hàng {order.id}</span>
+              <h1>
+                {isConfirmed
+                  ? `Cảm ơn ${order.customer}!`
+                  : outcome === "Failed"
+                    ? "Giao dịch chưa thể hoàn tất."
+                    : "Đang đối soát giao dịch."}
+              </h1>
+            </div>
+          </div>
+
+          <div className="tf-thankyou-status-card">
+            <b>
+              {isCodConfirmed
+                ? "Đơn hàng COD đã được xác nhận"
+                : outcome === "Success"
+                  ? "Đơn hàng đã thanh toán & duyệt in"
+                  : outcome === "Failed"
+                    ? "Thanh toán chưa thành công"
+                    : "Đang chờ cổng thanh toán xác nhận"}
+            </b>
+            <p>
+              {isCodConfirmed
+                ? `Đơn hàng đã tự động duyệt và chuyển xưởng sản xuất. Vui lòng chuẩn bị ${formatPrice(order.total)} thanh toán khi nhận hàng.`
+                : outcome === "Success"
+                  ? "Đơn hàng của bạn đã được xác nhận và đang chuẩn bị chuyển sang xưởng in đối tác."
+                  : outcome === "Failed"
+                    ? "Giao dịch chưa hoàn tất. Bạn có thể bấm Thanh toán lại ngay trên mã đơn này."
+                    : "Hệ thống đang chờ phản hồi từ cổng thanh toán để tránh ghi nhận trùng."}
+            </p>
+          </div>
+
+          <div className="tf-thankyou-info-box">
+            <h2>Thông tin đơn hàng</h2>
+            <div className="tf-thankyou-info-grid">
+              <div>
+                <small>Thông tin liên hệ</small>
+                <b>{order.customer}</b>
+                <span>
+                  {order.phone} - {order.email}
+                </span>
+              </div>
+              <div>
+                <small>Phương thức thanh toán</small>
+                <b>{order.paymentMethod}</b>
+                <span>Trạng thái: {order.payment}</span>
+              </div>
+              <div>
+                <small>Địa chỉ giao hàng</small>
+                <b>{order.shippingMethod}</b>
+                <span>{order.address}</span>
+              </div>
+              <div>
+                <small>Trạng thái xử lý</small>
+                <b>{order.status}</b>
+                <span>Cập nhật tự động theo tiến độ xưởng</span>
+              </div>
+            </div>
+          </div>
+
+          {statusNote && (
+            <div className="tc-alert-banner info" style={{ marginTop: 14 }}>
+              <Icon name="clock" size={16} />
+              <span>{statusNote}</span>
+            </div>
+          )}
+
+          <div className="confirmation-actions" style={{ justifyContent: "flex-start", marginTop: 22 }}>
+            {isConfirmed && (
+              <>
+                <button className="primary dark" onClick={() => setView("my-orders")}>
+                  Xem Đơn của tôi
+                </button>
+                <button className="outline" onClick={() => setView("tracking")}>
+                  Xem hành trình đơn
+                </button>
+                {onOpenInvoice && (
+                  <button className="outline" onClick={onOpenInvoice}>
+                    Xem &amp; In hóa đơn
+                  </button>
+                )}
+                <button className="outline" onClick={() => setView("products")}>
+                  Tiếp tục mua sắm
+                </button>
+              </>
+            )}
+            {!isConfirmed && (outcome === "Failed" || outcome === "Pending") && (
+              <>
+                <button
+                  className="add-main"
+                  onClick={() => (onRetryPayment ? onRetryPayment(order) : updateOrderPayment("Success"))}
+                >
+                  Thanh toán lại đơn {order.id} ({order.paymentMethod})
+                </button>
+                <button className="outline" onClick={() => setView("my-orders")}>
+                  Xem Đơn của tôi
+                </button>
+              </>
+            )}
+            {outcome === "Timeout" && (
+              <>
+                <button
+                  className="primary dark"
+                  disabled={checkingStatus}
+                  onClick={handleCheckReconcile}
+                >
+                  {checkingStatus ? "Đang kiểm tra..." : "Kiểm tra kết quả đối soát"}
+                </button>
+                <button className="outline" onClick={() => setView("my-orders")}>
+                  Xem Đơn của tôi
+                </button>
+              </>
+            )}
           </div>
         </div>
-      )}
 
-      <div className="confirmation-card">
-        <div className="order-code">
-          <span>Mã đơn hàng</span>
-          <b>{order.id}</b>
-          <i>
-            {order.status} · Thanh toán: {order.payment}
-            {order.payment.includes(order.paymentMethod) ? "" : ` (${order.paymentMethod})`}
-          </i>
-        </div>
-        <div className="confirmation-products">
-          {order.lines.map((line) => (
-            <ProductLine line={line} key={`${line.productId}-${line.color}-${line.size}`} />
-          ))}
-        </div>
-        <div className="confirmation-delivery">
-          <span>
-            <small>Người nhận</small>
-            <b>{order.customer}</b>
-            <i>
-              {order.phone} · {order.email}
-            </i>
-          </span>
-          <span>
-            <small>Giao đến</small>
-            <b>{order.shippingMethod}</b>
-            <i>{order.address}</i>
-          </span>
-        </div>
-        <div className="confirmation-total">
-          <span>Tổng thanh toán</span>
-          <b>{formatPrice(order.total)}</b>
-        </div>
-      </div>
-
-      {statusNote && (
-        <div className="tc-alert-banner info" style={{ marginTop: 14 }}>
-          <Icon name="clock" size={16} />
-          <span>{statusNote}</span>
-        </div>
-      )}
-
-      <div className="confirmation-actions">
-        {isConfirmed && (
-          <>
-            <button className="primary dark" onClick={() => setView("my-orders")}>
-              Xem Đơn của tôi
-            </button>
-            <button className="outline" onClick={() => setView("tracking")}>
-              Tra cứu tiến độ OTP
-            </button>
-            {onOpenInvoice && (
-              <button className="outline" onClick={onOpenInvoice}>
-                Xem & In hóa đơn
-              </button>
-            )}
-          </>
-        )}
-        {!isConfirmed && (outcome === "Failed" || outcome === "Pending") && (
-          <>
-            <button
-              className="add-main"
-              onClick={() => (onRetryPayment ? onRetryPayment(order) : updateOrderPayment("Success"))}
-            >
-              Thanh toán lại đơn {order.id} ({order.paymentMethod})
-            </button>
-            <button className="outline" onClick={() => setView("my-orders")}>
-              Xem Đơn của tôi
-            </button>
-          </>
-        )}
-        {outcome === "Timeout" && (
-          <>
-            <button className="add-main" disabled>
-              Thanh toán lại (Đang khóa đối soát)
-            </button>
-            <button
-              className="primary dark"
-              disabled={checkingStatus}
-              onClick={handleCheckReconcile}
-            >
-              {checkingStatus ? "Đang kiểm tra..." : "Kiểm tra kết quả đối soát"}
-            </button>
-          </>
-        )}
+        <aside className="tf-summary-panel">
+          <h2>Tóm tắt đơn hàng ({totalQty})</h2>
+          <div className="tf-summary-items">
+            {order.lines.map((line) => (
+              <div className="tf-summary-line" key={`${line.productId}-${line.color}-${line.size}`}>
+                <div className="tf-thumb-badge">
+                  <img src={line.image} alt={line.name} />
+                  <i>{line.quantity}</i>
+                </div>
+                <div className="tf-summary-line-meta">
+                  <b>{line.name}</b>
+                  <small>
+                    {line.blankStyle || "Áo thun Cổ tròn"} - {line.color} - Size {line.size}
+                  </small>
+                </div>
+                <strong>{formatPrice(line.unitPrice * line.quantity)}</strong>
+              </div>
+            ))}
+          </div>
+          <div className="tf-summary-rows">
+            {(() => {
+              const linesSubtotal = order.lines.reduce(
+                (s, l) => s + l.unitPrice * l.quantity,
+                0,
+              );
+              const shippingFee = order.shippingMethod.toLowerCase().includes("nhanh")
+                ? 45000
+                : linesSubtotal >= 500000
+                  ? 0
+                  : 30000;
+              const discountAmount = Math.max(0, linesSubtotal + shippingFee - order.total);
+              return (
+                <>
+                  <div>
+                    <span>Tạm tính</span>
+                    <b>{formatPrice(linesSubtotal || order.total)}</b>
+                  </div>
+                  <div>
+                    <span>Phí vận chuyển</span>
+                    <b>{shippingFee === 0 ? "Miễn phí" : formatPrice(shippingFee)}</b>
+                  </div>
+                  {discountAmount > 0 && (
+                    <div style={{ color: "var(--color-success)" }}>
+                      <span>Ưu đãi giảm giá</span>
+                      <b>−{formatPrice(discountAmount)}</b>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+          <div className="tf-summary-total">
+            <span>Tổng thanh toán</span>
+            <strong>{formatPrice(order.total)}</strong>
+          </div>
+        </aside>
       </div>
     </main>
   );

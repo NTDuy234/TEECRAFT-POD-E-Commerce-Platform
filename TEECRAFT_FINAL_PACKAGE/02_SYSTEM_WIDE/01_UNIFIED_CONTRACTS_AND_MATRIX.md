@@ -1,7 +1,7 @@
 # MA TRẬN TRUY VẾT, TỪ ĐIỂN TRẠNG THÁI & HỢP ĐỒNG TOÀN HỆ THỐNG TEECRAFT
 
 - **Dự án:** Hệ thống Thương mại điện tử B2C Print-on-Demand **TeeCraft** (EC312 – Nhóm 3)
-- **Kiến trúc mục tiêu:** Build từ đầu (**Layered Architecture + Modular Monolith**), 4 phân hệ độc lập quyền ghi dữ liệu (**P1, P2, P3, P4**), CSDL **PostgreSQL (35 bảng, 100% UUID)**, hàng đợi **Redis + BullMQ**, lưu trữ tệp **MinIO/S3**.
+- **Kiến trúc mục tiêu:** Build từ đầu (**Layered Architecture + Modular Monolith**), 4 phân hệ độc lập quyền ghi dữ liệu (**P1, P2, P3, P4**), CSDL **PostgreSQL (38 bảng: 35 bảng cốt lõi + 3 bảng mở rộng P2, 100% UUID)**, hàng đợi **Redis + BullMQ**, lưu trữ tệp **MinIO/S3**.
 - **KPI giả định mục tiêu:** **400–600 đơn hàng / 3 tháng đầu**; tỷ lệ chuyển đổi (CR) **2,0–2,5%**; tỷ lệ đơn in lỗi **< 2%**; giảm **≥ 50%** yêu cầu hỏi tiến độ CSKH.
 - **Nguồn chuẩn đối chiếu:** Biên bản chốt điểm chung `18/11/2026` → Outline Báo cáo bản Build → `01_SUBSYSTEMS_SYNCED/P1..P4/`.
 
@@ -16,7 +16,7 @@
 | `FR-D-01` | D (`P1`) | Tài khoản Designer | Đăng ký/đăng nhập RBAC (`DESIGNER`), quản lý hồ sơ `designer_profiles` (`ACTIVE`/`SUSPENDED`). | MVP Core |
 | `FR-D-02` | D (`P1`) | Upload thiết kế | Tải lên `PNG` nền trong suốt hoặc `SVG`, dung lượng `≤ 20 MB`; mỗi lần tải tạo `design_versions` mới (`version_no` tăng tuần tự), lưu kho riêng MinIO/S3. | MVP Core |
 | `FR-D-03` | D (`P1`) | Kiểm tra file tự động | Tự động kiểm tra 5 tiêu chí: định dạng `PNG`/`SVG`, `≤ 20 MB`, `≥ 2400×2400 px`, `≥ 300 DPI`, trùng `SHA-256` (`file_hash`); trả mã lỗi chi tiết. | MVP Core |
-| `FR-D-04` | D (`P1`) | Mockup Convert | Ghép thiết kế lên phôi áo `BlankProduct` (`FRONT`/`BACK`, màu áo, `offset_x`, `offset_y`, `scale`, `rotation_deg`); render xem trước `< 3 giây` (`NFR-01`); cung cấp `mockup-canvas` read-only cho P2. | MVP Core |
+| `FR-D-04` | D (`P1`) | Mockup Convert (2D & 3D) | Ghép thiết kế lên phôi áo `BlankProduct` (`FRONT`/`BACK`, màu áo, `offset_x`, `offset_y`, `scale`, `rotation_deg`), hỗ trợ xem trước 3D 360° tại Studio P1; render `< 3 giây` (`NFR-01`); cung cấp `mockup-canvas` 2D read-only cho P2. | MVP Core |
 | `FR-D-05` | D (`P1`) | Quản lý thư viện mẫu | Gắn danh mục `categories`, `tags`, `base_price`, khai báo `license`, lọc theo 6 trạng thái `Design`. | MVP Core |
 | `FR-D-06` | D (`P1`) | Gửi duyệt & theo dõi kết quả | Chuyển `Design.Submitted`, phát `approval.requested` sang P3; nhận kết quả `Published`/`Rejected`/`TakenDown`; sửa lỗi tạo version mới `v(n+1)` không ghi đè bản cũ. | MVP Core |
 | `FR-D-07` | D (`P1`) | Import hàng loạt (Admin) | Import ~500 mẫu seed từ CSV/JSON + ảnh (`source_type = SEED_IMPORT`), bắt buộc lưu `source_url`, `license`, dedupe `SHA-256`. | MVP Core |
@@ -26,7 +26,7 @@
 | `FR-C-04` | C (`P2`) | Chọn biến thể & ướm Mockup | Chọn size, màu áo, mặt in; kiểm tra cờ `is_available` của `product_variants` trước khi thêm giỏ. | MVP Core |
 | `FR-C-05` | C (`P2`) | Quản lý giỏ hàng | Thêm/sửa số lượng (`1..99`)/xóa dòng `cart_items`; tính tạm tính & phí giao hàng dự kiến; đồng bộ theo tài khoản. | MVP Core |
 | `FR-C-06` | C (`P2`) | Checkout & Snapshot đơn | Rà soát giỏ (`Published` & `is_available`), chọn địa chỉ chốt `shipping_address_ref` + `shipping_address_snapshot`, bắt buộc tích đồng ý chính sách đổi trả 7 ngày. | MVP Core |
-| `FR-C-07` | C (`P2`) | Thanh toán online & IPN | Tích hợp VNPay/MoMo/VietQR sandbox qua `IPaymentGateway`; tách Return URL với IPN (HMAC + idempotent `gateway_txn_id`); xử lý `Success`/`Failed`/`Timeout`. | MVP Core |
+| `FR-C-07` | C (`P2`) | Thanh toán online, COD & IPN | Tích hợp VNPay/MoMo/VietQR sandbox qua `IPaymentGateway` (tách Return URL với IPN HMAC) và hỗ trợ **COD** cho đơn mẫu `Published` có sẵn (`<= 1.000.000đ`, `Payment.Pending` → `Success` khi 3PL giao thành công). | MVP Core |
 | `FR-C-08` | C (`P4`) | Tra cứu tiến độ qua OTP (`/track`) | Nhập `order_code` + Email → OTP 6 số (`otp_hash`, 5 phút) → Timeline hợp nhất P3 + P4 trong `≤ 2 giây`. | MVP Core |
 | `FR-C-09` | C (`P4→P3`) | Yêu cầu hủy đơn trước khi in | Nút hủy mở khi `Order = Approved` và `ProductionOrder < InProduction`; P4 gọi `IOrderRevokePort` (`REVOKE_ORDER` sang P3); P2 chỉ ghi `Order.Canceled` khi P3 xác nhận `200 OK`. | MVP Core |
 | `FR-C-10` | C (`P4`) | Yêu cầu đổi/trả hàng (`/returns`) | Gửi trong `<= 7 ngày` từ `delivered_at`, chọn `reason_code`, `resolution_type` (`REFUND`/`REPRINT`), bắt buộc đính kèm `>= 1` ảnh/video (`return_evidences`); cảnh báo không nhận đổi ý/sai size. | MVP Core |
@@ -134,12 +134,12 @@
 
 ---
 
-## 5. Phân chia 35 Bảng CSDL & Thứ tự Migration An toàn Khóa ngoại
+## 5. Phân chia 38 Bảng CSDL & Thứ tự Migration An toàn Khóa ngoại
 
 1. **Bước 1 — Shared Identity & RBAC (3 bảng, thuộc P2):** `roles`, `users`, `addresses`.
 2. **Bước 2 — P1 Designer & Catalog (8 bảng):** `designer_profiles`, `categories`, `tags`, `blank_products`, `designs`, `design_tags`, `design_versions`, `mockups`.
-3. **Bước 3 — P2 Storefront, Order & Payment (7 bảng):** `products`, `product_variants`, `carts`, `cart_items`, `orders`, `order_items`, `payments`.
+3. **Bước 3 — P2 Storefront, Order, Payment & Mở rộng UX (10 bảng):** `products`, `product_variants`, `carts`, `cart_items`, `orders`, `order_items`, `payments`, `auth_otp_tokens`, `product_reviews`, `wishlists`.
 4. **Bước 4 — P3 Moderation & Fulfillment (7 bảng):** `approvals`, `approval_logs`, `partners`, `production_orders`, `production_items`, `production_status_history`, `webhook_logs`.
 5. **Bước 5 — P4 Logistics, After-sales & Financial Ledger (10 bảng):** `shipments`, `tracking_history`, `tracking_requests`, `return_requests`, `return_evidences`, `refunds`, `notifications`, `financial_ledger_entries`, `designer_payouts`, `partner_settlements`.
 
-**Tổng cộng:** `3 + 8 + 7 + 7 + 10 = 35 bảng` (**100% UUID PK/FK**, 0 bảng trùng lặp).
+**Tổng cộng:** `3 + 8 + 10 + 7 + 10 = 38 bảng` (**100% UUID PK/FK**, 0 bảng trùng lặp).

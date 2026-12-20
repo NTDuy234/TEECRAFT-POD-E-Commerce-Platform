@@ -78,9 +78,9 @@ export const SIZE_PRICE_DELTAS: Record<string, number> = {
   S: 0,
   M: 0,
   L: 0,
-  XL: 20000,
-  "2XL": 35000,
-  "3XL": 45000,
+  XL: 0,
+  "2XL": 0,
+  "3XL": 0,
 };
 
 export const ALL_STANDARD_COLORS = [
@@ -127,7 +127,7 @@ export function buildCanonicalBlankStyle(params: {
   const g = normalizeGarmentKey(params.garmentKey);
   const f = normalizeFabricKey(params.fabricKey);
   const fit = normalizeGenderFit(params.genderFit);
-  return `${GARMENT_LABELS[g]} (${fit}) · ${FABRIC_LABELS[f]}`;
+  return `${GARMENT_LABELS[g]} (${fit}) - ${FABRIC_LABELS[f]}`;
 }
 
 export function computeDynamicShippingFee(params: {

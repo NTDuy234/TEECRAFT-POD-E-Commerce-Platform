@@ -9,6 +9,8 @@ import {
 } from "../../../domain/fulfillment";
 import type { StoreOrder } from "../../../domain/order";
 import { Icon } from "../../../components/ui/Icon";
+import { PaginationBar } from "../../../components/ui/PaginationBar";
+import { cleanPartnerName } from "../../../utils/display";
 import {
   advanceProductionOrderApi,
   fetchProductionPrintFilesApi,
@@ -61,6 +63,7 @@ export function P3ProductionPanel({
   const [statusFilter, setStatusFilter] = useState<"ALL" | ProductionOrderStatus>("ALL");
   const [partnerFilter, setPartnerFilter] = useState("ALL");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [alertFilter, setAlertFilter] = useState<"NONE" | "FAILED_FINAL" | "TAKEDOWN" | "LATE_REVOKED">(
     "NONE",
   );
@@ -527,13 +530,6 @@ export function P3ProductionPanel({
         </div>
         <div className="p3-header-controls">
           <button
-            className={`p3-demo-toggle ${demoMode ? "active" : ""}`}
-            onClick={() => setDemoMode((v) => !v)}
-          >
-            <span className="p3-demo-dot" />
-            Chế độ mô phỏng demo: {demoMode ? "Bật" : "Tắt"}
-          </button>
-          <button
             className="outline"
             onClick={() => {
               setStatusFilter("ALL");
@@ -615,7 +611,7 @@ export function P3ProductionPanel({
             <option value="ALL">Tất cả xưởng in</option>
             {partners.map((p) => (
               <option key={p.id} value={p.name}>
-                {p.name}
+                {cleanPartnerName(p.name)}
               </option>
             ))}
           </select>
@@ -625,7 +621,10 @@ export function P3ProductionPanel({
         <div className="p3-subtabs tc-pr-subtabs" style={{ padding: "10px 18px 14px", margin: 0 }}>
           <button
             className={statusFilter === "ALL" ? "active" : ""}
-            onClick={() => setStatusFilter("ALL")}
+            onClick={() => {
+              setStatusFilter("ALL");
+              setPage(1);
+            }}
           >
             Tất cả ({productionOrders.length})
           </button>
@@ -633,7 +632,10 @@ export function P3ProductionPanel({
             <button
               key={st}
               className={statusFilter === st ? "active" : ""}
-              onClick={() => setStatusFilter(st)}
+              onClick={() => {
+                setStatusFilter(st);
+                setPage(1);
+              }}
             >
               {STATUS_DISPLAY[st]} ({productionOrders.filter((po) => po.status === st).length})
             </button>
@@ -651,7 +653,7 @@ export function P3ProductionPanel({
             <span>Thao tác</span>
           </div>
 
-          {filtered.map((po) => (
+          {filtered.slice((page - 1) * 10, page * 10).map((po) => (
             <div className="p3-po-row" key={po.apiProductionOrderId || po.id}>
               <div>
                 <b>{po.id}</b>
@@ -662,14 +664,18 @@ export function P3ProductionPanel({
               <div className="p3-po-item-cell">
                 <img src={po.items[0]?.image} alt={po.items[0]?.productName} />
                 <div>
-                  <b>{po.items[0]?.productName}</b>
+                  <b>
+                    {po.items[0]?.productName}
+                    {po.items.length > 1 ? ` (+${po.items.length - 1} mẫu)` : ""}
+                  </b>
                   <small style={{ display: "block", color: "var(--color-text-secondary)" }}>
-                    {po.items[0]?.color} / {po.items[0]?.size} · SL {po.items[0]?.quantity}
+                    {po.items[0]?.color} / {po.items[0]?.size} - Tổng SL{" "}
+                    {po.items.reduce((s, it) => s + (it.quantity || 1), 0)}
                   </small>
                 </div>
               </div>
               <div>
-                <b>{po.partnerName}</b>
+                <b>{cleanPartnerName(po.partnerName)}</b>
                 <small style={{ display: "block", color: "var(--color-text-tertiary)" }}>
                   Mã xưởng: {po.partnerOrderId}
                 </small>
@@ -699,6 +705,13 @@ export function P3ProductionPanel({
             </div>
           ))}
         </div>
+        <PaginationBar
+          page={page}
+          totalItems={filtered.length}
+          pageSize={10}
+          onPageChange={setPage}
+          itemLabel="lệnh sản xuất"
+        />
       </section>
 
       {/* Slide-over Detail Drawer */}
@@ -709,7 +722,7 @@ export function P3ProductionPanel({
               <div>
                 <p className="page-kicker">Chi tiết đơn sản xuất</p>
                 <h2 style={{ margin: "4px 0" }}>
-                  {selectedPo.id} · Đơn {selectedPo.orderId}
+                  {selectedPo.id} - Đơn {selectedPo.orderId}
                 </h2>
                 <i className={`p3-badge ${selectedPo.status.toLowerCase()}`}>
                   {STATUS_DISPLAY[selectedPo.status]}
@@ -740,7 +753,7 @@ export function P3ProductionPanel({
               <b style={{ fontSize: "13px" }}>Thông tin đồng bộ & Thử lại tự động</b>
               <div className="p3-preflight-grid">
                 <span>
-                  Xưởng in: <b>{selectedPo.partnerName}</b>
+                  Xưởng in: <b>{cleanPartnerName(selectedPo.partnerName)}</b>
                 </span>
                 <span>
                   Mã đơn xưởng: <b>{selectedPo.partnerOrderId}</b>
@@ -749,7 +762,7 @@ export function P3ProductionPanel({
                   Lần gửi: <b>{selectedPo.attemptCount}/4</b> (1 đầu + 3 thử lại × 5 phút)
                 </span>
                 <span>
-                  Giới hạn chờ: <b>15 giây / lần</b> · Link file in 24 giờ
+                  Giới hạn chờ: <b>15 giây / lần</b>Link file in 24 giờ
                 </span>
               </div>
               {backendOnline &&
@@ -799,7 +812,7 @@ export function P3ProductionPanel({
 
             <div className="p3-protocol-box">
               <b style={{ fontSize: "13px", display: "block", marginBottom: "6px" }}>
-                Thao tác điều phối & Thu hồi đơn 2 pha
+                Thao tác điều phối &amp; Thu hồi đơn
               </b>
               <div className="p3-protocol-actions">
                 {(selectedPo.status === "Pending" || selectedPo.status === "Retrying") && (
@@ -817,7 +830,7 @@ export function P3ProductionPanel({
                     disabled={actionBusy}
                     onClick={() => void handleSimulateInboundCallback(selectedPo, "InProduction")}
                   >
-                    Cập nhật Đang in (HMAC)
+                    Cập nhật Đang in
                   </button>
                 )}
                 {backendOnline && selectedPo.status === "InProduction" && (
@@ -826,7 +839,7 @@ export function P3ProductionPanel({
                     disabled={actionBusy}
                     onClick={() => void handleSimulateInboundCallback(selectedPo, "Packed")}
                   >
-                    Cập nhật Đã đóng gói (Packed)
+                    Cập nhật Đã đóng gói
                   </button>
                 )}
                 {(selectedPo.status === "Pending" ||
@@ -837,7 +850,7 @@ export function P3ProductionPanel({
                     disabled={actionBusy}
                     onClick={() => void handleRevokeOrder(selectedPo)}
                   >
-                    <Icon name="ban" size={14} /> Yêu cầu thu hồi đơn (2 pha)
+                    <Icon name="ban" size={14} /> Yêu cầu thu hồi đơn
                   </button>
                 )}
                 {selectedPo.status === "FailedFinal" && (

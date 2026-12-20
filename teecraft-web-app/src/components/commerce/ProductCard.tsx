@@ -6,12 +6,14 @@ export function ProductCard({
   product,
   onSelect,
   onAdd,
+  onSelectArtist,
   liked = false,
   onToggleWishlist,
 }: {
   product: Product;
   onSelect: () => void;
-  onAdd: () => void;
+  onAdd: (originEl?: HTMLElement | null) => void;
+  onSelectArtist?: (artistName: string) => void;
   liked?: boolean;
   onToggleWishlist?: () => void;
 }) {
@@ -38,36 +40,59 @@ export function ProductCard({
           className="quick-add"
           onClick={(e) => {
             e.stopPropagation();
-            onAdd();
+            onAdd(e.currentTarget.closest(".product-card")?.querySelector("img") || e.currentTarget);
           }}
         >
           Thêm nhanh <Icon name="plus" size={16} />
         </button>
       </div>
-      <button type="button" className="product-info" onClick={onSelect}>
+      <div className="product-info" onClick={onSelect} style={{ cursor: "pointer" }}>
         <div className="product-swatches" aria-label="Màu phôi áo">
-          {COLOR_SWATCHES.slice(0, 5).map((sw) => (
-            <span
-              key={sw.name}
-              className="swatch-dot"
-              style={{ backgroundColor: sw.hex }}
-              title={sw.name}
-            />
-          ))}
+          {(product.swatches && product.swatches.length > 0
+            ? product.swatches
+            : [COLOR_SWATCHES[0].hex]
+          ).map((hex) => {
+            const label = COLOR_SWATCHES.find((sw) => sw.hex.toLowerCase() === hex.toLowerCase())?.name || hex;
+            return (
+              <span
+                key={hex}
+                className="swatch-dot"
+                style={{ backgroundColor: hex }}
+                title={label}
+              />
+            );
+          })}
         </div>
         <h3>{product.name}</h3>
-        <span className="product-designer-by">bởi {product.designer}</span>
+        {onSelectArtist ? (
+          <button
+            type="button"
+            className="product-designer-by tf-artist-card-link"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectArtist(product.designer);
+            }}
+          >
+            Tác giả: {product.designer}
+          </button>
+        ) : (
+          <span className="product-designer-by">Tác giả: {product.designer}</span>
+        )}
         <div className="product-price-row">
           <strong>{formatPrice(product.price)}</strong>
-          <span>
-            ★ {product.rating}
-            {typeof product.reviewCount === "number" && product.reviewCount > 0
-              ? ` (${product.reviewCount})`
-              : ""}{" "}
-            · Đã bán {product.soldCount ?? product.sold}
-          </span>
+          {((product.soldCount ?? product.sold ?? 0) > 0 || (product.reviewCount ?? 0) > 0) && (
+            <span>
+              ★ {product.rating}
+              {typeof product.reviewCount === "number" && product.reviewCount > 0
+                ? ` (${product.reviewCount})`
+                : ""}
+              {(product.soldCount ?? product.sold ?? 0) > 0
+                ? ` - Đã bán ${product.soldCount ?? product.sold}`
+                : ""}
+            </span>
+          )}
         </div>
-      </button>
+      </div>
     </article>
   );
 }

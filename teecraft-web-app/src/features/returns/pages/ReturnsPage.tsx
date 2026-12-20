@@ -9,12 +9,14 @@ import { StatusBadge } from "../../../components/ui/StatusBadge";
 import { ApiClientError, submitReturnMultipartApi } from "../../../services/api.client";
 import { createReturnRequest } from "../../../services/return.service";
 import { ShopeeBuyerShell } from "../../storefront/components/ShopeeBuyerShell";
+import { shortFileName } from "../../../utils/display";
 
 const REASON_OPTIONS = [
   { code: "PRINT_DEFECT", label: "Lỗi in ấn / lệch khung hình / lem mực" },
   { code: "WRONG_ITEM_SIZE_COLOR", label: "Giao sai size hoặc màu so với đơn đặt" },
   { code: "FABRIC_DAMAGE", label: "Áo bị rách, bẩn hoặc hư hỏng khi vận chuyển" },
-  { code: "WRONG_SIZE_BY_CUSTOMER", label: "Đổi ý hoặc chọn nhầm size khi đặt" },
+  { code: "WRONG_SIZE_BY_CUSTOMER", label: "Yêu cầu đổi size (trong 7 ngày, mẫu có sẵn)" },
+  { code: "BUYER_REMORSE", label: "Đổi ý không muốn nhận hàng" },
 ] as const;
 
 const TRACK_STAGES = [
@@ -133,7 +135,8 @@ export function Returns({
 
   const selectedReasonLabel =
     REASON_OPTIONS.find((opt) => opt.code === reasonCode)?.label || "Lỗi sản phẩm";
-  const isRemorseWarning = reasonCode === "WRONG_SIZE_BY_CUSTOMER";
+  const isRemorseWarning = reasonCode === "BUYER_REMORSE";
+  const isSizeExchangeNotice = reasonCode === "WRONG_SIZE_BY_CUSTOMER";
 
   const handleOrderChange = (nextOrderId: string) => {
     setSelectedOrderId(nextOrderId);
@@ -210,7 +213,7 @@ export function Returns({
           refundMethod,
           date: new Date().toLocaleDateString("vi-VN"),
           image: filePreviews[0] || selectedOrder.lines[0]?.image || "",
-          evidenceName: `${selectedFiles.length} tệp đã tải lên MinIO`,
+          evidenceName: `${selectedFiles.length} tệp bằng chứng đã tải lên`,
           status: "Đang xét duyệt",
         });
         setDetail("");
@@ -236,7 +239,7 @@ export function Returns({
       detail: detail.trim(),
       solution: solution === "Hoàn tiền" ? "Hoàn tiền" : "In lại (Reprint)",
       refundMethod,
-      evidenceName: selectedFiles.map((f) => f.name).join(", "),
+      evidenceName: `${selectedFiles.length} tệp (${shortFileName(selectedFiles[0]?.name)})`,
     });
     setRequests((current) => [request, ...current]);
     setSubmittedRequest(request);
@@ -255,8 +258,8 @@ export function Returns({
         <p>Đã tiếp nhận hồ sơ đổi/trả</p>
         <h1>Yêu cầu {submittedRequest.code} đã được gửi thành công</h1>
         <span>
-          Đơn hàng <b>{submittedRequest.orderId}</b> · Sản phẩm:{" "}
-          <b>{submittedRequest.itemName || "Trong đơn"}</b> · Trạng thái:{" "}
+          Đơn hàng <b>{submittedRequest.orderId}</b>Sản phẩm:{" "}
+          <b>{submittedRequest.itemName || "Trong đơn"}</b>Trạng thái:{" "}
           <b>{submittedRequest.status}</b>.
         </span>
         <button
@@ -318,13 +321,13 @@ export function Returns({
                   <div className="tc-ret-card-head">
                     <div>
                       <span className="tc-ret-code">
-                        {request.code} · Đơn {request.orderId} · {request.date}
+                        {request.code} - Đơn {request.orderId} - {request.date}
                       </span>
                       <h3>{request.itemName || request.reason}</h3>
                       <p className="tc-ret-sub">
-                        {request.reason} · Hình thức:{" "}
+                        {request.reason} - Hình thức:{" "}
                         <b>{request.solution === "Hoàn tiền" ? "Hoàn tiền" : "In lại áo mới"}</b>
-                        {request.evidenceName && ` · ${request.evidenceName}`}
+                        {request.evidenceName && ` | ${shortFileName(request.evidenceName, 26)}`}
                       </p>
                     </div>
                     <StatusBadge className={returnStatusClass(request.status)}>
@@ -364,7 +367,7 @@ export function Returns({
                   {(request.adminReason || request.refundStatus) && !isRejected && (
                     <div className="tc-ret-note-bar">
                       {request.refundStatus && (
-                        <b>Trạng thái hoàn tiền: {request.refundStatus} · </b>
+                        <b>Trạng thái hoàn tiền: {request.refundStatus} - </b>
                       )}
                       <span>
                         {request.adminReason ||
@@ -383,10 +386,11 @@ export function Returns({
           <div className="tc-alert-banner warning" style={{ marginBottom: 18 }}>
             <Icon name="alert" size={18} />
             <div>
-              <b>Chính sách bảo hành áo thun in theo yêu cầu (7 ngày)</b>
+              <b>Chính sách bảo hành &amp; Đổi size trong 7 ngày</b>
               <p>
-                Hỗ trợ 100% với lỗi in ấn, giao sai mẫu hoặc rách hỏng do vận chuyển. Không áp dụng
-                đổi ý hoặc chọn nhầm size.
+                Miễn phí in lại hoặc hoàn tiền 100% với lỗi in ấn, giao sai mẫu, rách hỏng vận
+                chuyển. Hỗ trợ đổi size 1 lần trong 7 ngày cho mẫu có sẵn (chưa giặt, còn tem mác;
+                khách thanh toán phí ship 2 chiều). Không áp dụng hoàn tiền vì đổi ý.
               </p>
             </div>
           </div>
@@ -446,7 +450,7 @@ export function Returns({
                       >
                         {eligibleOrders.map((order) => (
                           <option value={order.id} key={order.id}>
-                            {order.id} · {order.status} · {order.value}
+                            {order.id} - {order.status} - {order.value}
                           </option>
                         ))}
                       </select>
@@ -461,7 +465,7 @@ export function Returns({
                           const label = `${line.name} (${line.color} / ${line.size})`;
                           return (
                             <option value={label} key={label}>
-                              {label} · SL {line.quantity}
+                              {label} - SL {line.quantity}
                             </option>
                           );
                         })}
@@ -512,12 +516,23 @@ export function Returns({
                   ))}
                 </div>
 
+                {isSizeExchangeNotice && (
+                  <div className="tc-alert-banner info" style={{ marginTop: 12 }}>
+                    <Icon name="orders" size={16} />
+                    <span>
+                      Đổi size trong 7 ngày: TeeCraft hỗ trợ đổi size 1 lần cho sản phẩm còn nguyên
+                      tem mác, chưa qua sử dụng/giặt tẩy (khách hàng thanh toán phí vận chuyển 2
+                      chiều). Vui lòng ghi rõ size mới muốn đổi bên dưới.
+                    </span>
+                  </div>
+                )}
+
                 {isRemorseWarning && (
                   <div className="tc-alert-banner danger" style={{ marginTop: 12 }}>
                     <Icon name="alert" size={16} />
                     <span>
-                      Trường hợp đổi ý hoặc chọn nhầm size không thuộc phạm vi hỗ trợ đổi trả miễn
-                      phí (hệ thống sẽ từ chối khi gửi lên).
+                      Trường hợp đổi ý không muốn nhận hàng không thuộc phạm vi hỗ trợ hoàn tiền
+                      miễn phí.
                     </span>
                   </div>
                 )}
@@ -564,7 +579,7 @@ export function Returns({
                       : "Chọn ảnh / video chụp sản phẩm từ thiết bị (Bắt buộc)"}
                   </h3>
                   <p>
-                    Chụp rõ toàn bộ áo, tem cổ và vị trí lỗi để lưu bảo mật trên MinIO và duyệt nhanh
+                    Chụp rõ toàn bộ áo, tem cổ và vị trí lỗi để lưu trữ bảo mật và duyệt nhanh
                     trong 24 giờ.
                   </p>
                 </div>
@@ -687,8 +702,8 @@ export function Returns({
                 <div className="p3-preflight-card" style={{ marginTop: 16 }}>
                   <b>Tóm tắt hồ sơ trước khi gửi</b>
                   <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--color-text-secondary)" }}>
-                    Đơn <b>{selectedOrder?.id}</b> · {selectedItemName} · Lý do:{" "}
-                    <b>{selectedReasonLabel}</b> · Bằng chứng:{" "}
+                    Đơn <b>{selectedOrder?.id}</b>{selectedItemName} - Lý do:{" "}
+                    <b>{selectedReasonLabel}</b>Bằng chứng:{" "}
                     <b>{selectedFiles.map((f) => f.name).join(", ")}</b>
                   </p>
                 </div>

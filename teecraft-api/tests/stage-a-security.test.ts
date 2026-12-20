@@ -188,13 +188,15 @@ describe("TeeCraft Stage A Security, Variants, Stock & Fulfillment Regression", 
     // Pick a published product & its 2XL Đen Classic variant
     const listProd = await apiJson("GET", "/api/shop/products?search=S%C3%A0i%20G%C3%B2n%20Sau%20N%E1%BB%ADa%20%C4%90%C3%AAm&page=1&pageSize=5");
     assert.equal(listProd.status, 200);
-    const targetProd = listProd.data.items[0];
+    const targetProd =
+      listProd.data.items.find((p: any) => String(p.title).trim() === "Sài Gòn Sau Nửa Đêm") ||
+      listProd.data.items[0];
     const prodDetail = await apiJson("GET", `/api/shop/products/${targetProd.product_id}`);
     const var2xl = prodDetail.data.variants.find((v: any) => v.size === "2XL" && v.color === "Đen Classic");
     assert.ok(var2xl, "2XL Đen Classic variant must exist after Stage A migration");
     const stockBefore = Number(var2xl.stock);
 
-    // Add Hoodie (130k) + fleece-400 (30k) + 2XL (35k) to cart -> server unit_price = base + 195k
+    // Add Hoodie (130k) + fleece-400 (30k) + 2XL (0đ) to cart -> server unit_price = base + 160k
     const addCart = await apiJson("POST", "/api/cart/items", {
       token: buyerToken,
       body: {
@@ -207,7 +209,7 @@ describe("TeeCraft Stage A Security, Variants, Stock & Fulfillment Regression", 
       },
     });
     assert.equal(addCart.status, 201, JSON.stringify(addCart.data));
-    const expectedUnit = Number(targetProd.base_price) + 130000 + 30000 + 35000;
+    const expectedUnit = Number(targetProd.base_price) + 130000 + 30000;
     assert.equal(Number(addCart.data.items[0].unit_price), expectedUnit);
     assert.equal(addCart.data.items[0].print_side, "Mặt sau");
     assert.equal(addCart.data.items[0].garment_key, "hoodie");

@@ -1,0 +1,59 @@
+=== BAT DAU CAO DU LIEU POD TU TEEFURY (MUC TIEU: 500 SAN PHAM) ===
+Nguon: https://teefury.com/collections/{anime,gaming,animals,tees}/products.json
+
+[anime - Page 1] Dang tai https://teefury.com/collections/anime/products.json?limit=250&page=1 ...
+  -> Nhan 250 san pham tho, dang loc & lam sach...
+[1/500] The Neighbor's Attack | vp021 | Anime & Manga | 319,000d
+[2/500] Dancing Forces | Harantula | Anime & Manga | 319,000d
+[3/500] Pirate Hunter | DrMonekers | Anime & Manga | 319,000d
+[4/500] Breath of Water | dandingeroz | Anime & Manga | 319,000d
+[5/500] Nu Mecha Ink | Snapnfit | Anime & Manga | 319,000d
+[6/500] KARP | yumie | Anime & Manga | 319,000d
+[7/500] Noodle Swim | vp021 | Anime & Manga | 319,000d
+[8/500] Samurai Chillhop | vp021 | Anime & Manga | 319,000d
+[9/500] Good Day to Sail | kkdesign | Anime & Manga | 319,000d
+[10/500] Sister Ink | IKILO | Anime & Manga | 319,000d
+[25/500] The Great Air Bison | fanfreak1 | Anime & Manga | 319,000d
+[50/500] Sailor Scouts | Jelly89 | Anime & Manga | 319,000d
+[75/500] Ghostly Dance | fanfreak1 | Anime & Manga | 319,000d
+
+[gaming - Page 1] Dang tai https://teefury.com/collections/gaming/products.json?limit=250&page=1 ...
+  -> Nhan 250 san pham tho, dang loc & lam sach...
+[100/500] Merry Vice-mas | Wheels | Gaming & Pop Culture | 319,000d
+[125/500] A Real American Hero | Melonseta | Gaming & Pop Culture | 319,000d
+[150/500] The Power To Defeat Evil | Henrique Torres | Gaming & Pop Culture | 319,000d
+[175/500] Erdrea Dumplings Vintage | LAGELANTEE | Gaming & Pop Culture | 319,000d
+
+[animals - Page 1] Dang tai https://teefury.com/collections/animals/products.json?limit=250&page=1 ...
+  -> Nhan 250 san pham tho, dang loc & lam sach...
+[200/500] The Psychedelic Mayhem | kg07 | Thiên nhiên & Động vật | 319,000d
+[225/500] Chicken Pot Pi | xMorfina | Thiên nhiên & Động vật | 319,000d
+[250/500] Drums Make Me Happy | rmatix | Thiên nhiên & Động vật | 319,000d
+[275/500] Star T-Rex | Captain Ribman | Thiên nhiên & Động vật | 319,000d
+
+[tees - Page 1] Dang tai https://teefury.com/collections/tees/products.json?limit=250&page=1 ...
+  -> Nhan 250 san pham tho, dang loc & lam sach...
+[300/500] D&D All Nighter | JoeGrady | Gaming & Pop Culture | 319,000d
+[325/500] Hyrulean Pop Punk Is Not Dead | Aarons Art Room | Gaming & Pop Culture | 319,000d
+[350/500] Ukiyo-E Majora | dandingeroz | Gaming & Pop Culture | 319,000d
+[375/500] Cyber Z Legend | StudioM6 | Gaming & Pop Culture | 319,000d
+[400/500] Bearphomet | Thiago Correa | Phim ảnh & Văn hóa đại chúng | 319,000d
+[425/500] The Spice Must Flow | Ionfox | Phim ảnh & Văn hóa đại chúng | 319,000d
+
+[tees - Page 2] Dang tai https://teefury.com/collections/tees/products.json?limit=250&page=2 ...
+  -> Nhan 250 san pham tho, dang loc & lam sach...
+[450/500] The Work Is Mysterious And Important | kg07 | Phim ảnh & Văn hóa đại chúng | 319,000d
+[475/500] Library Magic School | TaylorRoss1 | Phim ảnh & Văn hóa đại chúng | 319,000d
+[500/500] Retro Flynn's 1982 | DrMonekers | Gaming & Pop Culture | 319,000d
+
+=== HOAN TAT CAO DU LIEU ===
+Tong so san pham sach: 500 / 500
+File CSV (WooCommerce/Excel): D:\STUDY\HK5\Hệ thống TMDT\Đồ án\crawler\output\teecraft_500_products.csv
+File JSON (Import DB):        D:\STUDY\HK5\Hệ thống TMDT\Đồ án\crawler\output\teecraft_500_products.json
+Phan bo theo 6 danh muc:
+  - Anime & Manga: 119 san pham
+  - Gaming & Pop Culture: 163 san pham
+  - Phim ảnh & Văn hóa đại chúng: 118 san pham
+  - Nghệ thuật & Minh họa: 10 san pham
+  - Hoài cổ & Retro: 5 san pham
+  - Thiên nhiên & Động vật: 85 san pham

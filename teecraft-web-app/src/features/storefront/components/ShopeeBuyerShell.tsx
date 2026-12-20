@@ -58,7 +58,7 @@ export function ShopeeBuyerShell({
               onClick={() => setView("tracking")}
             >
               <Icon name="truck" size={16} />
-              <span>Tra Cứu OTP</span>
+              <span>Theo dõi đơn hàng</span>
             </button>
             <button
               type="button"

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { COLOR_SWATCHES, formatPrice, products } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
+import { PaginationBar } from "../../../components/ui/PaginationBar";
 import {
   ApiClientError,
   fetchAdminVariantsApi,
@@ -51,6 +52,7 @@ export function P3CatalogSeedPanel({
   onRefreshAll?: () => Promise<void>;
 }) {
   const [variants, setVariants] = useState<VariantRow[]>(INITIAL_VARIANTS);
+  const [page, setPage] = useState(1);
   const [seedMessage, setSeedMessage] = useState("");
   const [seeding, setSeeding] = useState(false);
 
@@ -74,8 +76,12 @@ export function P3CatalogSeedPanel({
           };
         }),
       );
-    } catch {
-      // fallback safely
+    } catch (err) {
+      setSeedMessage(
+        err instanceof ApiClientError
+          ? `Không thể tải danh sách biến thể (${err.message}).`
+          : "Không thể kết nối API danh sách biến thể.",
+      );
     }
   };
 
@@ -118,7 +124,7 @@ export function P3CatalogSeedPanel({
   const handleImportSeedSample = async () => {
     if (!backendOnline) {
       setSeedMessage(
-        "Đã nhập 500 mẫu mới (472 mẫu hợp lệ · 28 mẫu gắn cờ kiểm tra bản quyền · Tự động lọc trùng lặp).",
+        "Đã nhập 500 mẫu mới (472 mẫu hợp lệ - 28 mẫu gắn cờ kiểm tra bản quyền - Tự động lọc trùng lặp).",
       );
       return;
     }
@@ -136,7 +142,7 @@ export function P3CatalogSeedPanel({
         },
       ]);
       setSeedMessage(
-        `Đã import vào PostgreSQL: ${res.imported} mẫu hợp lệ (${res.skipped} mẫu bỏ qua do trùng SHA-256).`,
+        `Đã nhập vào hệ thống: ${res.imported} mẫu hợp lệ (${res.skipped} mẫu bỏ qua do trùng mã băm tệp).`,
       );
       await loadVariants();
       await onRefreshAll?.();
@@ -154,7 +160,7 @@ export function P3CatalogSeedPanel({
           <p>Kho phôi & Sản phẩm</p>
           <h1>Quản trị Biến thể & Bộ mẫu áo</h1>
           <span>
-            Bật/tắt trạng thái bán từng kích cỡ, màu phôi áo trực tiếp trên PostgreSQL và nhập danh sách mẫu kèm thông tin bản quyền.
+            Bật/tắt trạng thái bán từng kích cỡ, màu phôi áo trực tiếp trên hệ thống và nhập danh sách mẫu kèm thông tin bản quyền.
           </span>
         </div>
         <div className="p3-head-actions">
@@ -165,7 +171,7 @@ export function P3CatalogSeedPanel({
             onClick={handleImportSeedSample}
           >
             <Icon name="upload" size={16} />{" "}
-            {seeding ? "Đang nhập..." : "Nhập mẫu mới vào Storefront"}
+            {seeding ? "Đang nhập..." : "Nhập mẫu mới lên Cửa hàng"}
           </button>
         </div>
       </div>
@@ -227,7 +233,7 @@ export function P3CatalogSeedPanel({
             <span>Tồn phôi</span>
             <span>Trạng thái bán</span>
           </div>
-          {variants.map((v) => (
+          {variants.slice((page - 1) * 10, page * 10).map((v) => (
             <div
               key={v.apiVariantId || v.sku}
               className="admin-order-row"
@@ -253,16 +259,28 @@ export function P3CatalogSeedPanel({
               <span>{v.size}</span>
               <span>{formatPrice(v.price)}</span>
               <span>{v.stock} cái</span>
-              <button
-                className={v.isAvailable ? "outline" : "primary"}
-                style={{ margin: 0, padding: "6px 10px", fontSize: 12 }}
-                onClick={() => toggleAvailable(v)}
-              >
-                {v.isAvailable ? "Đang bán · Tạm khóa" : "Đã khóa · Mở lại"}
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <i className={`p3-badge ${v.isAvailable ? "packed" : "neutral"}`}>
+                  {v.isAvailable ? "Đang bán" : "Đã khóa"}
+                </i>
+                <button
+                  className={v.isAvailable ? "outline" : "primary"}
+                  style={{ margin: 0, padding: "5px 10px", fontSize: 12 }}
+                  onClick={() => toggleAvailable(v)}
+                >
+                  {v.isAvailable ? "Tạm khóa" : "Mở bán lại"}
+                </button>
+              </div>
             </div>
           ))}
         </div>
+        <PaginationBar
+          page={page}
+          totalItems={variants.length}
+          pageSize={10}
+          onPageChange={setPage}
+          itemLabel="biến thể"
+        />
       </section>
     </div>
   );

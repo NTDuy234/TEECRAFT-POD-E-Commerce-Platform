@@ -72,7 +72,10 @@ export function mapApiDesignToUi(row: ApiDesignerDesign, idx = 0): DesignItem {
       dpi: v.dpi,
       note: v.versionNo === row.version_no ? "Phiên bản hiện tại" : "Phiên bản lưu trữ bất biến",
     })),
-    image: buildCatalogArtworkSvg(row.title, row.category_name, row.designer_name, numId + idx),
+    image:
+      row.mockup_image_key && /^https?:\/\//i.test(row.mockup_image_key)
+        ? row.mockup_image_key
+        : buildCatalogArtworkSvg(row.title, row.category_name, row.designer_name, numId + idx),
     visible: row.status === "Published",
     sales: Number(row.sold_count || 0),
     reason: row.reason_detail || undefined,
@@ -121,7 +124,10 @@ export function mapApiApprovalToUiDesign(row: ApiApprovalQueueItem, idx = 0): De
     date: new Date(row.created_at).toLocaleDateString("vi-VN"),
     status: mappedStatus,
     versionNo: row.version_no || 1,
-    image: buildCatalogArtworkSvg(row.title, "SHTT Review", row.designer_name, numId + idx),
+    image:
+      row.mockup_image_key && /^https?:\/\//i.test(row.mockup_image_key)
+        ? row.mockup_image_key
+        : buildCatalogArtworkSvg(row.title, "SHTT Review", row.designer_name, numId + idx),
     visible: mappedStatus === "Đang bán",
     reason: row.reason_detail || undefined,
     reasonCode: (row.reason_code as ApprovalReasonCode) || undefined,
@@ -197,7 +203,7 @@ export function mapApiPartnerToUi(
     active: row.status === "ACTIVE",
     slaHours: 24 + idx * 12,
     region: idx === 0 ? "TP. Hồ Chí Minh" : idx === 1 ? "Hà Nội" : "Đà Nẵng",
-    lastPingStatus: row.status === "ACTIVE" ? "200 OK · Sẵn sàng" : "Tạm ngưng",
+    lastPingStatus: row.status === "ACTIVE" ? "200 OK - Sẵn sàng" : "Tạm ngưng",
   };
 }
 
@@ -232,7 +238,10 @@ export function mapApiProductionOrderToUi(row: ApiProductionOrderRow, idx = 0): 
       printSide: it.printArea === "BACK" ? "BACK" : "FRONT",
       designId: 1 + ((idx + li) % 24),
       fileSha256: it.fileKey,
-      image: photos[(idx + li) % photos.length],
+      image:
+        it.imageUrl && /^https?:\/\//i.test(it.imageUrl)
+          ? it.imageUrl
+          : photos[(idx + li) % photos.length],
     })),
     history: (row.history || []).map((h) => ({
       id: h.id,
@@ -432,7 +441,10 @@ export function mapApiReturnRecordToAdminUi(row: ApiReturnRecord, idx = 0): Retu
     detail: row.reason_detail,
     solution: row.resolution_type === "REPRINT" ? "In lại (Reprint)" : "Hoàn tiền",
     date: new Date(row.created_at).toLocaleDateString("vi-VN"),
-    image: photos[idx % photos.length],
+    image:
+      row.item_image_url && /^https?:\/\//i.test(row.item_image_url)
+        ? row.item_image_url
+        : photos[idx % photos.length],
     evidenceName:
       row.evidences?.length > 0
         ? `${row.evidences.length} tệp (${row.evidences[0].file_key.split("/").pop() || "evidence"})`
@@ -502,7 +514,7 @@ export function mapApiAdminOrderToStoreOrder(
     phone,
     email: row.customer_email,
     address,
-    contact: `${phone} · ${address}`,
+    contact: `${phone} - ${address}`,
     product: `Đơn ${row.order_code}`,
     quantity: 1,
     value: formatPrice(total),

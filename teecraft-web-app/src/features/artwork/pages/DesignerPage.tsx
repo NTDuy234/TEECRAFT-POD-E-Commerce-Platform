@@ -1,12 +1,42 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 import { DESIGN_STATUSES, type DesignItem, type DesignStatus } from "../../../domain/design";
 import { designStatusClass } from "../../../domain/status";
 import { COLOR_SWATCHES, formatPrice, photos } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
 import { Modal } from "../../../components/ui/Modal";
+import { PaginationBar } from "../../../components/ui/PaginationBar";
 import { DashboardShell } from "../../../components/layout/DashboardShell";
 import { MockupCanvas } from "../../../components/commerce/MockupCanvas";
+import {
+  getGarmentSpec,
+  type FabricLineId,
+  type GarmentSilhouette,
+} from "../../../components/commerce/shirtTypes";
+import { humanizeStatusOrEnum, shortFileName, shortId } from "../../../utils/display";
+
+function resolveGarmentFromBlankName(name: string): {
+  garment: GarmentSilhouette;
+  fabricId: FabricLineId;
+} {
+  let garment: GarmentSilhouette = "crew-tee";
+  if (/tay dài|long/i.test(name)) garment = "long-sleeve";
+  else if (/heavyweight|320gsm|dày/i.test(name)) garment = "heavy-boxy";
+  else if (/form rộng|boxy|oversize|raglan/i.test(name)) garment = "oversize-tee";
+  else if (/zip/i.test(name)) garment = "zip-hoodie";
+  else if (/hoodie/i.test(name)) garment = "hoodie";
+  else if (/sweatshirt/i.test(name)) garment = "sweatshirt";
+  else if (/bomber/i.test(name)) garment = "bomber";
+  else if (/coach/i.test(name)) garment = "coach";
+  return { garment, fabricId: getGarmentSpec(garment).defaultFabric };
+}
+
+const isTShirtBlank = (name: string) =>
+  !/hoodie|sweatshirt|áo khoác|bomber|coach|zip/i.test(name);
+
+const Shirt3DViewer = lazy(() =>
+  import("../../../components/commerce/Shirt3DViewer").then((m) => ({ default: m.Shirt3DViewer })),
+);
 import {
   type ApiDesignerEarnings,
   type ApiDesignerMeta,
@@ -112,13 +142,17 @@ export function Designer({
   demoMode = false,
   backendOnline = false,
   authUserName,
+  onOpenArtistShop,
 }: {
   items: DesignItem[];
   setItems: Dispatch<SetStateAction<DesignItem[]>>;
   demoMode?: boolean;
   backendOnline?: boolean;
   authUserName?: string;
+  onOpenArtistShop?: (artistName: string) => void;
 }) {
+  const displayDesignStatus = (st: DesignStatus): string =>
+    st === "Đã gỡ (SHTT)" ? "Đã gỡ (Bản quyền)" : st;
   const [active, setActive] = useState("Tổng quan");
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
   const [filePreset, setFilePreset] = useState<FileSimPreset>("valid");
@@ -149,6 +183,9 @@ export function Designer({
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"Tất cả" | DesignStatus>("Tất cả");
+  const [libraryPage, setLibraryPage] = useState(1);
+  const [approvalPage, setApprovalPage] = useState(1);
+  const [earningsPage, setEarningsPage] = useState(1);
   const [versionModalDesign, setVersionModalDesign] = useState<DesignItem | null>(null);
   const [signedPreviewLink, setSignedPreviewLink] = useState<{ title: string; url: string } | null>(null);
 
@@ -161,10 +198,15 @@ export function Designer({
     "#F8FAFC",
   ]);
   const [mockupSide, setMockupSide] = useState<"Mặt trước" | "Mặt sau">("Mặt trước");
+  const [frontEnabled, setFrontEnabled] = useState(true);
+  const [backEnabled, setBackEnabled] = useState(false);
+  const [backPreviewSrc, setBackPreviewSrc] = useState<string | null>(null);
+  const backFileInputRef = useRef<HTMLInputElement | null>(null);
   const [offsetX, setOffsetX] = useState(0);
   const [offsetY, setOffsetY] = useState(-6);
   const [scale, setScale] = useState(100);
   const [rotationDeg, setRotationDeg] = useState(0);
+  const [editorPreviewMode, setEditorPreviewMode] = useState<"2d" | "3d">("2d");
 
   // Metadata state (Step 3 + shared)
   const [designName, setDesignName] = useState("");
@@ -193,11 +235,13 @@ export function Designer({
         setSelectedCategoryId((prev) => prev || metaRes.categories[0].category_id);
         setDesignCategory((prev) => prev || metaRes.categories[0].name);
       }
-      if (metaRes.blankProducts.length > 0) {
+      const teeBlanks = metaRes.blankProducts.filter((b) => isTShirtBlank(b.name));
+      const usableBlanks = teeBlanks.length > 0 ? teeBlanks : metaRes.blankProducts;
+      if (usableBlanks.length > 0) {
         setSelectedBlankId((prev) =>
-          metaRes.blankProducts.some((b) => b.blank_product_id === prev)
+          usableBlanks.some((b) => b.blank_product_id === prev)
             ? prev
-            : metaRes.blankProducts[0].blank_product_id,
+            : usableBlanks[0].blank_product_id,
         );
       }
       setLiveDesigns(desRes.items.map((row, idx) => mapApiDesignToUi(row, idx)));
@@ -212,7 +256,7 @@ export function Designer({
   }, [backendOnline]);
 
   const myItems =
-    backendOnline && liveDesigns !== null ? liveDesigns : getDesignsForOwner(items, "Linh Nguyễn");
+    backendOnline && liveDesigns !== null ? liveDesigns : getDesignsForOwner(items, "DrMonekers");
 
   const filteredItems = myItems.filter(
     (item) =>
@@ -223,11 +267,16 @@ export function Designer({
 
   const blankOptions =
     meta && meta.blankProducts.length > 0
-      ? meta.blankProducts.map((b) => ({ id: b.blank_product_id, name: b.name }))
+      ? (() => {
+          const teeOnly = meta.blankProducts.filter((b) => isTShirtBlank(b.name));
+          const pool = teeOnly.length > 0 ? teeOnly : meta.blankProducts;
+          return pool.map((b) => ({ id: b.blank_product_id, name: b.name }));
+        })()
       : FALLBACK_BLANKS;
 
   const currentBlankName =
     blankOptions.find((b) => b.id === selectedBlankId)?.name || blankOptions[0]?.name || "";
+  const selectedGarmentSpec = resolveGarmentFromBlankName(currentBlankName);
 
   const currentCheck = FILE_PRESETS[filePreset];
   const isFileValid = backendOnline
@@ -238,6 +287,10 @@ export function Designer({
       currentCheck.dimOk &&
       currentCheck.dpiOk &&
       currentCheck.dupOk;
+
+  const canProceedStep2 = Boolean(
+    isFileValid || (selectedRealFile && selectedRealFile.size <= 20 * 1024 * 1024),
+  );
 
   const startNewUpload = (step: 1 | 2 | 3 = 1) => {
     setEditingDesignId(null);
@@ -254,6 +307,9 @@ export function Designer({
     setBasePrice(329000);
     setFilePreset("valid");
     setFileUploaded(!backendOnline);
+    setFrontEnabled(true);
+    setBackEnabled(false);
+    setBackPreviewSrc(null);
     setWizardStep(step);
     setWizardNotice("");
     setActive(step === 2 ? "Mockup 2D" : "Tải mẫu mới");
@@ -277,7 +333,10 @@ export function Designer({
     setBasePrice(item.basePrice || 329000);
     setDesignLicense(item.license || "Tôi là tác giả và sở hữu toàn bộ bản quyền");
     setFilePreset("valid");
-    setFileUploaded(false);
+    setFileUploaded(item.status === "Bản nháp" && Boolean(item.image));
+    setFrontEnabled(true);
+    setBackEnabled(false);
+    setBackPreviewSrc(null);
     setWizardStep(1);
     setWizardNotice(`Đang tạo phiên bản v${(item.versionNo || 1) + 1} cho "${item.name}"`);
     setActive("Tải mẫu mới");
@@ -355,23 +414,50 @@ export function Designer({
     }
   };
 
+  const handleBackFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBackPreviewSrc(URL.createObjectURL(file));
+    setBackEnabled(true);
+    setMockupSide("Mặt sau");
+    e.target.value = "";
+  };
+
   const handleSaveMockupStep2 = async () => {
     setStepError("");
+    if (!frontEnabled && !backEnabled) {
+      setStepError("Vui lòng bật ít nhất 1 mặt in (Mặt trước hoặc Mặt sau) trước khi lưu.");
+      return;
+    }
     if (backendOnline && uploadedApiDesignId) {
       setSavingMockup(true);
       try {
         const swatchName =
           COLOR_SWATCHES.find((c) => c.hex === activePreviewColor)?.name || "Đen Classic";
-        await saveDesignerMockupApi(uploadedApiDesignId, {
-          blankProductId: selectedBlankId,
-          placement: mockupSide === "Mặt sau" ? "BACK" : "FRONT",
-          color: swatchName,
-          scale: Number((scale / 100).toFixed(2)),
-          offsetX,
-          offsetY,
-          rotationDeg,
-          isPrimary: true,
-        });
+        if (frontEnabled) {
+          await saveDesignerMockupApi(uploadedApiDesignId, {
+            blankProductId: selectedBlankId,
+            placement: "FRONT",
+            color: swatchName,
+            scale: Number((scale / 100).toFixed(2)),
+            offsetX,
+            offsetY,
+            rotationDeg,
+            isPrimary: true,
+          });
+        }
+        if (backEnabled) {
+          await saveDesignerMockupApi(uploadedApiDesignId, {
+            blankProductId: selectedBlankId,
+            placement: "BACK",
+            color: swatchName,
+            scale: Number((scale / 100).toFixed(2)),
+            offsetX,
+            offsetY,
+            rotationDeg,
+            isPrimary: !frontEnabled,
+          });
+        }
       } catch (err) {
         setStepError(
           err instanceof ApiClientError ? err.message : "Không thể lưu cấu hình mockup 2D.",
@@ -465,7 +551,7 @@ export function Designer({
             description: designDescription.trim() || design.description,
             basePrice,
             date: formattedDate,
-            submitted: targetStatus === "Chờ duyệt" ? `${formattedDate} · Vừa gửi` : design.submitted,
+            submitted: targetStatus === "Chờ duyệt" ? `${formattedDate} - Vừa gửi` : design.submitted,
             status: targetStatus,
             versionNo: nextVer,
             versions: [
@@ -484,7 +570,7 @@ export function Designer({
             reason: undefined,
             reasonCode: undefined,
             license: designLicense,
-            proof: licenseUploaded ? "license-commercial.pdf · 1,8 MB" : design.proof,
+            proof: licenseUploaded ? "license-commercial.pdf - 1,8 MB" : design.proof,
             resolution: "4800 × 5600 px",
             dpi: 300,
             placement: {
@@ -509,7 +595,7 @@ export function Designer({
         description: designDescription.trim() || "Thiết kế áo thun nguyên bản.",
         basePrice,
         date: formattedDate,
-        submitted: targetStatus === "Chờ duyệt" ? `${formattedDate} · Vừa gửi` : undefined,
+        submitted: targetStatus === "Chờ duyệt" ? `${formattedDate} - Vừa gửi` : undefined,
         status: targetStatus,
         versionNo: 1,
         versions: [
@@ -522,9 +608,9 @@ export function Designer({
           },
         ],
         image: realPreviewSrc || photos[2],
-        designer: authUserName || "Linh Nguyễn",
+        designer: authUserName || "DrMonekers",
         license: designLicense,
-        proof: licenseUploaded ? "license-commercial.pdf · 1,8 MB" : "Tự khai báo bản quyền gốc",
+        proof: licenseUploaded ? "license-commercial.pdf - 1,8 MB" : "Tự khai báo bản quyền gốc",
         resolution: "4800 × 5600 px",
         dpi: 300,
         placement: {
@@ -573,17 +659,26 @@ export function Designer({
 
   if (active === "Thư viện mẫu") {
     return (
-      <DashboardShell role="designer" active={active} setActive={setActive} displayName={authUserName}>
+      <DashboardShell
+        role="designer"
+        active={active}
+        setActive={setActive}
+        displayName={authUserName}
+        onOpenArtistShop={
+          onOpenArtistShop ? () => onOpenArtistShop(authUserName || "DrMonekers") : undefined
+        }
+      >
         {pageHead(
           "Kho sáng tạo",
           "Thư viện mẫu thiết kế",
-          "Lọc theo 6 trạng thái chuẩn, xem lịch sử phiên bản và xử lý phản hồi kiểm duyệt.",
+          "Quản lý bộ sưu tập thiết kế theo 6 trạng thái và xử lý phản hồi kiểm duyệt.",
         )}
 
         {signedPreviewLink && (
           <div className="p3-signed-bar" style={{ background: "var(--brand-primary-soft)", borderColor: "var(--brand-primary)", marginBottom: 14 }}>
             <span>
-              <Icon name="lock" size={14} /> Liên kết MinIO 15 phút cho <b>{signedPreviewLink.title}</b>:{" "}
+              <Icon name="lock" size={14} /> Liên kết bảo mật 15 phút cho <b>{signedPreviewLink.title}</b>:{" "}
+              <span title={signedPreviewLink.url}>{shortFileName(signedPreviewLink.url, 28)}</span>
               <a href={signedPreviewLink.url} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", fontWeight: 700 }}>
                 Mở tệp gốc trong tab mới
               </a>
@@ -598,7 +693,10 @@ export function Designer({
           <div className="tc-status-filter-pills">
             <button
               className={statusFilter === "Tất cả" ? "active" : ""}
-              onClick={() => setStatusFilter("Tất cả")}
+              onClick={() => {
+                setStatusFilter("Tất cả");
+                setLibraryPage(1);
+              }}
             >
               Tất cả ({myItems.length})
             </button>
@@ -606,9 +704,12 @@ export function Designer({
               <button
                 key={st}
                 className={statusFilter === st ? "active" : ""}
-                onClick={() => setStatusFilter(st)}
+                onClick={() => {
+                  setStatusFilter(st);
+                  setLibraryPage(1);
+                }}
               >
-                {st} ({countByStatus(st)})
+                {displayDesignStatus(st)} ({countByStatus(st)})
               </button>
             ))}
           </div>
@@ -618,36 +719,39 @@ export function Designer({
               <Icon name="search" size={17} />
               <input
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setLibraryPage(1);
+                }}
                 placeholder="Tìm theo tên thiết kế hoặc tag..."
               />
             </label>
           </div>
 
           <div className="tc-library-cards">
-            {filteredItems.map((item) => (
+            {filteredItems.slice((libraryPage - 1) * 8, libraryPage * 8).map((item) => (
               <article className="tc-design-library-card" key={item.apiDesignId || item.id}>
                 <img src={item.image} alt={item.name} />
                 <div className="tc-design-library-main">
                   <div className="tc-design-library-top">
                     <i className={`tc-status-badge ${designStatusClass(item.status)}`}>
-                      {item.status}
+                      {displayDesignStatus(item.status)}
                     </i>
                     <span className="tc-version-pill">Phiên bản v{item.versionNo || 1}</span>
                     <small>{item.date}</small>
                   </div>
                   <h3>{item.name}</h3>
                   <p>
-                    {item.category} · Giá bán đề xuất:{" "}
+                    {item.category} - Giá bán đề xuất:{" "}
                     <b>{formatPrice(item.basePrice || 329000)}</b>
-                    {typeof item.sales === "number" && ` · Đã bán ${item.sales}`}
+                    {typeof item.sales === "number" && ` - Đã bán ${item.sales}`}
                   </p>
 
                   {item.status === "Từ chối" && item.reason && (
                     <div className="tc-alert-banner danger" style={{ marginTop: "10px" }}>
                       <Icon name="alert" size={16} />
                       <div>
-                        <b>Lý do từ chối ({item.reasonCode || "REVIEW"})</b>
+                        <b>Lý do từ chối ({humanizeStatusOrEnum(item.reasonCode || "REVIEW")})</b>
                         <p>{item.reason}</p>
                       </div>
                     </div>
@@ -665,14 +769,6 @@ export function Designer({
                 </div>
 
                 <div className="tc-design-library-actions">
-                  <button className="outline" onClick={() => setVersionModalDesign(item)}>
-                    Lịch sử phiên bản ({item.versions?.length || 1})
-                  </button>
-                  {backendOnline && item.apiDesignId && (
-                    <button className="outline" onClick={() => openOriginalSignedUrl(item)}>
-                      <Icon name="lock" size={14} /> Xem file gốc (15p)
-                    </button>
-                  )}
                   {(item.status === "Từ chối" || item.status === "Bản nháp") && (
                     <button
                       className="primary dark"
@@ -690,11 +786,19 @@ export function Designer({
               <div className="empty-state">Không tìm thấy thiết kế phù hợp với bộ lọc.</div>
             )}
           </div>
+
+          <PaginationBar
+            page={libraryPage}
+            totalItems={filteredItems.length}
+            pageSize={8}
+            onPageChange={setLibraryPage}
+            itemLabel="mẫu thiết kế"
+          />
         </section>
 
         <Modal open={Boolean(versionModalDesign)} onClose={() => setVersionModalDesign(null)}>
           <p className="page-kicker">Phiên bản bất biến</p>
-          <h2>Lịch sử phiên bản · {versionModalDesign?.name}</h2>
+          <h2>Lịch sử phiên bản - {versionModalDesign?.name}</h2>
           <div className="tc-version-list">
             {(versionModalDesign?.versions || [
               {
@@ -709,7 +813,7 @@ export function Designer({
                 <b>v{ver.versionNo}</b>
                 <div>
                   <span>
-                    {ver.resolution} · {ver.dpi} DPI
+                    {ver.resolution} - {ver.dpi} DPI
                   </span>
                   <small>
                     {ver.createdAt} — {ver.note}
@@ -731,13 +835,21 @@ export function Designer({
   if (active === "Tải mẫu mới" || active === "Mockup 2D") {
     const activeStep = active === "Mockup 2D" ? 2 : wizardStep;
     return (
-      <DashboardShell role="designer" active={active} setActive={setActive} displayName={authUserName}>
+      <DashboardShell
+        role="designer"
+        active={active}
+        setActive={setActive}
+        displayName={authUserName}
+        onOpenArtistShop={
+          onOpenArtistShop ? () => onOpenArtistShop(authUserName || "DrMonekers") : undefined
+        }
+      >
         <div className="dash-head designer-page-head">
           <div>
             <p>{wizardNotice || "Quy trình tạo mẫu 3 bước"}</p>
-            <h1>Upload Wizard & Mockup 2D</h1>
+            <h1>Tải mẫu &amp; Tạo ảnh xem trước</h1>
             <span>
-              Tải tệp thiết kế lên MinIO Private Bucket, kiểm tra 5 tiêu chí kỹ thuật, ghép lên 9 dòng phôi áo và gửi duyệt.
+              Tải tệp thiết kế lên kho lưu trữ bảo mật, kiểm tra tiêu chí in ấn, ghép lên phôi áo và gửi duyệt.
             </span>
           </div>
           <button className="outline" onClick={() => saveOrSubmitDesign("Bản nháp")}>
@@ -748,9 +860,9 @@ export function Designer({
         <div className="tc-wizard-stepper">
           {(
             [
-              [1, "Bước 1 · Tải file & Kiểm tra tự động"],
-              [2, "Bước 2 · Ghép Mockup 2D trên phôi áo"],
-              [3, "Bước 3 · Nhập thông tin & Gửi duyệt"],
+              [1, "Bước 1: Tải file & Kiểm tra tự động"],
+              [2, "Bước 2: Ghép Mockup 2D trên phôi áo"],
+              [3, "Bước 3: Nhập thông tin & Gửi duyệt"],
             ] as const
           ).map(([num, label]) => (
             <button
@@ -839,7 +951,7 @@ export function Designer({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".png,.svg,image/png,image/svg+xml"
+              accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"
               onChange={handleRealFileSelect}
               style={{ display: "none" }}
             />
@@ -855,6 +967,21 @@ export function Designer({
               style={{ cursor: "pointer" }}
               onClick={() => (backendOnline ? fileInputRef.current?.click() : setFileUploaded(true))}
             >
+              {realPreviewSrc && (
+                <img
+                  src={realPreviewSrc}
+                  alt="Xem trước artwork"
+                  style={{
+                    width: 84,
+                    height: 84,
+                    objectFit: "contain",
+                    borderRadius: 8,
+                    border: "1px solid #e5e7eb",
+                    background: "#ffffff",
+                    marginBottom: 8,
+                  }}
+                />
+              )}
               <Icon
                 name={
                   isFileValid
@@ -876,10 +1003,10 @@ export function Designer({
               </h3>
               <p>
                 {uploadedFileStats
-                  ? `${uploadedFileStats.format} · ${uploadedFileStats.widthPx}×${uploadedFileStats.heightPx} px · ${uploadedFileStats.dpi} DPI · ${uploadedFileStats.sizeMb} MB`
+                  ? `${uploadedFileStats.format} - ${uploadedFileStats.widthPx}×${uploadedFileStats.heightPx} px - ${uploadedFileStats.dpi} DPI - ${uploadedFileStats.sizeMb} MB`
                   : selectedRealFile
-                    ? `${(selectedRealFile.size / (1024 * 1024)).toFixed(2)} MB — Bấm "Kiểm tra & Tải lên MinIO" bên dưới`
-                    : "Hỗ trợ PNG nền trong suốt hoặc SVG · Tối đa 20 MB · ≥ 2400×2400 px · ≥ 300 DPI"}
+                    ? `${(selectedRealFile.size / (1024 * 1024)).toFixed(2)} MB — Bấm "Kiểm tra & Tải lên" bên dưới`
+                    : "Hỗ trợ PNG nền trong suốt hoặc SVG - Tối đa 20 MB - ≥ 2400×2400 px - ≥ 300 DPI"}
               </p>
               <button
                 type="button"
@@ -901,8 +1028,8 @@ export function Designer({
                   onClick={uploadAndValidateStep1}
                 >
                   {uploadingFile
-                    ? "Đang kiểm tra 5 tiêu chí & tải lên MinIO..."
-                    : "Kiểm tra 5 tiêu chí & Tải lên MinIO"}
+                    ? "Đang kiểm tra tiêu chí & tải lên..."
+                    : "Kiểm tra & Tải lên"}
                 </button>
               </div>
             )}
@@ -921,7 +1048,7 @@ export function Designer({
                       true,
                     ],
                     ["4. Độ phân giải in ấn (≥ 300 DPI)", `${uploadedFileStats.dpi} DPI`, true],
-                    ["5. Kiểm tra trùng lặp SHA-256", "Không trùng lặp tệp gốc trên PostgreSQL", true],
+                    ["5. Kiểm tra trùng lặp tệp", "Không trùng lặp mẫu đã xuất bản", true],
                   ]
                 : [
                     ["1. Định dạng tệp (PNG nền trong / SVG)", backendOnline ? "Chờ kiểm tra máy chủ" : currentCheck.formatLabel, !backendOnline && currentCheck.formatOk],
@@ -942,10 +1069,22 @@ export function Designer({
             </div>
 
             {(uploadApiError || (!backendOnline && currentCheck.summaryError)) && (
-              <div className="tc-alert-banner danger" style={{ marginTop: "14px" }}>
+              <div
+                className={`tc-alert-banner ${canProceedStep2 ? "warning" : "danger"}`}
+                style={{
+                  marginTop: "14px",
+                  ...(canProceedStep2
+                    ? { background: "#fffbeb", borderColor: "#f59e0b", color: "#92400e" }
+                    : {}),
+                }}
+              >
                 <Icon name="alert" size={18} />
                 <div>
-                  <b>Không thể chuyển sang Bước 2</b>
+                  <b>
+                    {canProceedStep2
+                      ? "Cảnh báo độ phân giải thấp (vẫn xem thử 2D & 3D ở Bước 2)"
+                      : "Không thể chuyển sang Bước 2"}
+                  </b>
                   <p>{uploadApiError || currentCheck.summaryError}</p>
                 </div>
               </div>
@@ -957,13 +1096,13 @@ export function Designer({
               </button>
               <button
                 className="add-main"
-                disabled={!isFileValid}
+                disabled={!canProceedStep2}
                 onClick={() => {
                   setActive("Tải mẫu mới");
                   setWizardStep(2);
                 }}
               >
-                Tiếp tục: Ghép Mockup 2D <Icon name="arrow" />
+                Tiếp tục: Ghép Mockup 2D &amp; 3D <Icon name="arrow" />
               </button>
             </div>
           </section>
@@ -1008,64 +1147,120 @@ export function Designer({
 
               <section className="tc-pr-canvas-area">
                 <div className="tc-pr-canvas-topbar">
-                  <button
-                    type="button"
-                    className="outline"
-                    style={{ padding: "5px 12px", fontSize: 12 }}
-                    onClick={() => {
-                      setOffsetX(0);
-                      setOffsetY(-6);
-                      setScale(100);
-                      setRotationDeg(0);
-                    }}
-                  >
-                    Căn giữa vùng in
-                  </button>
+                  {editorPreviewMode === "2d" ? (
+                    <button
+                      type="button"
+                      className="outline"
+                      style={{ padding: "5px 12px", fontSize: 12 }}
+                      onClick={() => {
+                        setOffsetX(0);
+                        setOffsetY(0);
+                        setScale(100);
+                        setRotationDeg(0);
+                      }}
+                    >
+                      Căn giữa vùng in
+                    </button>
+                  ) : (
+                    <span style={{ fontSize: 12, color: "var(--color-text-secondary)", fontWeight: 600 }}>
+                      Kéo chuột để xoay mô hình 3D 360°
+                    </span>
+                  )}
                   <div className="tc-pr-mode-seg">
                     <button
                       type="button"
-                      className={mockupSide === "Mặt trước" ? "active" : ""}
-                      onClick={() => setMockupSide("Mặt trước")}
+                      className={editorPreviewMode === "2d" ? "active" : ""}
+                      onClick={() => setEditorPreviewMode("2d")}
                     >
-                      Chỉnh sửa
+                      Chỉnh sửa 2D
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setOffsetX(0);
-                        setOffsetY(-6);
-                      }}
+                      className={editorPreviewMode === "3d" ? "active" : ""}
+                      onClick={() => setEditorPreviewMode("3d")}
                     >
-                      Xem trước
+                      Xem 3D 360°
                     </button>
                   </div>
                 </div>
 
                 <div className="tc-pr-stage-center">
-                  <MockupCanvas
-                    shirtColor={activePreviewColor}
-                    artworkSrc={realPreviewSrc || photos[2]}
-                    artworkAlt="Xem trước artwork trên áo"
-                    printSide={mockupSide}
-                    offsetX={offsetX}
-                    offsetY={offsetY}
-                    scale={scale}
-                    rotationDeg={rotationDeg}
-                    showSafeZone
-                  />
+                  {editorPreviewMode === "3d" ? (
+                    <div
+                      style={{
+                        position: "relative",
+                        width: "100%",
+                        height: 430,
+                        borderRadius: 12,
+                        overflow: "hidden",
+                        border: "1px solid var(--color-border)",
+                      }}
+                    >
+                      <Suspense
+                        fallback={
+                          <div style={{ padding: 40, color: "var(--color-text-secondary)", fontSize: 13 }}>
+                            Đang tải mô hình 3D Studio cho Nhà thiết kế...
+                          </div>
+                        }
+                      >
+                        <Shirt3DViewer
+                          shirtColor={activePreviewColor}
+                          garment={selectedGarmentSpec.garment}
+                          blankLabel={currentBlankName}
+                          gender="Unisex"
+                          fabricId={selectedGarmentSpec.fabricId}
+                          frontEnabled={frontEnabled}
+                          backEnabled={backEnabled}
+                          backArtworkSrc={backEnabled ? backPreviewSrc || realPreviewSrc || photos[2] : null}
+                          artwork={{
+                            id: 999,
+                            name: designName || "Mẫu thiết kế mới",
+                            category: designCategory,
+                            designer: authUserName || "DrMonekers",
+                            imageSrc: realPreviewSrc || photos[2],
+                          }}
+                          printSide={mockupSide}
+                        />
+                      </Suspense>
+                    </div>
+                  ) : (
+                    <MockupCanvas
+                      shirtColor={activePreviewColor}
+                      garment={selectedGarmentSpec.garment}
+                      artworkSrc={
+                        mockupSide === "Mặt trước"
+                          ? frontEnabled
+                            ? realPreviewSrc || photos[2]
+                            : null
+                          : backEnabled
+                            ? backPreviewSrc || realPreviewSrc || photos[2]
+                            : null
+                      }
+                      artworkAlt="Xem trước artwork trên áo"
+                      printSide={mockupSide}
+                      offsetX={offsetX}
+                      offsetY={offsetY}
+                      scale={scale}
+                      rotationDeg={rotationDeg}
+                      showSafeZone
+                    />
+                  )}
                 </div>
 
                 <div className="tc-pr-view-pills">
-                  {(["Mặt trước", "Mặt sau"] as const).map((side) => (
-                    <button
-                      key={side}
-                      type="button"
-                      className={mockupSide === side ? "active" : ""}
-                      onClick={() => setMockupSide(side)}
-                    >
-                      {side}
-                    </button>
-                  ))}
+                  {(["Mặt trước", "Mặt sau"] as const).map((side) => {
+                    const hasArt = side === "Mặt trước" ? frontEnabled : backEnabled;
+                    return (
+                      <button
+                        key={side}
+                        type="button"
+                        className={mockupSide === side ? "active" : ""}
+                        onClick={() => setMockupSide(side)}
+                      >
+                        {side} ({hasArt ? "Có hình" : "Trơn"})
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
 
@@ -1073,9 +1268,8 @@ export function Designer({
                 <div className="mockup-title">
                   <div>
                     <p>Cấu hình phôi &amp; vị trí in</p>
-                    <span>Vùng in 35×45 cm · {mockupSide}</span>
+                    <span>Vùng in 35×45 cm - {mockupSide}</span>
                   </div>
-                  <Icon name="edit" size={16} />
                 </div>
 
                 <label className="tc-editor-label">
@@ -1092,6 +1286,90 @@ export function Designer({
                   </select>
                 </label>
 
+                <input
+                  ref={backFileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  onChange={handleBackFileSelect}
+                  style={{ display: "none" }}
+                />
+
+                <div
+                  style={{
+                    marginTop: 12,
+                    padding: 12,
+                    border: "1px solid #e5e7eb",
+                    borderRadius: 8,
+                    background: "#f8fafc",
+                    display: "grid",
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: "#111827" }}>
+                    Vùng in hai mặt
+                  </div>
+                  <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.45 }}>
+                    {frontEnabled && backEnabled
+                      ? "In 2 mặt (Trước + Sau) - Phụ phí mặt thứ 2: +50.000 ₫"
+                      : frontEnabled
+                        ? "In 1 mặt (Mặt trước) - Mặt sau để trơn"
+                        : backEnabled
+                          ? "In 1 mặt (Mặt sau) - Mặt trước để trơn"
+                          : "Chưa chọn mặt in nào"}
+                  </div>
+                  {mockupSide === "Mặt trước" ? (
+                    <button
+                      type="button"
+                      className="outline"
+                      style={{ height: 34, fontSize: 12.5, padding: "0 10px" }}
+                      onClick={() => setFrontEnabled((v) => !v)}
+                    >
+                      {frontEnabled ? "Để trơn mặt trước" : "Đặt hình lên mặt trước"}
+                    </button>
+                  ) : !backEnabled ? (
+                    <div style={{ display: "grid", gap: 6 }}>
+                      <button
+                        type="button"
+                        className="outline"
+                        style={{ height: 34, fontSize: 12.5, padding: "0 10px" }}
+                        onClick={() => setBackEnabled(true)}
+                      >
+                        Dùng ảnh mặt trước
+                      </button>
+                      <button
+                        type="button"
+                        className="outline"
+                        style={{ height: 34, fontSize: 12.5, padding: "0 10px" }}
+                        onClick={() => backFileInputRef.current?.click()}
+                      >
+                        Tải ảnh riêng mặt sau
+                      </button>
+                    </div>
+                  ) : (
+                    <div style={{ display: "grid", gap: 6 }}>
+                      <button
+                        type="button"
+                        className="outline"
+                        style={{ height: 34, fontSize: 12.5, padding: "0 10px" }}
+                        onClick={() => backFileInputRef.current?.click()}
+                      >
+                        Đổi ảnh mặt sau
+                      </button>
+                      <button
+                        type="button"
+                        className="outline"
+                        style={{ height: 34, fontSize: 12.5, padding: "0 10px" }}
+                        onClick={() => {
+                          setBackEnabled(false);
+                          setBackPreviewSrc(null);
+                        }}
+                      >
+                        Để trơn mặt sau
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <div className="tc-selling-colors-block">
                   <span>Màu phôi bán ra ({sellingColors.length} màu đã chọn)</span>
                   <div className="tc-pr-swatch-circles">
@@ -1105,7 +1383,13 @@ export function Designer({
                           className={`tc-pr-circle-swatch ${enabled ? "enabled" : ""} ${
                             activePreviewColor === c.hex ? "previewing" : ""
                           }`}
-                          style={{ backgroundColor: c.hex }}
+                          style={{
+                            backgroundColor: c.hex,
+                            color:
+                              c.hex.toUpperCase() === "#F8FAFC" || c.hex.toUpperCase() === "#FFFFFF"
+                                ? "#111827"
+                                : "#ffffff",
+                          }}
                           onClick={() => toggleSellingColor(c.hex)}
                         >
                           {enabled && <Icon name="check" size={12} />}
@@ -1115,61 +1399,88 @@ export function Designer({
                   </div>
                 </div>
 
-                <div className="tc-sliders-box">
-                  <label>
-                    Dịch ngang (X): <b>{offsetX} px</b>
-                    <input
-                      type="range"
-                      min={-40}
-                      max={40}
-                      value={offsetX}
-                      onChange={(e) => setOffsetX(Number(e.target.value))}
-                    />
-                  </label>
-                  <label>
-                    Dịch dọc (Y): <b>{offsetY} px</b>
-                    <input
-                      type="range"
-                      min={-40}
-                      max={40}
-                      value={offsetY}
-                      onChange={(e) => setOffsetY(Number(e.target.value))}
-                    />
-                  </label>
-                  <label>
-                    Tỉ lệ hình in: <b>{scale}%</b>
-                    <input
-                      type="range"
-                      min={60}
-                      max={130}
-                      value={scale}
-                      onChange={(e) => setScale(Number(e.target.value))}
-                    />
-                  </label>
-                  <label>
-                    Góc xoay: <b>{rotationDeg}°</b>
-                    <input
-                      type="range"
-                      min={-15}
-                      max={15}
-                      value={rotationDeg}
-                      onChange={(e) => setRotationDeg(Number(e.target.value))}
-                    />
-                  </label>
-                </div>
+                {(mockupSide === "Mặt trước" ? frontEnabled : backEnabled) && (
+                  <div
+                    className="tc-sliders-box"
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: 10,
+                    }}
+                  >
+                    <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+                      <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span>Dịch X</span>
+                        <b>{offsetX} px</b>
+                      </span>
+                      <input
+                        type="range"
+                        min={-40}
+                        max={40}
+                        value={offsetX}
+                        onChange={(e) => setOffsetX(Number(e.target.value))}
+                      />
+                    </label>
+                    <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+                      <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span>Dịch Y</span>
+                        <b>{offsetY} px</b>
+                      </span>
+                      <input
+                        type="range"
+                        min={-40}
+                        max={40}
+                        value={offsetY}
+                        onChange={(e) => setOffsetY(Number(e.target.value))}
+                      />
+                    </label>
+                    <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+                      <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span>Tỉ lệ</span>
+                        <b>{scale}%</b>
+                      </span>
+                      <input
+                        type="range"
+                        min={60}
+                        max={130}
+                        value={scale}
+                        onChange={(e) => setScale(Number(e.target.value))}
+                      />
+                    </label>
+                    <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+                      <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span>Góc xoay</span>
+                        <b>{rotationDeg}°</b>
+                      </span>
+                      <input
+                        type="range"
+                        min={-15}
+                        max={15}
+                        value={rotationDeg}
+                        onChange={(e) => setRotationDeg(Number(e.target.value))}
+                      />
+                    </label>
+                  </div>
+                )}
               </aside>
             </div>
 
             <div className="tc-pr-bottom-bar">
-              <div className="tc-pr-zoom-pill">
-                <button type="button" onClick={() => setScale((s) => Math.max(60, s - 10))}>
-                  −
-                </button>
-                <span>{scale}%</span>
-                <button type="button" onClick={() => setScale((s) => Math.min(130, s + 10))}>
-                  +
-                </button>
-              </div>
+              {editorPreviewMode === "2d" ? (
+                <div className="tc-pr-zoom-pill">
+                  <button type="button" onClick={() => setScale((s) => Math.max(60, s - 10))}>
+                    −
+                  </button>
+                  <span>{scale}%</span>
+                  <button type="button" onClick={() => setScale((s) => Math.min(130, s + 10))}>
+                    +
+                  </button>
+                </div>
+              ) : (
+                <span style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>
+                  Xem trước 3D theo phôi áo đã chọn
+                </span>
+              )}
               <div style={{ display: "flex", gap: 10 }}>
                 <button
                   type="button"
@@ -1199,8 +1510,8 @@ export function Designer({
             <div className="form-section-title">
               <span>03</span>
               <div>
-                <h2>Thông tin sản phẩm, Giá bán & Khai báo bản quyền</h2>
-                <p>Hoàn tất thông tin hiển thị tại Storefront và gửi đội ngũ kiểm duyệt SHTT.</p>
+                <h2>Thông tin sản phẩm, Giá bán &amp; Khai báo bản quyền</h2>
+                <p>Hoàn tất thông tin hiển thị tại Cửa hàng và gửi đội ngũ kiểm duyệt bản quyền.</p>
               </div>
             </div>
 
@@ -1240,8 +1551,34 @@ export function Designer({
                   onChange={(e) => setBasePrice(Number(e.target.value))}
                 />
               </label>
+              <div
+                className="full"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                  gap: 10,
+                  padding: "12px 14px",
+                  background: "#f0fdfa",
+                  border: "1px solid #99f6e4",
+                  borderRadius: 8,
+                  fontSize: 13,
+                }}
+              >
+                <div>
+                  <small style={{ display: "block", color: "#475569" }}>Giá bán đề xuất</small>
+                  <b>{formatPrice(basePrice || 0)}</b>
+                </div>
+                <div>
+                  <small style={{ display: "block", color: "#475569" }}>Hoa hồng tác giả (18%)</small>
+                  <b style={{ color: "#007d80" }}>{formatPrice(Math.round((basePrice || 0) * 0.18))} / áo</b>
+                </div>
+                <div>
+                  <small style={{ display: "block", color: "#475569" }}>Ước tính khi bán 10 áo</small>
+                  <b>{formatPrice(Math.round((basePrice || 0) * 0.18) * 10)}</b>
+                </div>
+              </div>
               <label className="full">
-                Từ khóa tìm kiếm (Tags)
+                Từ khóa tìm kiếm
                 <input
                   value={designTags}
                   onChange={(e) => setDesignTags(e.target.value)}
@@ -1261,7 +1598,7 @@ export function Designer({
                 <select value={designLicense} onChange={(e) => setDesignLicense(e.target.value)}>
                   <option>Tôi là tác giả và sở hữu toàn bộ bản quyền</option>
                   <option>Tôi có giấy phép thương mại hợp lệ</option>
-                  <option>Artwork thuộc phạm vi công cộng (CC0)</option>
+                  <option>Tác phẩm thuộc phạm vi công cộng</option>
                 </select>
               </label>
             </div>
@@ -1280,7 +1617,7 @@ export function Designer({
                     : "Tải lên tài liệu chứng minh bản quyền (nếu có)"}
                 </b>
                 <small>
-                  {licenseUploaded ? "Đã đính kèm hồ sơ" : "PDF, JPG hoặc PNG · Tối đa 10 MB"}
+                  {licenseUploaded ? "Đã đính kèm hồ sơ" : "PDF, JPG hoặc PNG - Tối đa 10 MB"}
                 </small>
               </span>
             </button>
@@ -1312,7 +1649,7 @@ export function Designer({
               <Icon name="check" size={15} /> Đạt 5/5 tiêu chí kỹ thuật tệp in (≥ 300 DPI)
             </li>
             <li>
-              <Icon name="check" size={15} /> Mockup {currentBlankName} · {sellingColors.length} màu bán ra
+              <Icon name="check" size={15} /> Mockup {currentBlankName} - {sellingColors.length} màu bán ra
             </li>
             <li>
               <Icon name="check" size={15} /> Giá bán đề xuất: {formatPrice(basePrice)}
@@ -1338,14 +1675,22 @@ export function Designer({
   if (active === "Trạng thái duyệt") {
     const attentionList = myItems.filter((item) => item.status !== "Bản nháp");
     return (
-      <DashboardShell role="designer" active={active} setActive={setActive} displayName={authUserName}>
+      <DashboardShell
+        role="designer"
+        active={active}
+        setActive={setActive}
+        displayName={authUserName}
+        onOpenArtistShop={
+          onOpenArtistShop ? () => onOpenArtistShop(authUserName || "DrMonekers") : undefined
+        }
+      >
         {pageHead(
           "Trung tâm kiểm duyệt",
           "Theo dõi kết quả xét duyệt & Hậu kiểm bản quyền",
-          "Cập nhật trực tiếp trạng thái Chờ duyệt, Đang kiểm duyệt, Từ chối và Đã gỡ (SHTT).",
+          "Cập nhật trực tiếp trạng thái Chờ duyệt, Đang kiểm duyệt, Từ chối và Đã gỡ (Vi phạm bản quyền).",
         )}
         <section className="designer-panel review-list">
-          {attentionList.map((item) => (
+          {attentionList.slice((approvalPage - 1) * 8, approvalPage * 8).map((item) => (
             <article
               className={`review-card ${
                 item.status === "Từ chối" || item.status === "Đã gỡ (SHTT)" ? "rejected" : ""
@@ -1356,15 +1701,15 @@ export function Designer({
               <div className="review-card-main">
                 <div>
                   <i className={`tc-status-badge ${designStatusClass(item.status)}`}>
-                    {item.status}
+                    {displayDesignStatus(item.status)}
                   </i>
                   <small>
-                    Phiên bản v{item.versionNo || 1} · {item.date}
+                    Phiên bản v{item.versionNo || 1} - {item.date}
                   </small>
                 </div>
                 <h3>{item.name}</h3>
                 <p>
-                  {item.category} · {formatPrice(item.basePrice || 329000)}
+                  {item.category} - {formatPrice(item.basePrice || 329000)}
                 </p>
                 {item.reason && (
                   <blockquote>
@@ -1373,7 +1718,7 @@ export function Designer({
                       <b>
                         {item.status === "Đã gỡ (SHTT)"
                           ? "Thông báo gỡ vi phạm bản quyền"
-                          : `Lý do từ chối (${item.reasonCode || "REVIEW"})`}
+                          : `Lý do từ chối (${humanizeStatusOrEnum(item.reasonCode || "REVIEW")})`}
                       </b>
                       {item.reason}
                     </span>
@@ -1391,13 +1736,20 @@ export function Designer({
                 ) : item.status === "Đã gỡ (SHTT)" ? (
                   <span className="tc-status-badge status-fail">Đã ẩn khỏi cửa hàng</span>
                 ) : (
-                  <span className="review-time">
-                    <Icon name="clock" size={16} /> {item.status}
+                  <span className="review-time" style={{ fontSize: 12.5, color: "var(--color-text-secondary)" }}>
+                    Phiên bản v{item.versionNo || 1}
                   </span>
                 )}
               </div>
             </article>
           ))}
+          <PaginationBar
+            page={approvalPage}
+            totalItems={attentionList.length}
+            pageSize={8}
+            onPageChange={setApprovalPage}
+            itemLabel="hồ sơ duyệt"
+          />
         </section>
       </DashboardShell>
     );
@@ -1405,34 +1757,50 @@ export function Designer({
 
   if (active === "Thu nhập tác giả") {
     const sum = earnings?.summary;
+    const formatLedgerNote = (rawNote?: string | null, entryType?: string) => {
+      if (!rawNote) return humanizeStatusOrEnum(entryType);
+      return rawNote
+        .replace(/Hoa hồng Designer giữ Escrow T\+7/gi, "Hoa hồng thiết kế (18%) - Chờ hết hạn đổi trả 7 ngày")
+        .replace(/Escrow T\+7/gi, "Chờ đối soát 7 ngày");
+    };
     return (
-      <DashboardShell role="designer" active={active} setActive={setActive} displayName={authUserName}>
+      <DashboardShell
+        role="designer"
+        active={active}
+        setActive={setActive}
+        displayName={authUserName}
+        onOpenArtistShop={
+          onOpenArtistShop ? () => onOpenArtistShop(authUserName || "DrMonekers") : undefined
+        }
+      >
         {pageHead(
-          "Dòng tiền bản quyền Printify / Escrow T+7",
+          "Thu nhập tác giả (Đối soát sau 7 ngày)",
           "Thu nhập Tác giả & Lịch sử Chi trả",
-          "Theo dõi hoa hồng tạm giữ 7 ngày, số dư khả dụng và kỳ chi trả ngày 15 (tối thiểu 200.000đ).",
+          "Hoa hồng 18% mỗi áo bán ra được tạm giữ 7 ngày sau khi giao thành công (tránh hoàn/đổi trả), sau đó mở khóa chi trả vào ngày 15 hàng tháng (tối thiểu 200.000 ₫).",
         )}
 
         <div className="metric-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
           <div>
-            <span>Tạm giữ (Đối soát 7 ngày)</span>
+            <span>Tiền chờ đối soát (7 ngày)</span>
             <b>{formatPrice(sum?.onHoldAmount || 0)}</b>
-            <small>Giải ngân tự động sau T+7 ngày giao</small>
+            <small>Hoa hồng 18% tạm giữ 7 ngày sau khi giao để đảm bảo không phát sinh đổi/trả.</small>
           </div>
           <div className="accent">
-            <span>Khả dụng chi trả</span>
+            <span>Số dư có thể rút</span>
             <b>{formatPrice(sum?.availableAmount || 0)}</b>
-            <small>Ngưỡng chuyển khoản: {formatPrice(sum?.minThreshold || 200000)}</small>
+            <small>Tự động chuyển khoản ngày 15 hàng tháng khi đạt tối thiểu {formatPrice(sum?.minThreshold || 200000)}.</small>
           </div>
           <div>
-            <span>Đã chuyển khoản thành công</span>
+            <span>Tổng đã thanh toán</span>
             <b>{formatPrice(sum?.settledAmount || 0)}</b>
-            <small>{sum?.totalUnitsSold || 0} áo đã bán thực tế</small>
+            <small>Đã chuyển về tài khoản ngân hàng - {sum?.totalUnitsSold || 0} áo đã bán.</small>
           </div>
           <div>
-            <span>Truy thu bản quyền</span>
-            <b style={{ color: "var(--color-danger)" }}>−{formatPrice(sum?.clawbackAmount || 0)}</b>
-            <small>Cấn trừ đơn vi phạm sau in (nếu có)</small>
+            <span>Khấu trừ hoàn / vi phạm</span>
+            <b style={{ color: (sum?.clawbackAmount || 0) > 0 ? "var(--color-danger)" : "var(--color-text)" }}>
+              {(sum?.clawbackAmount || 0) > 0 ? `−${formatPrice(sum?.clawbackAmount || 0)}` : formatPrice(0)}
+            </b>
+            <small>Chỉ phát sinh nếu đơn hàng bị hoàn tiền do vi phạm bản quyền.</small>
           </div>
         </div>
 
@@ -1449,29 +1817,36 @@ export function Designer({
             </p>
           ) : (
             <div className="admin-table-wrap">
-              <div className="admin-order-row admin-table-head" style={{ gridTemplateColumns: "130px 1.2fr 120px 150px 160px" }}>
+              <div className="admin-order-row admin-table-head" style={{ gridTemplateColumns: "140px 1.4fr 130px 160px 130px", minWidth: 700 }}>
                 <span>Mã đơn</span>
                 <span>Nội dung</span>
                 <span>Số tiền</span>
                 <span>Trạng thái</span>
-                <span>Mở khóa T+7</span>
+                <span>Ngày mở khóa</span>
               </div>
-              {earnings!.ledgerEntries.map((row) => (
-                <div key={row.ledger_entry_id} className="admin-order-row" style={{ gridTemplateColumns: "130px 1.2fr 120px 150px 160px" }}>
-                  <b>{row.order_code}</b>
-                  <span>{row.note || row.entry_type}</span>
+              {earnings!.ledgerEntries.slice((earningsPage - 1) * 10, earningsPage * 10).map((row) => (
+                <div key={row.ledger_entry_id} className="admin-order-row" style={{ gridTemplateColumns: "140px 1.4fr 130px 160px 130px", minWidth: 700 }}>
+                  <b title={row.order_code}>{shortId(row.order_code, 14)}</b>
+                  <span>{formatLedgerNote(row.note, row.entry_type)}</span>
                   <b>
                     {row.direction === "DEBIT" ? "−" : "+"}
                     {formatPrice(Number(row.amount))}
                   </b>
                   <i className={`p3-badge ${row.settlement_status === "SETTLED" ? "packed" : row.settlement_status === "AVAILABLE" ? "info" : "warning"}`}>
-                    {row.settlement_status}
+                    {humanizeStatusOrEnum(row.settlement_status)}
                   </i>
                   <small>{row.hold_until ? new Date(row.hold_until).toLocaleDateString("vi-VN") : "—"}</small>
                 </div>
               ))}
             </div>
           )}
+          <PaginationBar
+            page={earningsPage}
+            totalItems={earnings?.ledgerEntries.length || 0}
+            pageSize={10}
+            onPageChange={setEarningsPage}
+            itemLabel="bút toán"
+          />
         </section>
       </DashboardShell>
     );
@@ -1483,16 +1858,42 @@ export function Designer({
     (earnings?.summary.settledAmount || 0);
 
   return (
-    <DashboardShell role="designer" active={active} setActive={setActive} displayName={authUserName}>
+    <DashboardShell
+      role="designer"
+      active={active}
+      setActive={setActive}
+      displayName={authUserName}
+      onOpenArtistShop={
+        onOpenArtistShop ? () => onOpenArtistShop(authUserName || "DrMonekers") : undefined
+      }
+    >
       <div className="dash-head">
         <div>
-          <p>Chào {authUserName ? authUserName.split(" ").slice(-1)[0] : "bạn"}</p>
+          <p>Xin chào, {authUserName || "Nhà thiết kế"}</p>
           <h1>Không gian sáng tạo Designer</h1>
           <span>Tổng quan bộ sưu tập theo 6 trạng thái chuẩn trên TeeCraft.</span>
         </div>
-        <button className="primary dark" onClick={() => startNewUpload(1)}>
-          <Icon name="plus" /> Tải mẫu mới
-        </button>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          {onOpenArtistShop && (
+            <button
+              type="button"
+              className="outline"
+              onClick={() => onOpenArtistShop(authUserName || "DrMonekers")}
+            >
+              Xem gian hàng tác giả ↗
+            </button>
+          )}
+          <button className="primary dark" onClick={() => startNewUpload(1)}>
+            <Icon name="plus" /> Tải mẫu mới
+          </button>
+        </div>
+      </div>
+
+      <div className="tc-designer-flow-strip">
+        <b>Quy trình đưa mẫu mới lên sàn:</b>
+        <span>1. Tải file &amp; ghép phôi áo →</span>
+        <span>2. Gửi kiểm duyệt bản quyền →</span>
+        <span>3. Tự động mở bán trên Cửa hàng &amp; Gian hàng tác giả của bạn</span>
       </div>
 
       <div className="tc-designer-kpi-6">
@@ -1505,7 +1906,7 @@ export function Designer({
               setActive("Thư viện mẫu");
             }}
           >
-            <i className={`tc-status-badge ${designStatusClass(st)}`}>{st}</i>
+            <i className={`tc-status-badge ${designStatusClass(st)}`}>{displayDesignStatus(st)}</i>
             <b>{String(countByStatus(st)).padStart(2, "0")}</b>
             <small>Xem danh sách →</small>
           </button>
@@ -1527,11 +1928,11 @@ export function Designer({
                 <img src={x.image} alt={x.name} />
                 <span>
                   <b>
-                    {x.name} <small style={{ fontWeight: 500 }}>· v{x.versionNo || 1}</small>
+                    {x.name} <small style={{ fontWeight: 500 }}>v{x.versionNo || 1}</small>
                   </b>
                   <small>Cập nhật {x.date}</small>
                 </span>
-                <i className={`tc-status-badge ${designStatusClass(x.status)}`}>{x.status}</i>
+                <i className={`tc-status-badge ${designStatusClass(x.status)}`}>{displayDesignStatus(x.status)}</i>
                 <button onClick={() => setActive("Thư viện mẫu")}>•••</button>
               </div>
             ))}
@@ -1541,7 +1942,7 @@ export function Designer({
         <section className="panel">
           <div className="panel-head">
             <div>
-              <p>Thống kê thực tế từ PostgreSQL</p>
+              <p>Thống kê cửa hàng</p>
               <h2>Hiệu suất &amp; Hoa hồng</h2>
             </div>
             <button onClick={() => setActive("Thu nhập tác giả")}>Chi tiết sổ cái</button>
@@ -1556,7 +1957,7 @@ export function Designer({
               <span>Tổng hoa hồng ghi nhận ({earnings?.summary.totalUnitsSold || 0} áo đã bán)</span>
               <b>{backendOnline ? formatPrice(totalRoyaltyEarned) : "38.420.000 ₫"}</b>
               <small>
-                Khả dụng: {formatPrice(earnings?.summary.availableAmount || 0)} · Tạm giữ T+7:{" "}
+                Khả dụng: {formatPrice(earnings?.summary.availableAmount || 0)} | Đang giữ 7 ngày:{" "}
                 {formatPrice(earnings?.summary.onHoldAmount || 0)}
               </small>
             </div>

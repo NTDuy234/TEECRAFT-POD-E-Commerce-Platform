@@ -1,6 +1,13 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Role, View } from "../../app/navigation";
-import { canRoleAccessPortal, roleToPortal, type ApiAuthUser } from "../../services/api.client";
+import { formatPrice, products as baseProducts, type Product } from "../../data/products.mock";
+import {
+  canRoleAccessPortal,
+  fetchShopProductsApi,
+  roleToPortal,
+  type ApiAuthUser,
+} from "../../services/api.client";
+import { mapApiProductToUiProduct } from "../../services/catalog.adapter";
 import { Icon } from "../ui/Icon";
 
 export function Header({
@@ -11,11 +18,15 @@ export function Header({
   cartCount,
   setView,
   view,
-  demoMode,
-  setDemoMode,
+  demoMode: _demoMode,
+  setDemoMode: _setDemoMode,
   backendOnline = false,
-  backendProductCount = null,
-  onSearchClick,
+  backendProductCount: _backendProductCount = null,
+  catalogProducts = baseProducts,
+  onSelectProduct,
+  onSearchClick: _onSearchClick,
+  onFilterProducts,
+  onCartClick,
 }: {
   role: Role;
   setRole: (r: Role) => void;
@@ -28,9 +39,78 @@ export function Header({
   setDemoMode: (v: boolean) => void;
   backendOnline?: boolean;
   backendProductCount?: number | null;
+  catalogProducts?: Product[];
+  onSelectProduct?: (id: number, prodObj?: Product) => void;
   onSearchClick?: () => void;
+  onFilterProducts?: (preset: { category?: string; sort?: string; search?: string }) => void;
+  onCartClick?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Product[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const tFocus = window.setTimeout(() => searchInputRef.current?.focus(), 40);
+    return () => window.clearTimeout(tFocus);
+  }, [searchOpen]);
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!searchOpen || q.length < 2) {
+      setSearchResults([]);
+      setSearchLoading(false);
+      return;
+    }
+
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (!backendOnline) {
+        const lower = q.toLowerCase();
+        setSearchResults(
+          catalogProducts
+            .filter(
+              (p) =>
+                p.name.toLowerCase().includes(lower) ||
+                p.designer.toLowerCase().includes(lower),
+            )
+            .slice(0, 6),
+        );
+        return;
+      }
+      setSearchLoading(true);
+      fetchShopProductsApi({ search: q, page: 1, pageSize: 6 })
+        .then((res) => {
+          if (!active) return;
+          setSearchResults(res.items.map((it, idx) => mapApiProductToUiProduct(it, idx)));
+        })
+        .catch(() => {
+          if (active) setSearchResults([]);
+        })
+        .finally(() => {
+          if (active) setSearchLoading(false);
+        });
+    }, 220);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [searchOpen, searchQuery, backendOnline, catalogProducts]);
+
+  const handleSubmitSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    if (onFilterProducts) {
+      onFilterProducts({ search: q });
+    } else {
+      setView("products");
+    }
+  };
 
   const staffPortal = authUser ? roleToPortal(authUser.role) : "store";
   const isStaff = staffPortal !== "store" && canRoleAccessPortal(staffPortal, authUser?.role);
@@ -46,6 +126,7 @@ export function Header({
   return (
     <>
       {role === "store" ? (
+        <>
         <header className="teefury-header">
           <button
             className="mobile-menu"
@@ -59,30 +140,34 @@ export function Header({
             <b>.</b>
           </button>
           <nav className={open ? "open" : ""}>
-            <button
-              onClick={() => {
-                setView("home");
-                setOpen(false);
-              }}
-              className={view === "home" ? "active" : ""}
-            >
-              Trang chủ
-            </button>
-            <button
-              onClick={() => {
-                setView("products");
-                setOpen(false);
-              }}
-              className={view === "products" || view === "detail" ? "active" : ""}
-            >
-              Áo thun POD
-            </button>
+            {[
+              { label: "Sản phẩm", preset: { category: "Tất cả", sort: "popular" } },
+              { label: "Anime", preset: { category: "Anime & Manga" } },
+              { label: "Gaming", preset: { category: "Gaming & Pop Culture" } },
+              { label: "Phim ảnh", preset: { category: "Phim ảnh & Văn hóa đại chúng" } },
+              { label: "Nghệ thuật", preset: { category: "Nghệ thuật & Minh họa" } },
+              { label: "Thiên nhiên", preset: { category: "Thiên nhiên & Động vật" } },
+            ].map((navItem) => (
+              <button
+                key={navItem.label}
+                onClick={() => {
+                  if (onFilterProducts) {
+                    onFilterProducts(navItem.preset);
+                  } else {
+                    setView("products");
+                  }
+                  setOpen(false);
+                }}
+              >
+                {navItem.label}
+              </button>
+            ))}
             <button
               onClick={() => {
                 setView("tracking");
                 setOpen(false);
               }}
-              className={view === "tracking" ? "active" : ""}
+              className={`show-mobile-only ${view === "tracking" ? "active" : ""}`}
             >
               Tra cứu đơn
             </button>
@@ -91,7 +176,7 @@ export function Header({
                 setView("returns");
                 setOpen(false);
               }}
-              className={view === "returns" ? "active" : ""}
+              className={`show-mobile-only ${view === "returns" ? "active" : ""}`}
             >
               Đổi trả
             </button>
@@ -130,9 +215,11 @@ export function Header({
 
           <div className="header-actions teefury-actions">
             <button
+              type="button"
               aria-label="Tìm kiếm sản phẩm"
+              aria-expanded={searchOpen}
               title="Tìm kiếm"
-              onClick={() => (onSearchClick ? onSearchClick() : setView("products"))}
+              onClick={() => setSearchOpen((prev) => !prev)}
             >
               <Icon name="search" size={17} />
             </button>
@@ -149,7 +236,7 @@ export function Header({
             <button
               aria-label="Giỏ hàng"
               title="Giỏ hàng"
-              onClick={() => setView("cart")}
+              onClick={() => (onCartClick ? onCartClick() : setView("cart"))}
               className="cart-icon"
             >
               <Icon name="bag" size={17} />
@@ -159,30 +246,34 @@ export function Header({
             {authUser ? (
               <div className="hide-mobile tc-header-auth-bar">
                 {isStaff && (
-                  <button
-                    type="button"
-                    className="tc-header-pill tc-header-pill-cta"
-                    onClick={() => switchRole(staffPortal)}
-                  >
-                    {staffPortal === "designer"
-                      ? "Kênh Thiết kế"
-                      : staffPortal === "factory"
-                        ? "Cổng Xưởng in"
-                        : "Trang Quản trị"}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="tf-header-link tf-header-link-bold"
+                      onClick={() => switchRole(staffPortal)}
+                    >
+                      {staffPortal === "designer"
+                        ? "Kênh Thiết kế"
+                        : staffPortal === "factory"
+                          ? "Cổng Xưởng in"
+                          : "Trang Quản trị"}
+                    </button>
+                    <span className="tf-header-sep" aria-hidden="true">
+                      |
+                    </span>
+                  </>
                 )}
                 <button
                   type="button"
-                  className="tc-header-pill tc-header-pill-glass"
+                  aria-label="Hồ sơ & Sổ địa chỉ"
+                  title={`${authUser.fullName} — Hồ sơ & Sổ địa chỉ`}
                   onClick={() => setView("account")}
-                  title="Hồ sơ & Sổ địa chỉ"
                 >
-                  <Icon name="user" size={14} />
-                  <span>{authUser.fullName.split(" ").slice(-2).join(" ")}</span>
+                  <Icon name="user" size={18} />
                 </button>
                 <button
                   type="button"
-                  className="tc-header-pill tc-header-pill-glass"
+                  className="tf-header-link"
                   onClick={onLogout}
                   title="Đăng xuất"
                 >
@@ -192,15 +283,83 @@ export function Header({
             ) : (
               <button
                 type="button"
-                className="hide-mobile tc-header-pill tc-header-pill-primary"
+                className="hide-mobile tf-header-link"
                 onClick={() => setView("account")}
               >
-                <Icon name="user" size={14} />
-                <span>Đăng nhập / Đăng ký</span>
+                Đăng nhập / Đăng ký
               </button>
             )}
           </div>
         </header>
+        {searchOpen && (
+          <div className="tf-header-search-bar">
+            <form className="tf-header-search-form" onSubmit={handleSubmitSearch}>
+              <div className="tf-header-search-input-wrap">
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setSearchOpen(false);
+                  }}
+                  placeholder="Tìm kiếm mẫu áo, tác giả..."
+                  aria-label="Nhập từ khóa tìm kiếm sản phẩm"
+                />
+                <button
+                  type="button"
+                  className="tf-header-search-close"
+                  aria-label="Đóng thanh tìm kiếm"
+                  onClick={() => setSearchOpen(false)}
+                >
+                  ×
+                </button>
+              </div>
+              {searchQuery.trim().length >= 2 && (
+                <div className="tf-header-search-dropdown">
+                  {searchLoading ? (
+                    <div style={{ padding: "14px 16px", fontSize: 13.5, color: "#444" }}>
+                      Đang tìm kiếm...
+                    </div>
+                  ) : searchResults.length === 0 ? (
+                    <div style={{ padding: "14px 16px", fontSize: 13.5, color: "#444" }}>
+                      Không tìm thấy mẫu nào cho “{searchQuery.trim()}”.
+                    </div>
+                  ) : (
+                    <>
+                      {searchResults.map((item) => (
+                        <button
+                          key={item.apiProductId || item.id}
+                          type="button"
+                          className="tf-header-search-item"
+                          onClick={() => {
+                            setSearchOpen(false);
+                            if (onSelectProduct) {
+                              onSelectProduct(item.id, item);
+                            } else {
+                              setView("detail");
+                            }
+                          }}
+                        >
+                          <img src={item.image} alt={item.name} />
+                          <div>
+                            <b>{item.name}</b>
+                            <small>Tác giả: {item.designer}</small>
+                          </div>
+                          <strong>{formatPrice(item.price)}</strong>
+                        </button>
+                      ))}
+                      <button type="submit" className="tf-header-search-all">
+                        Xem tất cả kết quả cho “{searchQuery.trim()}” →
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </form>
+          </div>
+        )}
+        </>
       ) : (
         <header className="tc-portal-header">
           <div className="tc-portal-left">
@@ -222,43 +381,27 @@ export function Header({
             {authUser && (
               <span
                 style={{
-                  fontSize: 12,
-                  color: "var(--color-text-secondary)",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "#ffffff",
                   marginLeft: 6,
                 }}
-              >
-                · {authUser.fullName} ({authUser.role})
+              >{authUser.fullName}
               </span>
             )}
-            <span
-              style={{
-                fontSize: 11,
-                padding: "3px 8px",
-                borderRadius: 999,
-                background: backendOnline ? "#dcfce7" : "#f1f5f9",
-                color: backendOnline ? "#15803d" : "#64748b",
-              }}
-            >
-              {backendOnline ? `PostgreSQL (${backendProductCount ?? 501} SP)` : "Offline"}
-            </span>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "nowrap" }}>
             <button
               type="button"
-              className={demoMode ? "add-main" : "outline"}
-              style={{ height: 36, padding: "0 12px", fontSize: 12 }}
-              onClick={() => setDemoMode(!demoMode)}
+              className="tf-portal-link"
+              onClick={() => switchRole("store")}
             >
-              {demoMode ? "Chế độ Demo: Bật" : "Chế độ Demo: Tắt"}
-            </button>
-            <button className="outline tc-portal-back" onClick={() => switchRole("store")}>
               Xem Cửa hàng <Icon name="arrow" size={15} />
             </button>
             <button
               type="button"
-              className="outline"
-              style={{ height: 36, padding: "0 12px", fontSize: 12 }}
+              className="tf-portal-link"
               onClick={onLogout}
             >
               Đăng xuất

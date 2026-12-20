@@ -1,4 +1,5 @@
 export { Account } from "./pages/AccountPage";
+export { ArtistCollection } from "./pages/ArtistCollectionPage";
 export { Cart } from "./pages/CartPage";
 export { Checkout } from "./pages/CheckoutPage";
 export { Confirmation } from "./pages/ConfirmationPage";

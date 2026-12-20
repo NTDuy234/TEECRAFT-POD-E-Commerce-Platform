@@ -179,6 +179,14 @@ export function createP2Router(p2Service: P2StorefrontService) {
   });
 
   // Catalog, Reviews & Wishlist
+  router.get("/shop/artists", async (_req, res, next) => {
+    try {
+      res.json(await p2Service.listShopArtists());
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.get("/shop/products", async (req, res, next) => {
     try {
       const q = req.query;
@@ -186,6 +194,7 @@ export function createP2Router(p2Service: P2StorefrontService) {
         await p2Service.listShopProducts({
           search: typeof q.search === "string" ? q.search : undefined,
           category: typeof q.category === "string" ? q.category : undefined,
+          artist: typeof q.artist === "string" ? q.artist : undefined,
           color: typeof q.color === "string" ? q.color : undefined,
           size: typeof q.size === "string" ? q.size : undefined,
           garment: typeof q.garment === "string" ? q.garment : undefined,
@@ -204,6 +213,22 @@ export function createP2Router(p2Service: P2StorefrontService) {
   router.get("/shop/products/:id", async (req, res, next) => {
     try {
       res.json(await p2Service.getProductDetail(String(req.params.id)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get("/shop/products/:id/garment-mockups", async (req, res, next) => {
+    try {
+      if (req.query.all === "1" || req.query.all === "true") {
+        res.json(await p2Service.getProductAllGarmentMockups(String(req.params.id)));
+        return;
+      }
+      const garment = typeof req.query.garment === "string" ? req.query.garment : "crew-tee";
+      const gender = typeof req.query.gender === "string" ? req.query.gender : undefined;
+      res.json(
+        await p2Service.getProductGarmentMockups(String(req.params.id), garment, gender),
+      );
     } catch (err) {
       next(err);
     }

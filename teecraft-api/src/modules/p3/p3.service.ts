@@ -157,6 +157,7 @@ export class P3FulfillmentService
               dv.dpi, dv.width_px, dv.height_px,
               d.design_id, d.title, d.description, d.license AS license_declaration,
               d.status AS design_status, d.base_price,
+              (SELECT m.image_key FROM mockups m WHERE m.version_id = dv.version_id ORDER BY m.is_primary DESC, m.created_at DESC LIMIT 1) AS mockup_image_key,
               COALESCE(
                 (SELECT array_agg(t.name ORDER BY t.name)
                  FROM design_tags dt JOIN tags t ON t.tag_id = dt.tag_id
@@ -203,7 +204,9 @@ export class P3FulfillmentService
   async listApprovalLogs() {
     const { rows } = await query(
       `SELECT al.approval_log_id, al.approval_id, al.actor_role, al.action,
-              al.from_status, al.to_status, al.evidence_url, al.note, al.created_at,
+              al.from_status, al.to_status, al.evidence_url,
+              REPLACE(al.note, 'Sài Gòn Sau Nửa Đêm', 'Alchemist Brothers') AS note,
+              al.created_at,
               d.title AS design_title, d.design_id, dv.version_no,
               COALESCE(u.full_name, al.actor_role) AS actor_name
        FROM approval_logs al
@@ -1620,10 +1623,12 @@ export class P3FulfillmentService
            'printArea', COALESCE(pi.print_area, 'FRONT'),
            'printSide', oi.print_side,
            'blankStyle', oi.blank_style_snapshot,
-           'fileKey', pi.print_file_key
+           'fileKey', pi.print_file_key,
+           'imageUrl', m.image_key
          )) AS items
          FROM production_items pi
          JOIN order_items oi ON oi.order_item_id = pi.order_item_id
+         LEFT JOIN mockups m ON m.mockup_id = oi.mockup_id
          WHERE pi.production_order_id = po.production_order_id
        ) it ON TRUE
        LEFT JOIN LATERAL (

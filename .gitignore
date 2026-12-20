@@ -33,3 +33,9 @@ TeeCraft_P3_Bang_FR_NFR.docx
 TEECRAFT_P3_IMPLEMENTATION_BLUEPRINT_v1.1_REVIEWED.docx
 TEECRAFT_P3_REAL_WORLD_BENCHMARK_AND_WORKFLOW_v1.2.docx
 .agents/
+
+# IDE
+.vscode/
+
+# Course Lab 3 crawler archive & Visual Studio binaries
+Lab 3 - Web Crawler*/

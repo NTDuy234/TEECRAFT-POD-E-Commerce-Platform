@@ -1,15 +1,15 @@
 # BÁO CÁO KIỂM TOÁN TỔNG THỂ CUỐI CÙNG — TEECRAFT FINAL PACKAGE (EC312)
 
-- **Thời điểm kiểm toán:** 2026-12-06 22:26:20
+- **Thời điểm kiểm toán:** 2026-12-18 22:16:13
 - **Kết luận tổng thể:** **PASS 6/6 GATES (SẴN SÀNG BÀN GIAO SANG FIGMA & CODE)**
 
 ## 1. Bảng Kết quả 6 Cổng Kiểm toán (Final Master Gates)
 
 | Cổng | Hạng mục kiểm định | Trạng thái | Chi tiết định lượng |
 |:---:|:---|:---:|:---|
-| **Gate A** | Báo cáo Word tổng hợp (`TEECRAFT_BAO_CAO_DO_AN_NHOM.docx`) | **PASS** | `inline_shapes=31/31`, `media=31/31`, Landscape sections=`23`, `fig_seq_ok=True`, `tbl_seq_ok=True`, Placeholders 4.3 & 5.3=`True` |
+| **Gate A** | Báo cáo Word tổng hợp (`TEECRAFT_BAO_CAO_DO_AN_NHOM.docx`) | **PASS** | `inline_shapes=37/37`, `media=37/37`, Landscape sections=`23`, `fig_seq_ok=True`, `tbl_seq_ok=True`, Placeholders=`False` |
 | **Gate B** | Quét sạch từ khóa cấm trên toàn bộ `TEECRAFT_FINAL_PACKAGE/` | **PASS** | `hits=0` (0 vi phạm) |
-| **Gate C** | Khớp 100% Status Dictionary & 35 bảng DB (Word + SQL + Contracts + Figma Spec) | **PASS** | `missing_tables={}`, `missing_statuses={}` |
+| **Gate C** | Khớp 100% Status Dictionary & 38 bảng DB (Word + SQL + Contracts + Figma Spec) | **PASS** | `missing_tables={}`, `missing_statuses={}` |
 | **Gate D** | Kiểm định Pillow toàn bộ 31 ảnh PNG (28 phân hệ + 3 toàn hệ thống) | **PASS** | `total_pngs=31/31`, `fails=[]` (`color_px=0`, 4 góc `#FFFFFF`, độ phân giải `2.5x`) |
 | **Gate E** | Bảo toàn toàn vẹn 29 file nguồn gốc (`P1_DELIVERABLES`, `P2`, `P3_DELIVERABLES`, `P4`) | **PASS** | `tracked=29/29`, `SHA-256 diffs=[]` (0 byte thay đổi) |
 | **Gate F** | Tự chấm Rubric EC312 (100 điểm) & Kiểm kê cây thư mục bàn giao | **PASS** | Phân tích + Thiết kế + CSDL + Tài liệu + Sáng tạo đã hoàn chỉnh khung; chờ bổ sung Figma UI, Demo hợp nhất & >=30 phiếu khảo sát |

@@ -7,7 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "BULL_QUEUE_NAME=teecraft-production-dispatch-test node --test --test-concurrency=1 --import tsx tests/*.test.ts"
+    "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.700.0",

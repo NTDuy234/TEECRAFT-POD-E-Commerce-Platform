@@ -729,9 +729,23 @@ export class P2StorefrontService
   }
 
   // ---- Catalog, Reviews & Wishlist (UC-C02, UC-C03, NFR-06) ----
+  async listShopArtists() {
+    const res = await query<{ name: string; count: number }>(
+      `SELECT dp.display_name AS name, COUNT(p.product_id)::int AS count
+       FROM products p
+       JOIN designs d ON d.design_id = p.design_id
+       JOIN designer_profiles dp ON dp.designer_profile_id = d.designer_id
+       WHERE p.status = 'Published' AND d.status = 'Published'
+       GROUP BY dp.display_name
+       ORDER BY count DESC, dp.display_name ASC`,
+    );
+    return { items: res.rows };
+  }
+
   async listShopProducts(filters: {
     search?: string;
     category?: string;
+    artist?: string;
     color?: string;
     size?: string;
     garment?: string;
@@ -757,6 +771,10 @@ export class P2StorefrontService
     if (filters.category && filters.category !== "Tất cả" && filters.category !== "Mới ra mắt") {
       params.push(filters.category);
       where.push(`(c.name = $${params.length} OR c.slug = $${params.length})`);
+    }
+    if (filters.artist && filters.artist !== "Tất cả") {
+      params.push(filters.artist);
+      where.push(`LOWER(dp.display_name) = LOWER($${params.length})`);
     }
     if (filters.color && filters.color !== "Tất cả") {
       params.push(filters.color);
@@ -791,7 +809,11 @@ export class P2StorefrontService
           ? `p.base_price DESC`
           : filters.sort === "new"
             ? `p.published_at DESC`
-            : `d.source_type ASC, COALESCE(sstat.sold_count, 0) DESC, COALESCE(rstat.rating_avg, 5.0) DESC, p.published_at DESC`;
+            : filters.sort === "az"
+              ? `LOWER(p.title) ASC`
+              : filters.sort === "za"
+                ? `LOWER(p.title) DESC`
+                : `d.source_type ASC, COALESCE(sstat.sold_count, 0) DESC, COALESCE(rstat.rating_avg, 5.0) DESC, p.published_at DESC`;
 
     const countRes = await query<{ total: number }>(
       `SELECT COUNT(*)::int AS total
@@ -813,7 +835,13 @@ export class P2StorefrontService
               bp.name AS blank_name, bp.garment_key, bp.available_colors_json,
               COALESCE(rstat.rating_avg, 4.9)::text AS rating_avg,
               COALESCE(rstat.review_count, 0) AS review_count,
-              COALESCE(sstat.sold_count, 0) AS sold_count
+              COALESCE(sstat.sold_count, 0) AS sold_count,
+              COALESCE(
+                (SELECT ARRAY_AGG(DISTINCT m2.color ORDER BY m2.color)
+                 FROM mockups m2
+                 WHERE m2.version_id = p.design_version_id AND m2.image_key LIKE 'https://%'),
+                ARRAY[m.color]
+              ) AS mockup_colors
        FROM products p
        JOIN designs d ON d.design_id = p.design_id
        JOIN designer_profiles dp ON dp.designer_profile_id = d.designer_id
@@ -877,7 +905,7 @@ export class P2StorefrontService
     );
     if (!res.rows[0]) throw new NotFoundError("PRODUCT_NOT_FOUND", "Sản phẩm không tồn tại hoặc đã bị gỡ.");
 
-    const [variantsRes, reviewsData] = await Promise.all([
+    const [variantsRes, reviewsData, mockupsRes] = await Promise.all([
       query(
         `SELECT variant_id, sku, size, color, price_delta, stock, is_available
          FROM product_variants
@@ -886,13 +914,225 @@ export class P2StorefrontService
         [productId],
       ),
       this.listProductReviews(productId),
+      query(
+        `SELECT color, image_key, placement, is_primary
+         FROM mockups
+         WHERE version_id = $1
+         ORDER BY is_primary DESC, color ASC`,
+        [res.rows[0].design_version_id],
+      ),
     ]);
 
     return {
       ...res.rows[0],
       variants: variantsRes.rows,
       reviews: reviewsData.items,
+      mockups: mockupsRes.rows,
     };
+  }
+
+  private garmentMockupCache = new Map<
+    string,
+    { defaultImage: string | null; colorImages: Record<string, string>; images: string[] }
+  >();
+  private garmentMockupInFlight = new Map<
+    string,
+    Promise<{ defaultImage: string | null; colorImages: Record<string, string>; images: string[] }>
+  >();
+
+  private async fetchTeeFuryGarmentBySlug(
+    slug: string,
+    g: string,
+    isWomenCrew: boolean,
+    cacheKey: string,
+  ): Promise<{ defaultImage: string | null; colorImages: Record<string, string>; images: string[] }> {
+    const cached = this.garmentMockupCache.get(cacheKey);
+    if (cached) return cached;
+
+    const inFlight = this.garmentMockupInFlight.get(cacheKey);
+    if (inFlight) return inFlight;
+
+    const empty = { defaultImage: null, colorImages: {}, images: [] };
+    const prefix =
+      g === "long-sleeve"
+        ? "tee-mens-long-sleeved-"
+        : g === "heavy-boxy"
+          ? "tee-mens-heavyweight-"
+          : g === "oversize-tee"
+            ? "tee-unisex-baseball-"
+            : isWomenCrew
+              ? "tee-womens-basic-"
+              : "tee-mens-basic-";
+    const targetHandle = `${prefix}${slug}`;
+
+    const requiredStyleToken =
+      g === "long-sleeve"
+        ? "tee-men-lon"
+        : g === "heavy-boxy"
+          ? "tee-men-hvy"
+          : g === "oversize-tee"
+            ? "tee-uni-bbl"
+            : isWomenCrew
+              ? "tee-wom-bas"
+              : "tee-men-bas";
+
+    const promise = (async () => {
+      try {
+        const resp = await fetch(`https://teefury.com/products/${targetHandle}.json`, {
+          signal: AbortSignal.timeout(6500),
+          headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
+        });
+        if (!resp.ok) {
+          this.garmentMockupCache.set(cacheKey, empty);
+          return empty;
+        }
+        const json = (await resp.json()) as {
+          product?: { images?: Array<{ src?: string }> };
+        };
+        const rawImgs = (json.product?.images || [])
+          .map((im) => (im.src || "").split("?")[0])
+          .filter((u) => /^https?:\/\//i.test(u) && !/art-file-/i.test(u))
+          .map((u) => (/^https:\/\/cdn\.shopify\.com\//i.test(u) ? `${u}?width=900` : u));
+
+        const strictStyleImgs = rawImgs.filter((u) =>
+          u.toLowerCase().includes(requiredStyleToken),
+        );
+        const sourcePool = strictStyleImgs.length > 0 ? strictStyleImgs : rawImgs;
+
+        const prioritizedImgs = [
+          ...sourcePool.filter((u) => /collection-tee-|variant-tee-/i.test(u)),
+          ...sourcePool.filter((u) => !/collection-tee-|variant-tee-/i.test(u)),
+        ];
+
+        const colorCodeToName: Record<string, string> = {
+          blk: "Đen Classic",
+          whi: "Trắng Tinh",
+          wht: "Trắng Tinh",
+          nav: "Xanh Navy",
+          blu: "Xanh Navy",
+          roy: "Xanh Navy",
+          slt: "Xanh Navy",
+          cha: "Xám Heather",
+          hgr: "Xám Heather",
+          gry: "Xám Heather",
+          ash: "Xám Heather",
+          gre: "Xanh Rừng",
+          kel: "Xanh Rừng",
+          oli: "Xanh Rừng",
+          for: "Xanh Rừng",
+          crm: "Đỏ Đô",
+          red: "Đỏ Đô",
+          mar: "Đỏ Đô",
+          brg: "Đỏ Đô",
+        };
+
+        const colorImages: Record<string, string> = {};
+        for (const u of prioritizedImgs) {
+          const cm = u.match(/-color-([a-z0-9]{2,4})/i);
+          if (cm) {
+            const mapped = colorCodeToName[cm[1].toLowerCase()];
+            if (mapped && !colorImages[mapped]) {
+              colorImages[mapped] = u;
+            }
+          }
+        }
+
+        const uniqueImgs = Array.from(new Set(prioritizedImgs)).slice(0, 8);
+        const result = {
+          defaultImage: uniqueImgs[0] || null,
+          colorImages,
+          images: uniqueImgs,
+        };
+        this.garmentMockupCache.set(cacheKey, result);
+        return result;
+      } catch {
+        return empty;
+      } finally {
+        this.garmentMockupInFlight.delete(cacheKey);
+      }
+    })();
+
+    this.garmentMockupInFlight.set(cacheKey, promise);
+    return promise;
+  }
+
+  private async getProductTeeFurySlug(productId: string): Promise<string | null> {
+    const srcRes = await query<{ source_url: string | null }>(
+      `SELECT d.source_url
+       FROM products p
+       JOIN designs d ON d.design_id = p.design_id
+       WHERE p.product_id = $1`,
+      [productId],
+    );
+    const sourceUrl = srcRes.rows[0]?.source_url || "";
+    const handleMatch = sourceUrl.match(/\/products\/([^/?#]+)/i);
+    if (!handleMatch) return null;
+
+    const rawHandle = handleMatch[1];
+    const slug = rawHandle
+      .replace(/^tee-(?:mens|womens|unisex)-(?:basic|heavyweight|long-sleeved|premium|fitted)-/i, "")
+      .trim();
+    return slug || null;
+  }
+
+  async getProductGarmentMockups(productId: string, garmentKey: string, genderFit?: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)) {
+      return { defaultImage: null, colorImages: {}, images: [] };
+    }
+    const g = normalizeGarmentKey(garmentKey);
+    const isWomenCrew = g === "crew-tee" && genderFit === "Nữ";
+    if (g === "crew-tee" && !isWomenCrew) {
+      return { defaultImage: null, colorImages: {}, images: [] };
+    }
+
+    const normalizedGender = isWomenCrew ? "Nữ" : "Unisex";
+    const cacheKey = `${productId}:${g}:${normalizedGender}`;
+    const cached = this.garmentMockupCache.get(cacheKey);
+    if (cached) return cached;
+
+    const inFlight = this.garmentMockupInFlight.get(cacheKey);
+    if (inFlight) return inFlight;
+
+    const slug = await this.getProductTeeFurySlug(productId);
+    if (!slug) return { defaultImage: null, colorImages: {}, images: [] };
+
+    return this.fetchTeeFuryGarmentBySlug(slug, g, isWomenCrew, cacheKey);
+  }
+
+  async getProductAllGarmentMockups(productId: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)) {
+      return { items: {} };
+    }
+    const slug = await this.getProductTeeFurySlug(productId);
+    if (!slug) return { items: {} };
+
+    const variants: Array<{ key: string; g: string; isWomenCrew: boolean }> = [
+      { key: "oversize-tee:Unisex", g: "oversize-tee", isWomenCrew: false },
+      { key: "long-sleeve:Unisex", g: "long-sleeve", isWomenCrew: false },
+      { key: "heavy-boxy:Unisex", g: "heavy-boxy", isWomenCrew: false },
+      { key: "crew-tee:Nữ", g: "crew-tee", isWomenCrew: true },
+    ];
+
+    const entries = await Promise.all(
+      variants.map(async (v) => {
+        const data = await this.fetchTeeFuryGarmentBySlug(
+          slug,
+          v.g,
+          v.isWomenCrew,
+          `${productId}:${v.key}`,
+        );
+        return [v.key, data] as const;
+      }),
+    );
+
+    const items: Record<
+      string,
+      { defaultImage: string | null; colorImages: Record<string, string>; images: string[] }
+    > = {};
+    for (const [k, data] of entries) {
+      items[k] = data;
+    }
+    return { items };
   }
 
   async listProductReviews(productId: string) {

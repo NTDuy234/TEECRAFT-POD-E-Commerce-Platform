@@ -58,6 +58,8 @@ export type AppContextValue = {
   setView: (v: View, options?: { replace?: boolean }) => void;
   selected: number;
   setSelected: Dispatch<SetStateAction<number>>;
+  selectedArtist: string;
+  openArtist: (artistName: string) => void;
   openProduct: (idOrUuid: number | string, prodObj?: Product) => void;
   catalogPreset: { category?: string; sort?: string; focusSearch?: boolean };
   setCatalogPreset: Dispatch<SetStateAction<{ category?: string; sort?: string; focusSearch?: boolean }>>;
@@ -80,6 +82,8 @@ export type AppContextValue = {
   confirmEmailVerifyOtpItem: (otp: string) => Promise<{ ok: boolean; error?: string }>;
   cartItems: CartSelectionItem[];
   setCartItems: Dispatch<SetStateAction<CartSelectionItem[]>>;
+  cartDrawerOpen: boolean;
+  setCartDrawerOpen: Dispatch<SetStateAction<boolean>>;
   addToCart: (
     item: Omit<CartSelectionItem, "key" | "isAvailable">,
   ) => Promise<{ ok: boolean; error?: string }> | { ok: boolean; error?: string } | void;

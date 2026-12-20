@@ -8,6 +8,7 @@ import {
 } from "../../../domain/finance";
 import { formatPrice } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
+import { PaginationBar } from "../../../components/ui/PaginationBar";
 import {
   advanceAdminShipmentApi,
   ApiClientError,
@@ -43,6 +44,7 @@ export function P4ShipmentsPanel({
 }) {
   const [statusFilter, setStatusFilter] = useState<"Tất cả" | ShipmentStatus>("Tất cả");
   const [selectedId, setSelectedId] = useState<string>("SHP-1837");
+  const [page, setPage] = useState(1);
   const [shipNotice, setShipNotice] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -64,7 +66,7 @@ export function P4ShipmentsPanel({
         await onRefreshAll?.();
         setShipNotice(
           res.alertG4Triggered
-            ? `Đơn ${shipment.orderId} đã kích hoạt cảnh báo Giao thất bại 3/3 (G4)!`
+            ? `Đơn ${shipment.orderId} đã kích hoạt cảnh báo giao thất bại 3/3 (cảnh báo mức cao)!`
             : nextStatus === "Delivered"
               ? `Đơn ${shipment.orderId} đã Giao thành công — Đã ghi Sổ cái 4 bên & Mở giữ tiền T+7.`
               : `Đã đồng bộ vận đơn ${shipment.trackingNumber} -> ${nextStatus}.`,
@@ -180,7 +182,7 @@ export function P4ShipmentsPanel({
               <div>
                 <b>Cảnh báo: {s.orderId} giao thất bại 3/3 lần ({s.trackingNumber})</b>
                 <small>
-                  Lưu kho hoàn trả tối đa {s.rtsDaysLeft || 30} ngày · Bấm để chọn gửi lại (khách chịu phí) hoặc yêu cầu vận chuyển bồi thường.
+                  Lưu kho hoàn trả tối đa {s.rtsDaysLeft || 30} ngày - Bấm để chọn gửi lại (khách chịu phí) hoặc yêu cầu vận chuyển bồi thường.
                 </small>
               </div>
             </button>
@@ -216,7 +218,10 @@ export function P4ShipmentsPanel({
           <button
             key={st}
             className={statusFilter === st ? "active" : ""}
-            onClick={() => setStatusFilter(st)}
+            onClick={() => {
+              setStatusFilter(st);
+              setPage(1);
+            }}
           >
             {st}{" "}
             <span className="p3-count-pill">
@@ -236,10 +241,10 @@ export function P4ShipmentsPanel({
               <h2>{filtered.length} vận đơn</h2>
             </div>
           </div>
-          <div className="admin-table-wrap">
+          <div className="admin-table-wrap" style={{ overflowX: "auto" }}>
             <div
               className="admin-order-row admin-table-head"
-              style={{ gridTemplateColumns: "120px 1fr 125px 110px 95px 135px" }}
+              style={{ gridTemplateColumns: "110px 1fr 110px 100px 80px 125px", minWidth: 660 }}
             >
               <span>Mã đơn</span>
               <span>Khách hàng & Mã vận đơn</span>
@@ -248,18 +253,19 @@ export function P4ShipmentsPanel({
               <span>Thất bại</span>
               <span>Trạng thái</span>
             </div>
-            {filtered.map((s) => (
+            {filtered.slice((page - 1) * 10, page * 10).map((s) => (
               <div
                 key={s.id}
                 className="admin-order-row"
                 onClick={() => setSelectedId(s.id)}
                 style={{
-                  gridTemplateColumns: "120px 1fr 125px 110px 95px 135px",
+                  gridTemplateColumns: "110px 1fr 110px 100px 80px 125px",
+                  minWidth: 660,
                   cursor: "pointer",
                   background: current?.id === s.id ? "var(--brand-primary-soft)" : undefined,
                 }}
               >
-                <b>{s.orderId}</b>
+                <b title={s.orderId}>{s.orderId.length > 12 ? `${s.orderId.slice(0, 11)}…` : s.orderId}</b>
                 <span>
                   <b>{s.customerName}</b>
                   <small className="p3-mono" style={{ display: "block", color: "var(--color-text-secondary)" }}>
@@ -283,6 +289,13 @@ export function P4ShipmentsPanel({
               </div>
             ))}
           </div>
+          <PaginationBar
+            page={page}
+            totalItems={filtered.length}
+            pageSize={10}
+            onPageChange={setPage}
+            itemLabel="vận đơn"
+          />
         </section>
 
         {current && (
@@ -291,7 +304,7 @@ export function P4ShipmentsPanel({
               <div>
                 <p>Chi tiết vận đơn</p>
                 <h2>
-                  {current.orderId} · {current.trackingNumber}
+                  {current.orderId} - {current.trackingNumber}
                 </h2>
               </div>
               <i className={`p3-badge ${shipmentBadgeClass(current.status)}`}>{current.status}</i>
@@ -327,13 +340,13 @@ export function P4ShipmentsPanel({
                     style={{ margin: 0 }}
                     onClick={() => handleResolveFail3(current.id, "CUSTOMER", "RESHIP")}
                   >
-                    Lỗi người nhận · Gửi lại ({formatPrice(current.reshipFee || 35000)})
+                    Lỗi người nhận - Gửi lại ({formatPrice(current.reshipFee || 35000)})
                   </button>
                   <button
                     className="outline"
                     onClick={() => handleResolveFail3(current.id, "CARRIER", "CLAIM")}
                   >
-                    Lỗi giao vận · Yêu cầu bồi thường ({formatPrice(current.insuredValue || current.shippingFee * 4)})
+                    Lỗi giao vận - Yêu cầu bồi thường ({formatPrice(current.insuredValue || current.shippingFee * 4)})
                   </button>
                 </div>
               </div>
@@ -358,7 +371,7 @@ export function P4ShipmentsPanel({
                     disabled={busyId === current.id}
                     onClick={() => handleAdvanceShipment(current, "InTransit")}
                   >
-                    Đang giao hàng (3PL)
+                    Đang giao hàng
                   </button>
                 )}
                 {(current.status === "Đã lấy hàng" || current.status === "Đang vận chuyển") && (

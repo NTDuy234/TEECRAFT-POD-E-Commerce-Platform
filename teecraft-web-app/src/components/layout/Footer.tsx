@@ -1,6 +1,6 @@
 import type { View } from "../../app/navigation";
 import type { PolicySlug } from "../../features/storefront";
-import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
 
 export function Footer({
   setView,
@@ -12,101 +12,131 @@ export function Footer({
   onOpenPolicy?: (slug: PolicySlug) => void;
 }) {
   return (
-    <footer>
-      <div className="footer-brand">
-        <div className="logo light">
-          TEE<span>CRAFT</span>
-          <b>.</b>
+    <>
+      <section className="tf-trust-bar" aria-label="Cam kết dịch vụ">
+        <div className="tf-trust-bar-inner">
+          <div className="tf-trust-item">
+            <span className="tf-trust-icon">
+              <Icon name="truck" size={22} />
+            </span>
+            <div>
+              <b>Giao hàng toàn quốc</b>
+              <small>Miễn phí vận chuyển cho đơn từ 499.000 ₫</small>
+            </div>
+          </div>
+          <div className="tf-trust-item">
+            <span className="tf-trust-icon">
+              <Icon name="shield" size={22} />
+            </span>
+            <div>
+              <b>Thanh toán an toàn</b>
+              <small>Hỗ trợ VNPay, VietQR và COD khi nhận hàng</small>
+            </div>
+          </div>
+          <div className="tf-trust-item">
+            <span className="tf-trust-icon">
+              <Icon name="check" size={22} />
+            </span>
+            <div>
+              <b>In mới tại xưởng Việt Nam</b>
+              <small>Kiểm tra kỹ từng áo, đổi trả miễn phí 7 ngày</small>
+            </div>
+          </div>
         </div>
-        <p>Thiết kế Việt. Chất riêng của bạn.</p>
-        <span>
-          TeeCraft kết nối cộng đồng họa sĩ và nhà thiết kế độc lập Việt Nam với những người yêu áo
-          thun đồ họa in theo yêu cầu.
-        </span>
-      </div>
-      <div className="footer-column">
-        <b>Mua sắm</b>
-        <Button onClick={() => (onFilterProducts ? onFilterProducts({}) : setView("products"))}>
-          Tất cả sản phẩm
-        </Button>
-        <Button
-          onClick={() =>
-            onFilterProducts ? onFilterProducts({ sort: "new" }) : setView("products")
-          }
-        >
-          Sản phẩm mới
-        </Button>
-        <Button
-          onClick={() =>
-            onFilterProducts ? onFilterProducts({ sort: "popular" }) : setView("products")
-          }
-        >
-          Bộ sưu tập
-        </Button>
-      </div>
-      <div className="footer-column">
-        <b>Hỗ trợ</b>
-        <Button onClick={() => setView("tracking")}>Theo dõi đơn hàng</Button>
-        <Button onClick={() => setView("returns")}>Đổi trả & hoàn tiền</Button>
-        <Button onClick={() => (onOpenPolicy ? onOpenPolicy("sizing") : setView("products"))}>
-          Hướng dẫn chọn kích thước
-        </Button>
-      </div>
-      <div className="footer-column contact">
-        <b>Liên hệ</b>
-        <span>1900 6868</span>
-        <span>hotro@teecraft.vn</span>
-        <span>125 Nguyễn Trãi, Quận 1, TP. Hồ Chí Minh</span>
-      </div>
-      <div className="footer-bottom">
-        <small>© 2026 TeeCraft. Nền tảng in theo yêu cầu Việt Nam.</small>
-        <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-          <button
-            type="button"
-            style={{
-              background: "none",
-              border: 0,
-              color: "inherit",
-              padding: 0,
-              cursor: "pointer",
-              textDecoration: "underline",
-            }}
-            onClick={() => (onOpenPolicy ? onOpenPolicy("privacy") : setView("policy"))}
-          >
-            Chính sách bảo mật
-          </button>
-          <span>·</span>
-          <button
-            type="button"
-            style={{
-              background: "none",
-              border: 0,
-              color: "inherit",
-              padding: 0,
-              cursor: "pointer",
-              textDecoration: "underline",
-            }}
-            onClick={() => (onOpenPolicy ? onOpenPolicy("terms") : setView("policy"))}
-          >
-            Điều khoản sử dụng
-          </button>
-          <span>·</span>
-          <button
-            type="button"
-            style={{
-              background: "none",
-              border: 0,
-              color: "inherit",
-              padding: 0,
-              cursor: "pointer",
-              textDecoration: "underline",
-            }}
-            onClick={() => (onOpenPolicy ? onOpenPolicy("shipping") : setView("policy"))}
-          >
-            Chính sách vận chuyển
-          </button>
-        </span>
-      </div>
-    </footer>
+      </section>
+      <footer className="site-footer">
+        <div className="tf-footer-grid">
+          <div className="footer-brand">
+            <div className="logo light">
+              TEE<span>CRAFT</span>
+              <b>.</b>
+            </div>
+            <p>Mặc chất riêng. Kể câu chuyện của bạn.</p>
+            <span>
+              Nền tảng áo thun thiết kế in theo yêu cầu — nơi kết nối các tác giả sáng tạo với người
+              yêu thời trang cá tính.
+            </span>
+          </div>
+          <div className="footer-column">
+            <b>Mua sắm</b>
+            <button
+              type="button"
+              className="tf-footer-link"
+              onClick={() => (onFilterProducts ? onFilterProducts({}) : setView("products"))}
+            >
+              Tất cả sản phẩm
+            </button>
+            <button
+              type="button"
+              className="tf-footer-link"
+              onClick={() =>
+                onFilterProducts ? onFilterProducts({ sort: "new" }) : setView("products")
+              }
+            >
+              Sản phẩm mới
+            </button>
+            <button
+              type="button"
+              className="tf-footer-link"
+              onClick={() =>
+                onFilterProducts ? onFilterProducts({ sort: "popular" }) : setView("products")
+              }
+            >
+              Bộ sưu tập bán chạy
+            </button>
+          </div>
+          <div className="footer-column">
+            <b>Hỗ trợ</b>
+            <button type="button" className="tf-footer-link" onClick={() => setView("tracking")}>
+              Theo dõi đơn hàng
+            </button>
+            <button type="button" className="tf-footer-link" onClick={() => setView("returns")}>
+              Đổi trả &amp; hoàn tiền
+            </button>
+            <button
+              type="button"
+              className="tf-footer-link"
+              onClick={() => (onOpenPolicy ? onOpenPolicy("sizing") : setView("products"))}
+            >
+              Hướng dẫn chọn size
+            </button>
+          </div>
+          <div className="footer-column contact">
+            <b>Liên hệ</b>
+            <a href="tel:19006868">1900 6868</a>
+            <a href="mailto:hotro@teecraft.vn">hotro@teecraft.vn</a>
+            <span>125 Nguyễn Trãi, Quận 1, TP. Hồ Chí Minh</span>
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <small>© 2026 TeeCraft. Nền tảng áo thun thiết kế theo yêu cầu.</small>
+          <span className="tf-footer-legal">
+            <button
+              type="button"
+              className="tf-footer-link"
+              onClick={() => (onOpenPolicy ? onOpenPolicy("privacy") : setView("policy"))}
+            >
+              Chính sách bảo mật
+            </button>
+            <span>|</span>
+            <button
+              type="button"
+              className="tf-footer-link"
+              onClick={() => (onOpenPolicy ? onOpenPolicy("terms") : setView("policy"))}
+            >
+              Điều khoản sử dụng
+            </button>
+            <span>|</span>
+            <button
+              type="button"
+              className="tf-footer-link"
+              onClick={() => (onOpenPolicy ? onOpenPolicy("shipping") : setView("policy"))}
+            >
+              Chính sách vận chuyển
+            </button>
+          </span>
+        </div>
+      </footer>
+    </>
   );
 }

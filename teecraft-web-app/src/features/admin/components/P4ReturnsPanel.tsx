@@ -4,6 +4,8 @@ import type { FaultParty } from "../../../domain/finance";
 import { RETURN_STATUSES, type ReturnRequest, type ReturnStatus } from "../../../domain/return-request";
 import { formatPrice } from "../../../data/products.mock";
 import { Icon } from "../../../components/ui/Icon";
+import { PaginationBar } from "../../../components/ui/PaginationBar";
+import { humanizeStatusOrEnum, shortFileName, shortId } from "../../../utils/display";
 import {
   ApiClientError,
   decideAdminReturnApi,
@@ -38,10 +40,12 @@ export function P4ReturnsPanel({
 }) {
   const [statusFilter, setStatusFilter] = useState<"Tất cả" | ReturnStatus>("Tất cả");
   const [selectedId, setSelectedId] = useState<number>(returnRequests[0]?.id || 1);
+  const [page, setPage] = useState(1);
   const [faultParty, setFaultParty] = useState<FaultParty>("FACTORY");
   const [note, setNote] = useState("");
   const [signedSec, setSignedSec] = useState(840);
   const [signedEvidenceUrl, setSignedEvidenceUrl] = useState<string | null>(null);
+  const [evidenceError, setEvidenceError] = useState("");
   const [actionMsg, setActionMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -67,8 +71,14 @@ export function P4ReturnsPanel({
       const res = await fetchReturnEvidenceSignedUrlApi(req.apiEvidenceIds[0]);
       setSignedEvidenceUrl(res.url);
       setSignedSec(res.expiresInSeconds || 900);
-    } catch {
+      setEvidenceError("");
+    } catch (err) {
       setSignedEvidenceUrl(null);
+      setEvidenceError(
+        err instanceof ApiClientError
+          ? `Không tải được ảnh bằng chứng (${err.message}).`
+          : "Không thể tải liên kết ảnh bằng chứng.",
+      );
     }
   };
 
@@ -100,7 +110,7 @@ export function P4ReturnsPanel({
           rejectReason: note.trim(),
         });
         await onRefreshAll?.();
-        setActionMsg(`Đã từ chối hồ sơ ${current.code} trên PostgreSQL.`);
+        setActionMsg(`Đã từ chối hồ sơ ${current.code} trên hệ thống.`);
       } catch (err) {
         setActionMsg(err instanceof ApiClientError ? err.message : "Không thể từ chối hồ sơ.");
       } finally {
@@ -157,7 +167,7 @@ export function P4ReturnsPanel({
               idempotencyKey: r.idempotencyKey || `REF-${current.id}-${Date.now().toString().slice(-4)}`,
               adminReason:
                 note.trim() ||
-                `Đã duyệt ${current.solution.toLowerCase()} · Trách nhiệm: ${FAULT_LABELS[faultParty]}.`,
+                `Đã duyệt ${current.solution.toLowerCase()} - Trách nhiệm: ${FAULT_LABELS[faultParty]}.`,
             }
           : r,
       ),
@@ -207,7 +217,7 @@ export function P4ReturnsPanel({
           <p>Hậu mãi & Hoàn tiền</p>
           <h1>Kiểm duyệt Đổi trả & Hoàn tiền</h1>
           <span>
-            Xác minh ảnh/video bằng chứng (MinIO Signed URL 15 phút), phân định 4 bên chịu lỗi và hoàn tiền an toàn qua cổng thanh toán.
+            Xác minh ảnh/video bằng chứng (liên kết bảo mật 15 phút), phân định 4 bên chịu lỗi và hoàn tiền an toàn qua cổng thanh toán.
           </span>
         </div>
       </div>
@@ -231,7 +241,10 @@ export function P4ReturnsPanel({
           <button
             key={st}
             className={statusFilter === st ? "active" : ""}
-            onClick={() => setStatusFilter(st)}
+            onClick={() => {
+              setStatusFilter(st);
+              setPage(1);
+            }}
           >
             {st}{" "}
             <span className="p3-count-pill">
@@ -251,7 +264,7 @@ export function P4ReturnsPanel({
               <h2>{filtered.length} yêu cầu</h2>
             </div>
           </div>
-          {filtered.map((req) => (
+          {filtered.slice((page - 1) * 10, page * 10).map((req) => (
             <article
               key={req.id}
               className={current?.id === req.id ? "active" : ""}
@@ -260,31 +273,37 @@ export function P4ReturnsPanel({
               <img src={req.image} alt={req.evidenceName} />
               <div>
                 <span>
-                  {req.code} · {req.date} {req.isDL07 ? "· Sự cố bản quyền" : ""}
+                  {shortId(req.code, 14)} | {req.date} {req.isDL07 ? "| Bản quyền" : ""}
                 </span>
-                <h3>{req.reason}</h3>
+                <h3>{humanizeStatusOrEnum(req.reason)}</h3>
                 <p>
-                  {req.customer} · {req.orderId}
+                  {req.customer} | {shortId(req.orderId, 14)}
                 </p>
               </div>
               <i className={`p3-badge ${returnBadgeClass(req.status)}`}>{req.status}</i>
             </article>
           ))}
+          <PaginationBar
+            page={page}
+            totalItems={filtered.length}
+            pageSize={10}
+            onPageChange={setPage}
+            itemLabel="yêu cầu"
+          />
         </section>
 
         {current && (
           <section className="admin-surface return-review">
-            <div className={`p3-signed-bar ${signedSec === 0 ? "expired" : ""}`}>
+            <div className={`p3-signed-bar ${signedSec === 0 || evidenceError ? "expired" : ""}`}>
               <span>
                 <Icon name="lock" size={14} />{" "}
-                {signedSec > 0
-                  ? `Liên kết bảo mật xem bằng chứng còn hiệu lực: ${fmtTime(signedSec)}`
-                  : "Liên kết xem ảnh bằng chứng đã hết hạn (15 phút)"}
+                {evidenceError
+                  ? evidenceError
+                  : signedSec > 0
+                    ? `Liên kết bảo mật xem bằng chứng còn hiệu lực: ${fmtTime(signedSec)}`
+                    : "Liên kết xem ảnh bằng chứng đã hết hạn (15 phút)"}
               </span>
               <div style={{ display: "flex", gap: 6 }}>
-                <button className="outline" onClick={() => setSignedSec(0)}>
-                  Kiểm tra hết hạn
-                </button>
                 <button className="outline" onClick={() => (backendOnline ? loadSignedEvidence(current) : setSignedSec(900))}>
                   Làm mới liên kết
                 </button>
@@ -303,13 +322,13 @@ export function P4ReturnsPanel({
             ) : (
               <div className="return-proof">
                 <img src={signedEvidenceUrl || current.image} alt={current.evidenceName} />
-                <span>{current.evidenceName}</span>
+                <span title={current.evidenceName}>{shortFileName(current.evidenceName, 26)}</span>
               </div>
             )}
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
               {current.isDL07 && (
-                <i className="p3-badge takedown">Vi phạm bản quyền sau in · Miễn hạn 7 ngày</i>
+                <i className="p3-badge takedown">Vi phạm bản quyền sau in - Miễn hạn 7 ngày</i>
               )}
               <i className="p3-badge info">
                 Hình thức hoàn: {current.refundType === "PARTIAL" ? "Một phần theo sản phẩm" : "Toàn bộ đơn hàng"}
@@ -359,32 +378,41 @@ export function P4ReturnsPanel({
               <b style={{ display: "block", fontSize: 13, marginBottom: 8 }}>
                 Chọn bên chịu trách nhiệm (Tự động cấn trừ sổ cái đối soát)
               </b>
-              <div className="tc-fault-grid">
-                {(
-                  [
-                    ["FACTORY", "Lỗi Xưởng in", "Hoàn khách · Trừ công nợ xưởng"],
-                    ["CARRIER", "Lỗi Giao vận", "Yêu cầu hãng giao vận bồi thường"],
-                    ["DESIGNER_TEECRAFT", "Lỗi Bản quyền", "Hoàn 100% · Truy thu hoa hồng"],
-                    ["CUSTOMER", "Phía Khách hàng", "Từ chối đổi ý hoặc thu phí gửi lại"],
-                  ] as const
-                ).map(([code, title, desc]) => (
-                  <button
-                    key={code}
-                    type="button"
-                    className={faultParty === code ? "active" : ""}
-                    onClick={() => setFaultParty(code)}
-                  >
-                    <b>{title}</b>
-                    <small>{desc}</small>
-                  </button>
-                ))}
-              </div>
+                {(() => {
+                  const isClosedTicket = !["Mới gửi", "Đang xét duyệt"].includes(current.status);
+                  return (
+                    <>
+                      <div className="tc-fault-grid">
+                        {(
+                          [
+                            ["FACTORY", "Lỗi Xưởng in", "Hoàn khách - Trừ công nợ xưởng"],
+                            ["CARRIER", "Lỗi Giao vận", "Yêu cầu hãng giao vận bồi thường"],
+                            ["DESIGNER_TEECRAFT", "Lỗi Bản quyền", "Hoàn 100% - Truy thu hoa hồng"],
+                            ["CUSTOMER", "Phía Khách hàng", "Từ chối đổi ý hoặc thu phí gửi lại"],
+                          ] as const
+                        ).map(([code, title, desc]) => (
+                          <button
+                            key={code}
+                            type="button"
+                            disabled={isClosedTicket}
+                            className={faultParty === code ? "active" : ""}
+                            onClick={() => !isClosedTicket && setFaultParty(code)}
+                          >
+                            <b>{title}</b>
+                            <small>{desc}</small>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  );
+                })()}
             </div>
 
             <label>
               Ghi chú xử lý / Lý do từ chối (Bắt buộc nếu từ chối)
               <textarea
                 value={note}
+                disabled={!["Mới gửi", "Đang xét duyệt"].includes(current.status)}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Nhập lý do từ chối hoặc ghi chú đối soát công nợ..."
               />

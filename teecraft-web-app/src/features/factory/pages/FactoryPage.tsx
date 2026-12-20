@@ -6,6 +6,7 @@ import type { ReturnRequest } from "../../../domain/return-request";
 import { formatPrice } from "../../../data/products.mock";
 import { DashboardShell } from "../../../components/layout/DashboardShell";
 import { Icon } from "../../../components/ui/Icon";
+import { PaginationBar } from "../../../components/ui/PaginationBar";
 import {
   advanceProductionOrderApi,
   ApiClientError,
@@ -47,6 +48,9 @@ export function Factory({
 }) {
   const [active, setActive] = useState("Tổng quan sản xuất");
   const [stageFilter, setStageFilter] = useState<"Tất cả" | ProductionOrderStatus>("Tất cả");
+  const [queuePage, setQueuePage] = useState(1);
+  const [cancelPage, setCancelPage] = useState(1);
+  const [earningsPage, setEarningsPage] = useState(1);
   const [notice, setNotice] = useState("");
   const [printFileBar, setPrintFileBar] = useState<{
     orderCode: string;
@@ -107,7 +111,7 @@ export function Factory({
         }
         setPrintFileBar({ orderCode: res.orderCode, files: res.files });
         setNotice(
-          `Đã tạo liên kết MinIO bảo mật 24h tải tệp in gốc (300 DPI) cho đơn ${res.orderCode}.`,
+          `Đã tạo liên kết bảo mật 24h tải tệp in gốc (300 DPI) cho đơn ${res.orderCode}.`,
         );
       } catch (err) {
         setNotice(
@@ -129,7 +133,7 @@ export function Factory({
         await advanceProductionOrderApi(po.apiProductionOrderId, { status: nextStatus });
         await refreshFactoryData();
         setNotice(
-          `Đã đồng bộ ${po.id} (${po.orderId}) sang trạng thái "${FACTORY_STAGE_LABEL[nextStatus]}" (PostgreSQL + P4 Handoff).`,
+          `Đã đồng bộ ${po.id} (${po.orderId}) sang trạng thái "${FACTORY_STAGE_LABEL[nextStatus]}" (đồng bộ bộ phận Giao vận).`,
         );
       } catch (err) {
         setNotice(
@@ -155,14 +159,14 @@ export function Factory({
                   id: `PSH-FAC-${Date.now()}`,
                   fromStatus: item.status,
                   toStatus: nextStatus,
-                  actor: "Xưởng in CoolXPrint",
+                  actor: "Xưởng in TeeCraft TP.HCM",
                   source: "Inbound Callback",
                   note:
                     nextStatus === "Acknowledged"
                       ? "Xưởng đã kiểm tra file in 300 DPI và xác nhận tiếp nhận đơn."
                       : nextStatus === "InProduction"
                         ? "Xưởng đã đưa phôi áo vào máy in DTG."
-                        : "Đã in, kiểm tra chất lượng và đóng gói sẵn sàng bàn giao 3PL.",
+                        : "Đã in, kiểm tra chất lượng và đóng gói sẵn sàng bàn giao đơn vị vận chuyển.",
                   timestamp: ts,
                 },
               ],
@@ -196,7 +200,7 @@ export function Factory({
                   id: `PSH-FAC-NO-${Date.now()}`,
                   fromStatus: item.status,
                   toStatus: item.status,
-                  actor: "Xưởng in CoolXPrint",
+                  actor: "Xưởng in TeeCraft TP.HCM",
                   source: "Inbound Callback",
                   note: "Áo đã đưa lên dây chuyền in nên không thể hủy — tiếp tục hoàn thiện đơn.",
                   timestamp: ts,
@@ -206,7 +210,7 @@ export function Factory({
           : item,
       ),
     );
-    setNotice(`Đã phản hồi từ chối hủy đơn ${po.id} do sản phẩm đang được in (409 ALREADY_PRINTING).`);
+    setNotice(`Đã ghi nhận từ chối hủy đơn ${po.id} do sản phẩm đang được in trên chuyền.`);
   };
 
   const billableUnits = activeQueueAll
@@ -223,7 +227,7 @@ export function Factory({
     <DashboardShell role="factory" active={active} setActive={setActive} displayName={authUserName}>
       <div className="dash-head admin-page-head">
         <div>
-          <p>Không gian đối tác sản xuất (Printify Print Provider)</p>
+          <p>Không gian đối tác sản xuất</p>
           <h1>
             {active === "Tổng quan sản xuất"
               ? "Tổng quan Ca sản xuất"
@@ -234,7 +238,11 @@ export function Factory({
                   : "Đối soát Thu nhập Xưởng"}
           </h1>
           <span>
-            Nhận tệp in chuẩn 300 DPI từ TeeCraft (Signed URL 24h), cập nhật tiến độ 1 chiều và tự động bàn giao 3PL khi Đóng gói.
+            {active === "Yêu cầu hủy & In lại"
+              ? "Xử lý yêu cầu thu hồi lệnh in trước khi sản xuất và ưu tiên các đơn in lại do lỗi chất lượng."
+              : active === "Đối soát thu nhập"
+                ? "Theo dõi doanh thu theo từng lệnh sản xuất, khấu trừ lỗi (nếu có) và lịch đối soát định kỳ."
+                : "Nhận tệp in chuẩn 300 DPI từ TeeCraft (hiệu lực 24h), cập nhật tiến độ và bàn giao đơn vị vận chuyển khi Đóng gói."}
           </span>
         </div>
         {backendOnline && (
@@ -268,7 +276,7 @@ export function Factory({
                   rel="noreferrer"
                   style={{ color: "var(--brand-primary-ink)", fontWeight: 700, textDecoration: "underline", fontSize: 13 }}
                 >
-                  {f.title} ({f.color}/{f.size} · SL {f.quantity}) ↗
+                  {f.title} ({f.color}/{f.size} - SL {f.quantity}) ↗
                 </a>
               ))}
             </div>
@@ -295,7 +303,7 @@ export function Factory({
             <div>
               <span>Đã đóng gói chờ lấy</span>
               <b>{String(packedNow.length).padStart(2, "0")}</b>
-              <small>Tự động đẩy vận đơn 3PL</small>
+              <small>Tự động đẩy sang đơn vị vận chuyển</small>
             </div>
             <div>
               <span>Yêu cầu in lại</span>
@@ -340,7 +348,7 @@ export function Factory({
                     <div>
                       <b>{po.items[0]?.productName || po.orderId}</b>
                       <small style={{ display: "block", color: "var(--color-text-secondary)" }}>
-                        {po.items[0]?.color} · Size {po.items[0]?.size} · SL {po.items[0]?.quantity || 1} ·{" "}
+                        {po.items[0]?.color} - Size {po.items[0]?.size} - SL {po.items[0]?.quantity || 1} - 
                         {po.items[0]?.printSide === "FRONT"
                           ? "Mặt trước"
                           : po.items[0]?.printSide === "BACK"
@@ -384,7 +392,7 @@ export function Factory({
                     )}
                     {po.status === "Packed" && (
                       <small style={{ color: "var(--color-success)", fontWeight: 700 }}>
-                        Đã bàn giao 3PL
+                        Đã bàn giao vận chuyển
                       </small>
                     )}
                   </div>
@@ -402,7 +410,10 @@ export function Factory({
               <button
                 key={st}
                 className={stageFilter === st ? "active" : ""}
-                onClick={() => setStageFilter(st)}
+                onClick={() => {
+                  setStageFilter(st);
+                  setQueuePage(1);
+                }}
               >
                 {st === "Tất cả" ? "Tất cả đơn" : FACTORY_STAGE_LABEL[st]}{" "}
                 <span className="p3-count-pill">
@@ -432,7 +443,7 @@ export function Factory({
                 <span>Trạng thái</span>
                 <span>Cập nhật tiến độ</span>
               </div>
-              {filteredQueue.map((po) => (
+              {filteredQueue.slice((queuePage - 1) * 8, queuePage * 8).map((po) => (
                 <div
                   key={po.apiProductionOrderId || po.id}
                   className="admin-order-row"
@@ -445,9 +456,13 @@ export function Factory({
                   <div className="p3-po-item-cell">
                     <img src={po.items[0]?.image} alt={po.items[0]?.productName} />
                     <div>
-                      <b>{po.items[0]?.productName || po.orderId}</b>
+                      <b>
+                        {po.items[0]?.productName || po.orderId}
+                        {po.items.length > 1 ? ` (+${po.items.length - 1} mẫu)` : ""}
+                      </b>
                       <small style={{ display: "block", color: "var(--color-text-secondary)" }}>
-                        {po.items[0]?.color} · Size {po.items[0]?.size} · SL {po.items[0]?.quantity || 1}
+                        {po.items[0]?.color} - Size {po.items[0]?.size} - Tổng SL{" "}
+                        {po.items.reduce((s, it) => s + (it.quantity || 1), 0)}
                       </small>
                     </div>
                   </div>
@@ -495,6 +510,13 @@ export function Factory({
                 </div>
               ))}
             </div>
+            <PaginationBar
+              page={queuePage}
+              totalItems={filteredQueue.length}
+              pageSize={8}
+              onPageChange={setQueuePage}
+              itemLabel="lệnh sản xuất"
+            />
           </section>
         </>
       )}
@@ -504,44 +526,68 @@ export function Factory({
           <section className="admin-surface admin-data-section" style={{ margin: 0 }}>
             <div className="admin-section-head">
               <div>
-                <p>Yêu cầu thu hồi đơn từ khách / sàn</p>
-                <h2>Trạng thái khả năng hủy (2 Pha)</h2>
+                <p>Kiểm tra điều kiện hủy theo tiến độ chuyền</p>
+                <h2>Đơn có thể xử lý thu hồi ({activeQueueAll.filter((po) => po.status === "Acknowledged" || po.status === "InProduction").length})</h2>
               </div>
             </div>
             <div style={{ padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
-              {activeQueueAll
-                .filter((po) => po.status === "Acknowledged" || po.status === "InProduction")
-                .slice(0, 6)
-                .map((po) => (
-                  <div key={po.apiProductionOrderId || po.id} className="p3-preflight-card">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                      <div>
-                        <b>
-                          {po.id} · {po.orderId}
-                        </b>
-                        <small style={{ display: "block", color: "var(--color-text-secondary)" }}>
-                          {po.items[0]?.productName} · Trạng thái hiện tại:{" "}
-                          {FACTORY_STAGE_LABEL[po.status]}
-                        </small>
-                      </div>
-                      {po.status === "Acknowledged" ? (
-                        <button
-                          className="outline"
-                          onClick={() => handleFactoryRevokeDecision(po, true)}
-                        >
-                          Chấp nhận thu hồi (Chưa in)
-                        </button>
-                      ) : (
-                        <button
-                          className="reject-button"
-                          onClick={() => handleFactoryRevokeDecision(po, false)}
-                        >
-                          Từ chối hủy (Đang in · 409)
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
+              {activeQueueAll.filter((po) => po.status === "Acknowledged" || po.status === "InProduction").length === 0 ? (
+                <div className="p3-preflight-card">
+                  <b>Hiện chưa có yêu cầu hủy đơn nào cần xử lý</b>
+                  <p style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--color-text-secondary)" }}>
+                    Đơn ở trạng thái <b>Đã tiếp nhận (Chờ in)</b> sẽ chấp nhận thu hồi khi khách hủy; đơn <b>Đang in trên chuyền</b> sẽ từ chối hủy để tránh lãng phí phôi áo.
+                  </p>
+                </div>
+              ) : (
+                (() => {
+                  const revokeCandidates = activeQueueAll.filter(
+                    (po) => po.status === "Acknowledged" || po.status === "InProduction",
+                  );
+                  return (
+                    <>
+                      {revokeCandidates
+                        .slice((cancelPage - 1) * 8, cancelPage * 8)
+                        .map((po) => (
+                          <div key={po.apiProductionOrderId || po.id} className="p3-preflight-card">
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                              <div>
+                                <b>
+                                  {po.id} - {po.orderId}
+                                </b>
+                                <small style={{ display: "block", color: "var(--color-text-secondary)" }}>
+                                  {po.items[0]?.productName} - Trạng thái hiện tại:{" "}
+                                  {FACTORY_STAGE_LABEL[po.status]}
+                                </small>
+                              </div>
+                              {po.status === "Acknowledged" ? (
+                                <button
+                                  className="outline"
+                                  onClick={() => handleFactoryRevokeDecision(po, true)}
+                                >
+                                  Chấp nhận thu hồi (Chưa in)
+                                </button>
+                              ) : (
+                                <button
+                                  className="reject-button"
+                                  onClick={() => handleFactoryRevokeDecision(po, false)}
+                                >
+                                  Từ chối hủy (Đang in trên chuyền)
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      <PaginationBar
+                        page={cancelPage}
+                        totalItems={revokeCandidates.length}
+                        pageSize={8}
+                        onPageChange={setCancelPage}
+                        itemLabel="đơn xử lý"
+                      />
+                    </>
+                  );
+                })()
+              )}
             </div>
           </section>
 
@@ -561,10 +607,10 @@ export function Factory({
                 reprintQueue.map((r) => (
                   <div key={r.id} className="p3-preflight-card">
                     <b>
-                      {r.code} · Đơn {r.orderId}
+                      {r.code} - Đơn {r.orderId}
                     </b>
                     <small style={{ display: "block", color: "var(--color-text-secondary)", marginTop: 4 }}>
-                      {r.itemName} · Lý do: {r.reason}
+                      {r.itemName} - Lý do: {r.reason}
                     </small>
                     <small style={{ display: "block", color: "var(--brand-primary-ink)", marginTop: 4, fontWeight: 700 }}>
                       Trạng thái: {r.status}
@@ -587,7 +633,9 @@ export function Factory({
             </div>
             <div>
               <span>Khoản cấn trừ lỗi sản xuất</span>
-              <b style={{ color: "var(--color-danger)" }}>−{formatPrice(defectDeduction)}</b>
+              <b style={{ color: defectDeduction > 0 ? "var(--color-danger)" : "var(--color-text)" }}>
+                {defectDeduction > 0 ? `−${formatPrice(defectDeduction)}` : formatPrice(0)}
+              </b>
               <small>Ghi nhận tự động từ phiếu duyệt đổi trả</small>
             </div>
             <div className="accent">
@@ -612,10 +660,10 @@ export function Factory({
                 <span>Mã lệnh</span>
                 <span>Sản phẩm</span>
                 <span>Số lượng</span>
-                <span>Đơn giá xưởng</span>
+                <span>Thành tiền xưởng</span>
                 <span>Tình trạng quyết toán</span>
               </div>
-              {activeQueueAll.slice(0, 12).map((po) => {
+              {activeQueueAll.slice((earningsPage - 1) * 10, earningsPage * 10).map((po) => {
                 const qty = po.items.reduce((s, it) => s + it.quantity, 0) || 1;
                 return (
                   <div
@@ -642,6 +690,13 @@ export function Factory({
                 );
               })}
             </div>
+            <PaginationBar
+              page={earningsPage}
+              totalItems={activeQueueAll.length}
+              pageSize={10}
+              onPageChange={setEarningsPage}
+              itemLabel="lệnh sản xuất"
+            />
           </section>
         </>
       )}

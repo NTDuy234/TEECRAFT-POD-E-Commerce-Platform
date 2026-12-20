@@ -32,6 +32,7 @@ export type ApiShopProduct = {
   rating_avg?: string;
   review_count?: number;
   sold_count?: number;
+  mockup_colors?: string[];
 };
 
 export type ApiProductReview = {
@@ -51,6 +52,7 @@ export type ApiReturnRecord = {
   total_amount: string;
   customer_email: string;
   item_summary?: string;
+  item_image_url?: string | null;
   reason_code: string;
   reason_detail: string;
   resolution_type: "REFUND" | "REPRINT";
@@ -399,9 +401,18 @@ export async function fetchShopCatalogStats(): Promise<{ total: number } | null>
   }
 }
 
+export async function fetchShopArtistsApi(): Promise<{
+  items: Array<{ name: string; count: number }>;
+}> {
+  return requestJson<{ items: Array<{ name: string; count: number }> }>(`/api/shop/artists`, {
+    token: null,
+  });
+}
+
 export async function fetchShopProductsApi(filters: {
   search?: string;
   category?: string;
+  artist?: string;
   color?: string;
   size?: string;
   garment?: string;
@@ -414,6 +425,7 @@ export async function fetchShopProductsApi(filters: {
   const qs = new URLSearchParams();
   if (filters.search?.trim()) qs.set("search", filters.search.trim());
   if (filters.category && filters.category !== "Tất cả") qs.set("category", filters.category);
+  if (filters.artist && filters.artist !== "Tất cả") qs.set("artist", filters.artist);
   if (filters.color && filters.color !== "Tất cả") qs.set("color", filters.color);
   if (filters.size && filters.size !== "Tất cả") qs.set("size", filters.size);
   if (filters.garment && filters.garment !== "Tất cả phôi") qs.set("garment", filters.garment);
@@ -446,8 +458,41 @@ export async function fetchShopProductDetailApi(productId: string) {
         is_available: boolean;
       }>;
       reviews: ApiProductReview[];
+      mockups?: Array<{
+        color: string;
+        image_key: string;
+        placement: string;
+        is_primary: boolean;
+      }>;
     }
   >(`/api/shop/products/${productId}`, { token: null });
+}
+
+export type ApiGarmentMockupResult = {
+  defaultImage: string | null;
+  colorImages: Record<string, string>;
+  images: string[];
+};
+
+export async function fetchProductGarmentMockupsApi(
+  productId: string,
+  garment: string,
+  gender: string,
+): Promise<ApiGarmentMockupResult> {
+  const qs = new URLSearchParams({ garment, gender });
+  return requestJson<ApiGarmentMockupResult>(
+    `/api/shop/products/${encodeURIComponent(productId)}/garment-mockups?${qs.toString()}`,
+    { token: null },
+  );
+}
+
+export async function fetchAllProductGarmentMockupsApi(
+  productId: string,
+): Promise<{ items: Record<string, ApiGarmentMockupResult> }> {
+  return requestJson<{ items: Record<string, ApiGarmentMockupResult> }>(
+    `/api/shop/products/${encodeURIComponent(productId)}/garment-mockups?all=1`,
+    { token: null },
+  );
 }
 
 export async function fetchProductReviewsApi(productId: string) {
@@ -794,6 +839,7 @@ export type ApiDesignerDesign = {
   reason_code: string | null;
   reason_detail: string | null;
   mockup_id: string | null;
+  mockup_image_key?: string | null;
   blank_product_id: string | null;
   blank_name: string | null;
   mockup_color: string | null;
@@ -862,6 +908,7 @@ export type ApiApprovalQueueItem = {
   license_declaration: string;
   design_status: string;
   base_price: string;
+  mockup_image_key?: string | null;
   tags: string[];
   designer_name: string;
   designer_email: string;
@@ -897,6 +944,7 @@ export type ApiProductionOrderRow = {
     printSide?: string;
     blankStyle?: string;
     fileKey: string;
+    imageUrl?: string | null;
   }>;
   history?: Array<{
     id: string;

@@ -13,6 +13,7 @@ import {
   verifyTrackingOtpApi,
 } from "../../../services/api.client";
 import { ShopeeBuyerShell } from "../../storefront/components/ShopeeBuyerShell";
+import { cleanTimelineNote, humanizeStatusOrEnum } from "../../../utils/display";
 
 export function Tracking({
   setView,
@@ -45,16 +46,46 @@ export function Tracking({
   const [liveData, setLiveData] = useState<Omit<ApiTrackingVerifyResponse, "verified"> | null>(null);
   const [sendingOtp, setSendingOtp] = useState(false);
 
+  const openOwnerTimeline = async (targetOrder: StoreOrder) => {
+    setOrderCode(targetOrder.id);
+    setEmail(targetOrder.email || email);
+    setLookupError("");
+    setOtpError("");
+    if (targetOrder.apiOrderId && backendOnline) {
+      try {
+        const timelineRes = await fetchOrderTimelineApi(targetOrder.apiOrderId);
+        setLiveData(timelineRes);
+        setStep("timeline");
+        return;
+      } catch (err) {
+        setLookupError(
+          err instanceof ApiClientError ? err.message : "Không thể tải tiến trình đơn hàng.",
+        );
+        return;
+      }
+    }
+    setLiveData(null);
+    setStep("timeline");
+  };
+
   useEffect(() => {
     if (prefill?.orderCode || prefill?.email) {
       if (prefill.orderCode) setOrderCode(prefill.orderCode);
       if (prefill.email) setEmail(prefill.email);
-      setStep("lookup");
       setLookupError("");
       setOtpError("");
+      const normCode = (prefill.orderCode || "").replace(/^#/, "").trim().toLowerCase();
+      const matched = normCode
+        ? orders.find((o) => o.id.replace(/^#/, "").trim().toLowerCase() === normCode)
+        : undefined;
       onConsumePrefill?.();
+      if (matched && matched.apiOrderId && backendOnline) {
+        void openOwnerTimeline(matched);
+      } else {
+        setStep("lookup");
+      }
     }
-  }, [prefill, onConsumePrefill]);
+  }, [prefill, onConsumePrefill, orders, backendOnline]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -85,12 +116,12 @@ export function Tracking({
     ["Đã đặt", "Đơn hàng được tạo và tiếp nhận thành công."],
     ["Đã duyệt", "Mẫu thiết kế hợp lệ, đơn được duyệt chuyển sang xưởng."],
     ["Đang sản xuất", "Xưởng in đang tiến hành in ấn và kiểm tra chất lượng."],
-    ["Đã đóng gói", "Áo hoàn thiện đã được đóng gói sẵn sàng bàn giao 3PL."],
+    ["Đã đóng gói", "Áo hoàn thiện đã được đóng gói sẵn sàng bàn giao đơn vị vận chuyển."],
     [
       "Đang giao",
       liveData?.shipment?.tracking_number || trackedOrder?.trackingCode
-        ? `Đơn vị ${liveData?.shipment?.carrier_code || trackedOrder?.carrierName || "3PL"} đang vận chuyển · Mã vận đơn: ${liveData?.shipment?.tracking_number || trackedOrder?.trackingCode}`
-        : "Đơn hàng đã bàn giao cho đơn vị vận chuyển 3PL.",
+        ? `Đơn vị ${humanizeStatusOrEnum(liveData?.shipment?.carrier_code || trackedOrder?.carrierName || "TeeCraft Express")} đang vận chuyển - Mã vận đơn: ${liveData?.shipment?.tracking_number || trackedOrder?.trackingCode}`
+        : "Đơn hàng đã bàn giao cho đơn vị vận chuyển TeeCraft Express.",
     ],
     ["Hoàn tất", "Giao hàng thành công. Mở thời hạn hỗ trợ đổi trả trong 7 ngày."],
   ];
@@ -240,17 +271,56 @@ export function Tracking({
     <ShopeeBuyerShell activeView="tracking" setView={setView}>
       {step !== "timeline" && (
         <div className="tc-sh-card-intro">
-          <h1>Theo dõi hành trình đơn hàng (OTP)</h1>
+          <h1>Theo dõi hành trình đơn hàng</h1>
           <span>
-            Nhập Mã đơn hàng và Email đặt hàng để nhận mã xác thực OTP 6 số (hiệu lực 5 phút, khóa
-            15 phút nếu sai ≥ 5 lần).
+            Khách đã đăng nhập có thể chọn trực tiếp đơn hàng bên dưới để xem hành trình ngay
+            (không cần OTP). Khách chưa đăng nhập vui lòng xác thực OTP 6 số để bảo vệ thông tin
+            cá nhân.
           </span>
         </div>
       )}
 
+      {step === "lookup" && orders.length > 0 && (
+        <section className="lookup-card" style={{ marginBottom: 16 }}>
+          <h2>Đơn hàng của bạn (Xem trực tiếp không cần OTP)</h2>
+          <div style={{ display: "grid", gap: 10 }}>
+            {orders.slice(0, 5).map((o) => (
+              <div
+                key={o.id}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 12,
+                  flexWrap: "wrap",
+                  padding: "10px 12px",
+                  border: "1px solid var(--color-border)",
+                  borderRadius: "var(--radius-sm)",
+                }}
+              >
+                <div style={{ display: "grid", gap: 2 }}>
+                  <b>{o.id}</b>
+                  <small style={{ color: "var(--color-text-secondary)" }}>
+                    {o.date} - {cleanTimelineNote(o.status)} - {formatPrice(o.total)}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="outline"
+                  style={{ height: 36, padding: "0 14px", whiteSpace: "nowrap" }}
+                  onClick={() => openOwnerTimeline(o)}
+                >
+                  Xem hành trình →
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {step === "lookup" && (
         <section className="lookup-card">
-          <h2>Bước 1 · Nhập thông tin đơn hàng</h2>
+          <h2>Tra cứu bằng mã đơn &amp; OTP (Khách vãng lai / Đơn khác)</h2>
           <label>
             Mã đơn hàng
             <Input
@@ -293,7 +363,7 @@ export function Tracking({
       {step === "otp" && (
         <section className="lookup-card">
           <div className="tc-otp-head">
-            <h2>Bước 2 · Nhập mã xác thực OTP</h2>
+            <h2>Bước 2: Nhập mã xác thực OTP</h2>
             <span className={`tc-otp-timer ${otpSecondsLeft <= 60 ? "warn" : ""}`}>
               Hiệu lực: {formatTimer(otpSecondsLeft)}
             </span>
@@ -368,7 +438,7 @@ export function Tracking({
           </p>
           <div className="tc-alert-banner danger" style={{ marginTop: "12px" }}>
             <Icon name="alert" size={16} />
-            <span>Trạng thái xác thực: Tạm khóa 15p · Vui lòng thử lại sau khi hết thời gian chờ.</span>
+            <span>Trạng thái xác thực: Tạm khóa 15p - Vui lòng thử lại sau khi hết thời gian chờ.</span>
           </div>
           <button
             className="outline"
@@ -392,7 +462,9 @@ export function Tracking({
             <div className="tc-sh-track-meta">
               <span>MÃ ĐƠN HÀNG: {liveData?.order.orderCode || trackedOrder?.id}</span>
               <span className="tc-sh-status-sep">|</span>
-              <strong>{(liveData?.order.status || trackedOrder?.status || "").toUpperCase()}</strong>
+              <strong>
+                {cleanTimelineNote(liveData?.order.status || trackedOrder?.status || "").toUpperCase()}
+              </strong>
             </div>
           </div>
 
@@ -424,13 +496,15 @@ export function Tracking({
               >
                 Quản lý Đơn mua
               </button>
-              <button
-                type="button"
-                className="tc-sh-btn-outline"
-                onClick={() => setView("returns")}
-              >
-                Yêu Cầu Trả Hàng / Hoàn Tiền
-              </button>
+              {mappedIdx >= 4 && (
+                <button
+                  type="button"
+                  className="tc-sh-btn-outline"
+                  onClick={() => setView("returns")}
+                >
+                  Yêu Cầu Trả Hàng / Hoàn Tiền
+                </button>
+              )}
             </div>
           </div>
 
@@ -441,15 +515,19 @@ export function Tracking({
               <h3>Địa Chỉ Nhận Hàng</h3>
               <b>{liveData?.order.recipientMasked.fullName || trackedOrder?.customer}</b>
               <p>{liveData?.order.recipientMasked.phone || trackedOrder?.phone}</p>
-              <p>{liveData?.order.recipientMasked.province || trackedOrder?.address}</p>
+              <p>{trackedOrder?.address || liveData?.order.recipientMasked.province}</p>
             </div>
 
             <div className="tc-sh-timeline-col">
               <div className="tc-sh-carrier-head">
                 <b>
-                  {liveData?.shipment?.carrier_code ||
-                    trackedOrder?.carrierName ||
-                    "Đơn vị vận chuyển TeeCraft Express"}
+                  {humanizeStatusOrEnum(
+                    liveData?.shipment?.carrier_code || trackedOrder?.carrierName,
+                  ) === "—"
+                    ? "Đơn vị vận chuyển TeeCraft Express"
+                    : humanizeStatusOrEnum(
+                        liveData?.shipment?.carrier_code || trackedOrder?.carrierName,
+                      )}
                 </b>
                 {(liveData?.shipment?.tracking_number || trackedOrder?.trackingCode) && (
                   <span>
@@ -467,11 +545,9 @@ export function Tracking({
                         <Icon name="check" size={12} />
                       </i>
                       <span>
-                        <b>
-                          [{ev.stage}] {ev.status}
-                        </b>
+                        <b>{cleanTimelineNote(ev.status)}</b>
                         <small>{new Date(ev.at).toLocaleString("vi-VN")}</small>
-                        <p>{ev.title}</p>
+                        <p>{cleanTimelineNote(ev.title)}</p>
                       </span>
                     </div>
                   ))}
@@ -503,8 +579,8 @@ export function Tracking({
                   <span>
                     <b>{item.title_snapshot}</b>
                     <small>
-                      {item.color_snapshot} / {item.size_snapshot} · SKU {item.sku_snapshot} · SL{" "}
-                      {item.quantity}
+                      {item.color_snapshot} / {item.size_snapshot} - Mã mẫu{" "}
+                      {String(item.sku_snapshot || "").replace(/^TF-/i, "TC-")} - SL {item.quantity}
                     </small>
                   </span>
                   <strong>{formatPrice(Number(item.unit_price) * item.quantity)}</strong>
@@ -519,7 +595,7 @@ export function Tracking({
                   <span>
                     <b>{line.name}</b>
                     <small>
-                      {line.color} / {line.size} · {line.printSide || "Mặt trước"} · SL{" "}
+                      {line.color} / {line.size} - {line.printSide || "Mặt trước"} - SL{" "}
                       {line.quantity}
                     </small>
                   </span>
@@ -537,7 +613,7 @@ export function Tracking({
                 <b>{linkedReturns[0].status}</b>
                 <small>
                   {linkedReturns[0].adminReason ||
-                    `${linkedReturns[0].reason} · ${linkedReturns[0].solution}`}
+                    `${linkedReturns[0].reason} - ${linkedReturns[0].solution}`}
                 </small>
               </span>
             </div>

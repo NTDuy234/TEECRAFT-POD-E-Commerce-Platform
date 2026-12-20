@@ -137,7 +137,7 @@ export class P1DesignerService {
              c.name AS category_name, c.category_id,
              dv.version_id, dv.version_no, dv.file_key, dv.file_hash, dv.file_format, dv.width_px, dv.height_px, dv.dpi,
              a.reason_code, a.reason_detail,
-             pm.mockup_id, pm.blank_product_id, pm.blank_name, pm.mockup_color, pm.mockup_placement,
+             pm.mockup_id, pm.mockup_image_key, pm.blank_product_id, pm.blank_name, pm.mockup_color, pm.mockup_placement,
              pm.mockup_scale, pm.mockup_offset_x, pm.mockup_offset_y,
              COALESCE(sstat.sold_count, 0) AS sold_count,
              COALESCE((
@@ -158,6 +158,7 @@ export class P1DesignerService {
       ) a ON TRUE
       LEFT JOIN LATERAL (
         SELECT m.mockup_id, m.blank_product_id, bp.name AS blank_name,
+               m.image_key AS mockup_image_key,
                m.color AS mockup_color, m.placement AS mockup_placement,
                m.scale AS mockup_scale, m.offset_x AS mockup_offset_x, m.offset_y AS mockup_offset_y
         FROM mockups m
@@ -173,7 +174,8 @@ export class P1DesignerService {
         JOIN orders o ON o.order_id = oi.order_id
         WHERE p.design_id = d.design_id AND o.status NOT IN ('Canceled', 'Refunded')
       ) sstat ON TRUE
-      WHERE d.designer_id = $1`;
+      WHERE d.designer_id = $1
+        AND NOT (d.source_type = 'SEED_IMPORT' AND d.status = 'Draft')`;
     if (statusFilter && statusFilter !== "ALL") {
       params.push(statusFilter);
       sql += ` AND d.status = $${params.length}`;

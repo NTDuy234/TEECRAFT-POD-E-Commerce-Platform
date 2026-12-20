@@ -10,6 +10,7 @@ import {
 import type { StoreOrder } from "../../../domain/order";
 import { Icon } from "../../../components/ui/Icon";
 import { Modal } from "../../../components/ui/Modal";
+import { cleanPartnerName, humanizeStatusOrEnum, shortId } from "../../../utils/display";
 import {
   failoverProductionOrderApi,
   retryProductionOrderApi,
@@ -298,30 +299,7 @@ export function P3WebhookPartnerPanel({
             đối tác.
           </span>
         </div>
-        <div className="p3-header-controls">
-          <button
-            className={`p3-demo-toggle ${demoMode ? "active" : ""}`}
-            onClick={() => setDemoMode((v) => !v)}
-          >
-            <span className="p3-demo-dot" />
-            Chế độ mô phỏng demo: {demoMode ? "Bật" : "Tắt"}
-          </button>
-        </div>
       </div>
-
-      {demoMode && (
-        <div className="p3-demo-box" style={{ marginBottom: "16px", marginTop: 0 }}>
-          <b>Công cụ mô phỏng bảo vệ đồ án (Nhấn để tạo log thử nghiệm)</b>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            <button className="outline" onClick={simulateDuplicateEvent}>
-              Giả lập tín hiệu trùng lặp (Không đổi trạng thái)
-            </button>
-            <button className="outline" onClick={simulateInvalidHmac}>
-              Giả lập sai chữ ký bảo mật
-            </button>
-          </div>
-        </div>
-      )}
 
       <div className="p3-subtabs">
         <button className={subTab === "logs" ? "active" : ""} onClick={() => setSubTab("logs")}>
@@ -341,15 +319,13 @@ export function P3WebhookPartnerPanel({
         <>
           <div className="tc-pr-explain-box">
             <div>
-              <b>Đồng bộ hai chiều với Xưởng in Đối tác (Printify Connections Style)</b>
+              <b>Đồng bộ hai chiều với Xưởng in Đối tác</b>
               <ul>
                 <li>
-                  Tự động thử lại tối đa <b>3 lần × 5 phút</b> (timeout 15 giây) nếu xưởng phản hồi
-                  chậm.
+                  Tự động thử lại tối đa <b>3 lần (mỗi 5 phút)</b> nếu xưởng in phản hồi chậm.
                 </li>
                 <li>
-                  Endpoint nhận tiến độ cố định: <code>POST /api/partner/callback</code> (xác thực
-                  chữ ký bảo mật, ẩn secret).
+                  Tự động đồng bộ tiến độ sản xuất hai chiều từ xưởng in đối tác (xác thực chữ ký điện tử bảo mật).
                 </li>
               </ul>
             </div>
@@ -419,13 +395,13 @@ export function P3WebhookPartnerPanel({
                   <div className="p3-wh-row" key={row.id}>
                     <span>{row.time}</span>
                     <div>
-                      <b>{EVENT_LABELS[row.event] || row.event}</b>
+                      <b>{EVENT_LABELS[row.event] || humanizeStatusOrEnum(row.event)}</b>
                       <small style={{ display: "block", color: "var(--color-text-tertiary)" }}>
-                        {row.direction === "INBOUND" ? "Nhận về" : "Gửi đi"} · Đơn{" "}
-                        {row.productionOrderId}
+                        {row.direction === "INBOUND" ? "Nhận về" : "Gửi đi"} | Đơn{" "}
+                        <span title={row.productionOrderId}>{shortId(row.productionOrderId, 12)}</span>
                       </small>
                     </div>
-                    <span>{row.partnerName}</span>
+                    <span>{cleanPartnerName(row.partnerName)}</span>
                     <div>
                       <i className={`p3-badge ${row.status.toLowerCase()}`}>
                         {STATUS_LABELS[row.status]}
@@ -464,7 +440,7 @@ export function P3WebhookPartnerPanel({
             <article className="p3-partner-card" key={partner.id}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start" }}>
                 <div>
-                  <h2 style={{ margin: "0 0 4px", fontSize: "18px" }}>{partner.name}</h2>
+                  <h2 style={{ margin: "0 0 4px", fontSize: "18px" }}>{cleanPartnerName(partner.name)}</h2>
                   <small style={{ color: "var(--color-text-secondary)" }}>{partner.region}</small>
                 </div>
                 <i className={`p3-badge ${partner.active ? "success" : "danger"}`}>
@@ -487,15 +463,15 @@ export function P3WebhookPartnerPanel({
               <div style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "6px" }}>
                   <Icon name="lock" size={13} />
-                  <span>Bảo mật kết nối:</span>
+                  <span>Bảo mật kết nối: </span>
                   <i className="p3-badge success">Đã xác thực an toàn</i>
                 </div>
                 <div>
-                  • Gửi lại khi nghẽn mạng: Tối đa <b>{partner.maxRetries} lần</b> (mỗi{" "}
-                  <b>{partner.retryIntervalMin} phút</b>) · Link tệp in: <b>{partner.signedUrlTtlHours} giờ</b>
+                  Gửi lại khi nghẽn mạng: Tối đa <b>{partner.maxRetries} lần</b> (mỗi{" "}
+                  <b>{partner.retryIntervalMin} phút</b>) - Link tệp in: <b>{partner.signedUrlTtlHours} giờ</b>
                 </div>
                 <div style={{ marginTop: "4px" }}>
-                  • Trạng thái kiểm tra gần nhất:{" "}
+                  Trạng thái kiểm tra gần nhất:{" "}
                   <b>
                     {partner.lastPingStatus.includes("200")
                       ? "Kết nối ổn định"
@@ -725,7 +701,7 @@ export function P3WebhookPartnerPanel({
                     .filter((p) => p.id !== reconcilePo.partnerId && p.active)
                     .map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} — {p.region}
+                        {cleanPartnerName(p.name)} — {p.region}
                       </option>
                     ))}
                 </select>

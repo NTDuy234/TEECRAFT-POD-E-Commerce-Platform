@@ -8,6 +8,7 @@ export function DashboardShell({
   pendingApprovalCount,
   failedProductionCount,
   displayName,
+  onOpenArtistShop,
   children,
 }: {
   role: "designer" | "admin" | "factory";
@@ -16,6 +17,7 @@ export function DashboardShell({
   pendingApprovalCount?: number;
   failedProductionCount?: number;
   displayName?: string;
+  onOpenArtistShop?: () => void;
   children: React.ReactNode;
 }) {
   return (
@@ -27,6 +29,7 @@ export function DashboardShell({
         pendingApprovalCount={pendingApprovalCount}
         failedProductionCount={failedProductionCount}
         displayName={displayName}
+        onOpenArtistShop={onOpenArtistShop}
       />
       <main className="dashboard-main">{children}</main>
     </div>

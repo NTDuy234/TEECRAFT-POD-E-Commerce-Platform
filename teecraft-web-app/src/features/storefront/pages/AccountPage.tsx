@@ -489,7 +489,7 @@ export function Account({
               {fpStep === "reset" && (
                 <>
                   <label className="full">
-                    Mã OTP 6 chữ số (gửi qua Email / Mailpit :8025) *
+                    Mã OTP 6 chữ số (đã gửi về Email) *
                     <input
                       value={fpOtp}
                       maxLength={6}
@@ -618,46 +618,13 @@ export function Account({
               </button>
             )}
           </div>
-
-          {import.meta.env.DEV && authTab !== "forgot" && (
-            <details style={{ marginTop: 18, fontSize: 13, color: "var(--color-text-secondary)" }}>
-              <summary style={{ cursor: "pointer", fontWeight: 600 }}>
-                Tài khoản mẫu đồ án (chỉ hiển thị trong môi trường dev)
-              </summary>
-              <div style={{ display: "grid", gap: 6, marginTop: 10 }}>
-                {DEMO_ACCOUNTS.map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    className="outline"
-                    style={{
-                      justifyContent: "space-between",
-                      display: "flex",
-                      padding: "8px 12px",
-                      height: "auto",
-                      fontSize: 12,
-                    }}
-                    onClick={() => {
-                      setAuthTab("login");
-                      setEmail(acc.email);
-                      setPassword("teecraft123");
-                      setAuthMsg("");
-                    }}
-                  >
-                    <span>{acc.label}</span>
-                    <code>{acc.email}</code>
-                  </button>
-                ))}
-              </div>
-            </details>
-          )}
         </section>
       ) : (
         <div className="tc-account-grid">
           <section className="admin-surface tc-account-card">
             <div className="panel-head" style={{ marginBottom: 14 }}>
               <div>
-                <p>Hồ sơ đã xác thực PostgreSQL</p>
+                <p>Hồ sơ đã xác thực</p>
                 <h2>{session.name}</h2>
               </div>
               <span className="status-badge status-success">
@@ -888,7 +855,7 @@ export function Account({
           <section className="admin-surface tc-account-card">
             <div className="panel-head" style={{ marginBottom: "14px" }}>
               <div>
-                <p>Giao hàng nhanh · 63 Tỉnh/Thành Việt Nam</p>
+                <p>Giao hàng nhanh - 63 Tỉnh/Thành Việt Nam</p>
                 <h2>Sổ địa chỉ nhận hàng ({session.addresses.length})</h2>
               </div>
             </div>
