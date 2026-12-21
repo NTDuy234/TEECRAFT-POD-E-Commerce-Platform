@@ -144,6 +144,7 @@ export function Detail({
   const [relatedSlide, setRelatedSlide] = useState(0);
   const mainPhotoRef = useRef<HTMLDivElement | null>(null);
   const [activeThumb, setActiveThumb] = useState(0);
+  const [thumbOverrideSrc, setThumbOverrideSrc] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<"2d" | "photo">("photo");
   const [colorMockupMap, setColorMockupMap] = useState<Record<string, string>>({});
   const [garmentOverrideMockups, setGarmentOverrideMockups] = useState<{
@@ -169,9 +170,17 @@ export function Detail({
   const [submittingReview, setSubmittingReview] = useState(false);
 
   useEffect(() => {
+    const nextGarment = (GARMENT_CATALOG.find((g) => g.id === product.garmentKey)?.id ||
+      "crew-tee") as GarmentSilhouette;
+    const nextSpec = getGarmentSpec(nextGarment);
+    setGarment(nextGarment);
+    setActiveCategory(nextSpec.category);
+    setFabricId(nextSpec.defaultFabric);
+    setGender("Unisex");
     setReviewFilter("all");
     setRelatedSlide(0);
     setActiveThumb(0);
+    setThumbOverrideSrc(null);
     setPreviewMode("photo");
     setColorMockupMap({});
     setGarmentOverrideMockups(null);
@@ -210,17 +219,20 @@ export function Detail({
     if (!backendOnline || !product.apiProductId) {
       setGarmentOverrideMockups(null);
       setLoadingGarmentPhoto(false);
+      setPreviewMode(garment === "crew-tee" && gender !== "Nữ" ? "photo" : "2d");
       return;
     }
     if (garment === "crew-tee" && gender !== "Nữ") {
       setGarmentOverrideMockups(null);
       setLoadingGarmentPhoto(false);
+      setPreviewMode("photo");
       return;
     }
 
     const applyMockupResult = (res: ApiGarmentMockupResult) => {
       if (res.defaultImage || res.images.length > 0 || Object.keys(res.colorImages).length > 0) {
         setGarmentOverrideMockups(res);
+        setPreviewMode("photo");
         setActiveThumb(0);
         const keys = Object.keys(res.colorImages);
         if (keys.length > 0 && !res.colorImages[color]) {
@@ -232,6 +244,7 @@ export function Detail({
         }
       } else {
         setGarmentOverrideMockups(null);
+        setPreviewMode("2d");
       }
     };
 
@@ -257,7 +270,10 @@ export function Detail({
         applyMockupResult(res);
       })
       .catch(() => {
-        if (active) setGarmentOverrideMockups(null);
+        if (active) {
+          setGarmentOverrideMockups(null);
+          setPreviewMode("2d");
+        }
       })
       .finally(() => {
         if (active) setLoadingGarmentPhoto(false);
@@ -408,6 +424,7 @@ export function Detail({
       ];
 
   const mainDisplaySrc =
+    thumbOverrideSrc ||
     activeColorMap[color] ||
     garmentOverrideMockups?.defaultImage ||
     colorMockupMap[color] ||
@@ -419,6 +436,7 @@ export function Detail({
     setGarment(id);
     setActiveCategory(spec.category);
     setFabricId(spec.defaultFabric);
+    setThumbOverrideSrc(null);
   };
 
   const sameArtist = catalogProducts
@@ -513,11 +531,13 @@ export function Detail({
                 <span>
                   {loadingGarmentPhoto
                     ? "Đang tải ảnh phôi áo..."
-                    : realColorUrls.length > 0
-                      ? "Ảnh mẫu"
-                      : activeThumb === gallery.length - 1
-                        ? "Bản vẽ 2D"
-                        : "Ảnh mẫu"}{" "}
+                    : previewMode === "2d"
+                      ? "Mô phỏng phôi 2D"
+                      : realColorUrls.length > 0
+                        ? "Ảnh mẫu"
+                        : activeThumb === gallery.length - 1
+                          ? "Bản vẽ 2D"
+                          : "Ảnh mẫu"}{" "}
                   | {garmentSpec.label} | {color} | {printSide}
                 </span>
               </div>
@@ -549,6 +569,7 @@ export function Detail({
                 className={activeThumb === i && previewMode === "photo" ? "active" : ""}
                 onClick={() => {
                   setActiveThumb(i);
+                  setThumbOverrideSrc(src);
                   const matchedEntry = Object.entries(activeColorMap).find(([, u]) => u === src);
                   if (matchedEntry) {
                     const sw = COLOR_SWATCHES.find((s) => s.name === matchedEntry[0]);
@@ -619,20 +640,41 @@ export function Detail({
               Kiểu phôi áo thun
             </label>
             <div className="fit-pill-list">
-              {categoryItems.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={garment === item.id ? "active" : ""}
-                  onClick={() => handleSelectGarment(item.id)}
-                >
-                  <GarmentMiniIcon garment={item.id} />
-                  <span>
-                    <b>{item.label}</b>
-                    <small>{item.shortNote}</small>
-                  </span>
-                </button>
-              ))}
+              {categoryItems.map((item) => {
+                const isTeeFuryCatalog =
+                  /^https?:\/\//i.test(product.image || "") ||
+                  Object.keys(colorMockupMap).length > 0;
+                const cachedVariant =
+                  product.apiProductId && item.id !== "crew-tee"
+                    ? garmentMockupClientCache.get(`${product.apiProductId}:${item.id}:Unisex`)
+                    : undefined;
+                const blankUnavailable =
+                  isTeeFuryCatalog &&
+                  item.id !== "crew-tee" &&
+                  cachedVariant !== undefined &&
+                  !cachedVariant.defaultImage &&
+                  cachedVariant.images.length === 0;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={blankUnavailable}
+                    className={garment === item.id ? "active" : ""}
+                    style={
+                      blankUnavailable
+                        ? { opacity: 0.45, cursor: "not-allowed", filter: "grayscale(0.6)" }
+                        : undefined
+                    }
+                    onClick={() => !blankUnavailable && handleSelectGarment(item.id)}
+                  >
+                    <GarmentMiniIcon garment={item.id} />
+                    <span>
+                      <b>{item.label}</b>
+                      <small>{blankUnavailable ? "Chưa có phôi này" : item.shortNote}</small>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -685,6 +727,7 @@ export function Detail({
                   onClick={() => {
                     setColor(c.name);
                     setColorHex(c.hex);
+                    setThumbOverrideSrc(null);
                     const matchedUrl = activeColorMap[c.name];
                     if (matchedUrl) {
                       const idx = gallery.indexOf(matchedUrl);

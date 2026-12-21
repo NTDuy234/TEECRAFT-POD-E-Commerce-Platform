@@ -27,9 +27,11 @@ export function MockupCanvas({
   const bodyPath =
     garment === "long-sleeve"
       ? "M112 24 C128 54, 232 54, 248 24 L318 54 L348 265 L302 274 L278 118 L278 378 L82 378 L82 118 L58 274 L12 265 L42 54 Z"
-      : garment === "oversize-tee"
-        ? "M110 24 C128 56, 232 56, 250 24 L328 58 L356 152 L292 172 L282 126 L282 380 L78 380 L78 126 L68 172 L4 152 L32 58 Z"
-        : "M112 24 C128 54, 232 54, 248 24 L318 54 L350 132 L292 156 L278 118 L278 378 L82 378 L82 118 L68 156 L10 132 L42 54 Z";
+      : garment === "heavy-boxy"
+        ? "M114 22 C130 50, 230 50, 246 22 L334 54 L358 148 L294 176 L290 124 L290 364 L70 364 L70 124 L66 176 L2 148 L26 54 Z"
+        : garment === "oversize-tee"
+          ? "M110 24 C128 56, 232 56, 250 24 L328 58 L356 152 L292 172 L282 126 L282 380 L78 380 L78 126 L68 172 L4 152 L32 58 Z"
+          : "M112 24 C128 54, 232 54, 248 24 L318 54 L350 132 L292 156 L278 118 L278 378 L82 378 L82 118 L68 156 L10 132 L42 54 Z";
   return (
     <div className="tc-shirt-mockup">
       <svg viewBox="0 0 360 400" className="tc-shirt-svg" aria-hidden="true">

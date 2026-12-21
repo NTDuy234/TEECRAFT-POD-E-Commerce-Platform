@@ -964,98 +964,103 @@ export class P2StorefrontService
     if (inFlight) return inFlight;
 
     const empty = { defaultImage: null, colorImages: {}, images: [] };
-    const prefix =
+    const candidates: Array<{ prefix: string; token: string }> =
       g === "long-sleeve"
-        ? "tee-mens-long-sleeved-"
+        ? [{ prefix: "tee-mens-long-sleeved-", token: "tee-men-lon" }]
         : g === "heavy-boxy"
-          ? "tee-mens-heavyweight-"
+          ? [{ prefix: "tee-mens-heavyweight-", token: "tee-men-hvy" }]
           : g === "oversize-tee"
-            ? "tee-unisex-baseball-"
+            ? [{ prefix: "tee-unisex-baseball-", token: "tee-uni-bbl" }]
             : isWomenCrew
-              ? "tee-womens-basic-"
-              : "tee-mens-basic-";
-    const targetHandle = `${prefix}${slug}`;
-
-    const requiredStyleToken =
-      g === "long-sleeve"
-        ? "tee-men-lon"
-        : g === "heavy-boxy"
-          ? "tee-men-hvy"
-          : g === "oversize-tee"
-            ? "tee-uni-bbl"
-            : isWomenCrew
-              ? "tee-wom-bas"
-              : "tee-men-bas";
+              ? [{ prefix: "tee-womens-basic-", token: "tee-wom-bas" }]
+              : [{ prefix: "tee-mens-basic-", token: "tee-men-bas" }];
 
     const promise = (async () => {
       try {
-        const resp = await fetch(`https://teefury.com/products/${targetHandle}.json`, {
-          signal: AbortSignal.timeout(6500),
-          headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
-        });
-        if (!resp.ok) {
-          this.garmentMockupCache.set(cacheKey, empty);
-          return empty;
-        }
-        const json = (await resp.json()) as {
-          product?: { images?: Array<{ src?: string }> };
-        };
-        const rawImgs = (json.product?.images || [])
-          .map((im) => (im.src || "").split("?")[0])
-          .filter((u) => /^https?:\/\//i.test(u) && !/art-file-/i.test(u))
-          .map((u) => (/^https:\/\/cdn\.shopify\.com\//i.test(u) ? `${u}?width=900` : u));
+        let allNotFound = true;
+        for (const cand of candidates) {
+          const targetHandle = `${cand.prefix}${slug}`;
+          const resp = await fetch(`https://teefury.com/products/${targetHandle}.json`, {
+            signal: AbortSignal.timeout(6500),
+            headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
+          });
+          if (!resp.ok) {
+            if (resp.status !== 404) allNotFound = false;
+            continue;
+          }
+          const json = (await resp.json()) as {
+            product?: { images?: Array<{ src?: string }> };
+          };
+          const rawImgs = (json.product?.images || [])
+            .map((im) => (im.src || "").split("?")[0])
+            .filter((u) => /^https?:\/\//i.test(u) && !/art-file-/i.test(u))
+            .map((u) => (/^https:\/\/cdn\.shopify\.com\//i.test(u) ? `${u}?width=900` : u));
 
-        const strictStyleImgs = rawImgs.filter((u) =>
-          u.toLowerCase().includes(requiredStyleToken),
-        );
-        const sourcePool = strictStyleImgs.length > 0 ? strictStyleImgs : rawImgs;
+          if (rawImgs.length === 0) continue;
 
-        const prioritizedImgs = [
-          ...sourcePool.filter((u) => /collection-tee-|variant-tee-/i.test(u)),
-          ...sourcePool.filter((u) => !/collection-tee-|variant-tee-/i.test(u)),
-        ];
+          const strictStyleImgs = rawImgs.filter((u) =>
+            u.toLowerCase().includes(cand.token),
+          );
+          if (strictStyleImgs.length === 0) continue;
 
-        const colorCodeToName: Record<string, string> = {
-          blk: "Đen Classic",
-          whi: "Trắng Tinh",
-          wht: "Trắng Tinh",
-          nav: "Xanh Navy",
-          blu: "Xanh Navy",
-          roy: "Xanh Navy",
-          slt: "Xanh Navy",
-          cha: "Xám Heather",
-          hgr: "Xám Heather",
-          gry: "Xám Heather",
-          ash: "Xám Heather",
-          gre: "Xanh Rừng",
-          kel: "Xanh Rừng",
-          oli: "Xanh Rừng",
-          for: "Xanh Rừng",
-          crm: "Đỏ Đô",
-          red: "Đỏ Đô",
-          mar: "Đỏ Đô",
-          brg: "Đỏ Đô",
-        };
+          const prioritizedImgs =
+            g === "heavy-boxy"
+              ? [
+                  ...strictStyleImgs.filter((u) => /model-tee-men-hvy/i.test(u)),
+                  ...strictStyleImgs.filter((u) => /collection-tee-|variant-tee-/i.test(u)),
+                  ...strictStyleImgs.filter((u) => !/model-tee-men-hvy|collection-tee-|variant-tee-/i.test(u)),
+                ]
+              : [
+                  ...strictStyleImgs.filter((u) => /collection-tee-|variant-tee-/i.test(u)),
+                  ...strictStyleImgs.filter((u) => !/collection-tee-|variant-tee-/i.test(u)),
+                ];
 
-        const colorImages: Record<string, string> = {};
-        for (const u of prioritizedImgs) {
-          const cm = u.match(/-color-([a-z0-9]{2,4})/i);
-          if (cm) {
-            const mapped = colorCodeToName[cm[1].toLowerCase()];
-            if (mapped && !colorImages[mapped]) {
-              colorImages[mapped] = u;
+          const colorCodeToName: Record<string, string> = {
+            blk: "Đen Classic",
+            whi: "Trắng Tinh",
+            wht: "Trắng Tinh",
+            nav: "Xanh Navy",
+            blu: "Xanh Navy",
+            roy: "Xanh Navy",
+            slt: "Xanh Navy",
+            cha: "Xám Heather",
+            hgr: "Xám Heather",
+            gry: "Xám Heather",
+            ash: "Xám Heather",
+            gre: "Xanh Rừng",
+            kel: "Xanh Rừng",
+            oli: "Xanh Rừng",
+            for: "Xanh Rừng",
+            crm: "Đỏ Đô",
+            red: "Đỏ Đô",
+            mar: "Đỏ Đô",
+            brg: "Đỏ Đô",
+          };
+
+          const colorImages: Record<string, string> = {};
+          for (const u of prioritizedImgs) {
+            const cm = u.match(/-color-([a-z0-9]{2,4})/i);
+            if (cm) {
+              const mapped = colorCodeToName[cm[1].toLowerCase()];
+              if (mapped && !colorImages[mapped]) {
+                colorImages[mapped] = u;
+              }
             }
           }
-        }
 
-        const uniqueImgs = Array.from(new Set(prioritizedImgs)).slice(0, 8);
-        const result = {
-          defaultImage: uniqueImgs[0] || null,
-          colorImages,
-          images: uniqueImgs,
-        };
-        this.garmentMockupCache.set(cacheKey, result);
-        return result;
+          const uniqueImgs = Array.from(new Set(prioritizedImgs)).slice(0, 8);
+          const result = {
+            defaultImage: uniqueImgs[0] || null,
+            colorImages,
+            images: uniqueImgs,
+          };
+          this.garmentMockupCache.set(cacheKey, result);
+          return result;
+        }
+        if (allNotFound) {
+          this.garmentMockupCache.set(cacheKey, empty);
+        }
+        return empty;
       } catch {
         return empty;
       } finally {
@@ -1081,7 +1086,7 @@ export class P2StorefrontService
 
     const rawHandle = handleMatch[1];
     const slug = rawHandle
-      .replace(/^tee-(?:mens|womens|unisex)-(?:basic|heavyweight|long-sleeved|premium|fitted)-/i, "")
+      .replace(/^tee-(?:mens|womens|unisex|youth)-(?:basic|heavyweight|long-sleeved|premium|fitted)-/i, "")
       .trim();
     return slug || null;
   }
