@@ -3,6 +3,9 @@ import type { IconName } from "../../assets/icons";
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, React.ReactNode> = {
+    factory: (
+      <path d="M3 21V3h4l1 10 6-4v4l7-4v12H3ZM7 17h1m3.5 0h1m3.5 0h1" />
+    ),
     search: (
       <>
         <circle cx="11" cy="11" r="7" />

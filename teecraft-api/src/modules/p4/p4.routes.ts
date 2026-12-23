@@ -1,5 +1,6 @@
 import { Router, type Request } from "express";
 import multer from "multer";
+import { z } from "zod";
 import { authenticate, requireRoles, type AuthenticatedRequest } from "../../shared/auth.js";
 import type { P4AfterSalesService } from "./p4.service.js";
 
@@ -60,11 +61,26 @@ export function createP4Router(p4Service: P4AfterSalesService) {
         req.user!.userId,
         req.user!.role,
         req.body?.reason ? String(req.body.reason) : "CUSTOMER_CANCEL",
+        req.body?.requestReview === true,
       );
       res.json(result);
     } catch (err) {
       next(err);
     }
+  });
+
+  router.post("/admin/factory/revoke-decision", authenticate, requireRoles("OPS", "ADMIN"),
+    async (req: AuthenticatedRequest, res, next) => {
+      try {
+        const body = z.object({ orderId: z.string().uuid(), productionId: z.string().uuid(), accept: z.boolean() }).parse(req.body);
+        res.json(await p4Service.decideFactoryRevoke(body.orderId, body.productionId, req.user!.userId, req.user!.role, body.accept));
+      } catch (err) { next(err); }
+    });
+
+  router.get("/admin/factory/earnings", authenticate, requireRoles("OPS", "ADMIN"), async (_req, res, next) => {
+    try {
+      res.json({ items: await p4Service.factoryEarnings() });
+    } catch (err) { next(err); }
   });
 
   // UC-C08: Customer submits & views Return Requests

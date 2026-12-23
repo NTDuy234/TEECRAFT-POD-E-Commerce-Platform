@@ -62,6 +62,7 @@ export type StoreOrder = {
   deliveredAt?: string;
   policyAcceptedAt?: string;
   canRevoke?: boolean;
+  revokeStatus?: "PENDING" | "ACCEPT" | "REJECT" | null;
   revokeBlockedReason?: string;
   lines: StoreOrderLine[];
 };

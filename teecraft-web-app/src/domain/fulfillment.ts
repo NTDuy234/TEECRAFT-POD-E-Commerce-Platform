@@ -95,6 +95,7 @@ export type ProductionOrder = {
   signedUrlExpiresIn: "24h";
   lastError?: string;
   revokeConflict409?: boolean;
+  revokeReason?: string;
   takenDownImpact?: boolean;
   lateCallbackBlocked?: boolean;
   isDelayed?: boolean;

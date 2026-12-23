@@ -1232,6 +1232,20 @@ export class P3FulfillmentService
     const packedAt = nextStatus === "Packed" ? new Date().toISOString() : null;
 
     await withTransaction(async (client) => {
+      const current = await client.query(
+        "SELECT status FROM production_orders WHERE production_order_id = $1 FOR UPDATE",
+        [po.production_order_id],
+      );
+      if (current.rows[0]?.status !== po.status) {
+        throw new ConflictError("STALE_PRODUCTION", "Tiến độ đã thay đổi. Vui lòng tải lại lệnh in.");
+      }
+      if (nextStatus === "InProduction") {
+        await client.query(
+          `UPDATE factory_revoke_requests SET decision = 'REJECT', decided_at = NOW()
+           WHERE production_order_id = $1 AND decision IS NULL`,
+          [po.production_order_id],
+        );
+      }
       await client.query(
         `INSERT INTO webhook_logs (
            production_order_id, partner_id, direction, event_type, event_id,
@@ -1296,6 +1310,56 @@ export class P3FulfillmentService
     };
   }
 
+  async requestFactoryReview(orderId: string, userId: string, reason: string) {
+    return withTransaction(async (client) => {
+      const { rows } = await client.query(
+        `SELECT production_order_id, status, is_reprint FROM production_orders
+         WHERE order_id = $1 ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+        [orderId],
+      );
+      if (rows[0]?.status !== "Acknowledged" || rows[0].is_reprint) return false;
+      await client.query(
+        `INSERT INTO factory_revoke_requests (production_order_id, requested_by, reason)
+         VALUES ($1, $2, $3) ON CONFLICT (production_order_id) DO NOTHING`,
+        [rows[0].production_order_id, userId, reason.slice(0, 500)],
+      );
+      return true;
+    });
+  }
+
+  async decideFactoryReview(orderId: string, productionId: string, userId: string, accept: boolean) {
+    return withTransaction(async (client) => {
+      const { rows } = await client.query(
+        `SELECT r.reason FROM production_orders po
+         JOIN factory_revoke_requests r USING (production_order_id)
+         JOIN orders o ON o.order_id = po.order_id
+         WHERE po.production_order_id = $1 AND po.order_id = $2
+           AND po.status = 'Acknowledged' AND r.decision IS NULL
+           AND o.status NOT IN ('Shipping','Completed','Refunded','Canceled','Packed','InProduction')
+         FOR UPDATE OF po, r, o`, [productionId, orderId],
+      );
+      if (!rows.length) {
+        throw new ConflictError("NO_PENDING_REVOKE", "Yêu cầu đã xử lý hoặc lệnh in không còn chờ thu hồi.");
+      }
+      const status = accept ? "Revoked" : "InProduction";
+      await client.query(
+        `UPDATE factory_revoke_requests SET decision = $2, decided_by = $3, decided_at = NOW()
+         WHERE production_order_id = $1`, [productionId, accept ? "ACCEPT" : "REJECT", userId],
+      );
+      await client.query(
+        `UPDATE production_orders SET status = $2, next_retry_at = NULL, updated_at = NOW()
+         WHERE production_order_id = $1`, [productionId, status],
+      );
+      await client.query(
+        `INSERT INTO production_status_history (production_order_id, from_status, to_status, source, note)
+         VALUES ($1, 'Acknowledged', $2, 'OPS', $3)`,
+        [productionId, status, accept ? "Xưởng đồng ý thu hồi trước khi in." : "Xưởng xác nhận đã in, từ chối thu hồi."],
+      );
+      if (!accept) await this.orderProductionPort.syncProductionStatus(orderId, "InProduction");
+      return String(rows[0].reason);
+    });
+  }
+
   /** UC-F05: 2-Phase Revoke against Print Factory (200 OK -> Revoked vs 409 ALREADY_PRINTING). */
   async revokeOrder(
     orderId: string,
@@ -1331,11 +1395,12 @@ export class P3FulfillmentService
       return { revoked: false, productionOrderId: po.production_order_id, status: po.status };
     }
     if (["Pending", "Sending", "Retrying", "FailedFinal"].includes(po.status)) {
-      await query(
+      const changed = await query(
         `UPDATE production_orders SET status = 'Revoked', next_retry_at = NULL, updated_at = NOW()
-         WHERE production_order_id = $1`,
-        [po.production_order_id],
+         WHERE production_order_id = $1 AND status = $2`,
+        [po.production_order_id, po.status],
       );
+      if (!changed.rowCount) throw new ConflictError("STALE_PRODUCTION", "Tiến độ đã thay đổi. Vui lòng tải lại.");
       await query(
         `INSERT INTO production_status_history (
            production_order_id, from_status, to_status, source, note
@@ -1381,9 +1446,15 @@ export class P3FulfillmentService
     );
 
     if (result.ok) {
-      await query(
-        `UPDATE production_orders SET status = 'Revoked', updated_at = NOW() WHERE production_order_id = $1`,
+      const changed = await query(
+        `UPDATE production_orders SET status = 'Revoked', updated_at = NOW()
+         WHERE production_order_id = $1 AND status = 'Acknowledged'`,
         [po.production_order_id],
+      );
+      if (!changed.rowCount) throw new ConflictError("STALE_PRODUCTION", "Tiến độ đã thay đổi. Vui lòng tải lại.");
+      await query(
+        `UPDATE factory_revoke_requests SET decision = 'ACCEPT', decided_at = NOW()
+         WHERE production_order_id = $1 AND decision IS NULL`, [po.production_order_id],
       );
       await query(
         `INSERT INTO production_status_history (
@@ -1607,12 +1678,14 @@ export class P3FulfillmentService
               o.total_amount, o.shipping_address_snapshot,
               po.partner_id, p.name AS partner_name, p.code AS partner_code,
               po.partner_order_id, po.status, po.retry_count, po.next_retry_at, po.last_error,
-              po.packed_at, po.created_at, po.updated_at,
+              po.packed_at, po.created_at, po.updated_at, rr.reason AS revoke_reason,
               COALESCE(it.items, '[]'::json) AS items,
               COALESCE(hist.history, '[]'::json) AS history
        FROM production_orders po
        JOIN orders o ON o.order_id = po.order_id
        JOIN partners p ON p.partner_id = po.partner_id
+       LEFT JOIN factory_revoke_requests rr ON rr.production_order_id = po.production_order_id
+         AND rr.decision IS NULL AND po.status = 'Acknowledged'
        LEFT JOIN LATERAL (
          SELECT json_agg(json_build_object(
            'title', oi.title_snapshot,
@@ -1644,8 +1717,7 @@ export class P3FulfillmentService
          WHERE psh.production_order_id = po.production_order_id
        ) hist ON TRUE
        ${where}
-       ORDER BY po.created_at DESC
-       LIMIT 100`,
+       ORDER BY (rr.production_order_id IS NOT NULL) DESC, po.created_at DESC`,
       params,
     );
     return rows;

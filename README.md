@@ -7,6 +7,15 @@ Hệ thống thương mại điện tử **Print-on-Demand (POD)** xây dựng t
 
 ---
 
+## Cập nhật dữ liệu xưởng in
+
+PostgreSQL mới chạy tự động migration khi Docker khởi tạo dữ liệu. Với volume có sẵn, chạy một lần từ thư mục gốc trước khi khởi động API để thêm bảng yêu cầu hủy của P3. Lệnh dùng tên container, người dùng và database mặc định của môi trường phát triển.
+
+```powershell
+docker cp ./infra/postgres/migrations/20261223_factory_revoke_requests.sql teecraft-postgres:/tmp/factory_revoke.sql
+docker exec teecraft-postgres psql -v ON_ERROR_STOP=1 -U teecraft -d teecraft_db -f /tmp/factory_revoke.sql
+```
+
 ## Cấu trúc thư mục
 
 - `TEECRAFT_FINAL_PACKAGE/` — Bộ hồ sơ đồ án hợp nhất cuối cùng:

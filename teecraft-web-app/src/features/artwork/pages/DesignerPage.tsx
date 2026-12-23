@@ -318,7 +318,7 @@ export function Designer({
   const startResubmitFromRejected = (item: DesignItem) => {
     setEditingDesignId(item.id);
     setEditingApiDesignId(item.apiDesignId || null);
-    setUploadedApiDesignId(item.apiDesignId || null);
+    setUploadedApiDesignId(item.status === "Bản nháp" ? item.apiDesignId || null : null);
     setUploadedFileStats(null);
     setSelectedRealFile(null);
     setRealPreviewSrc(item.image || null);
@@ -346,6 +346,7 @@ export function Designer({
     const file = e.target.files?.[0];
     if (!file) return;
     setSelectedRealFile(file);
+    setUploadedApiDesignId(null);
     setFileUploaded(true);
     setUploadApiError("");
     setUploadedFileStats(null);
@@ -392,6 +393,7 @@ export function Designer({
 
       const res = await uploadDesignerArtworkApi(fd);
       setUploadedApiDesignId(res.designId);
+      setEditingApiDesignId(res.designId);
       setUploadedFileStats({
         fileName: selectedRealFile.name,
         sizeMb: (selectedRealFile.size / (1024 * 1024)).toFixed(2),
@@ -402,6 +404,7 @@ export function Designer({
         signedPreviewUrl: res.signedPreviewUrl,
       });
       await refreshDesignerData();
+      return res.designId;
     } catch (err) {
       setUploadedFileStats(null);
       setUploadApiError(
@@ -429,13 +432,20 @@ export function Designer({
       setStepError("Vui lòng bật ít nhất 1 mặt in (Mặt trước hoặc Mặt sau) trước khi lưu.");
       return;
     }
-    if (backendOnline && uploadedApiDesignId) {
+    if (backendOnline) {
       setSavingMockup(true);
       try {
+        // A local preview can be opened before the artwork is validated.
+        const designId = uploadedApiDesignId || (await uploadAndValidateStep1());
+        if (!designId) {
+          setActive("Tải mẫu mới");
+          setWizardStep(1);
+          return;
+        }
         const swatchName =
           COLOR_SWATCHES.find((c) => c.hex === activePreviewColor)?.name || "Đen Classic";
         if (frontEnabled) {
-          await saveDesignerMockupApi(uploadedApiDesignId, {
+          await saveDesignerMockupApi(designId, {
             blankProductId: selectedBlankId,
             placement: "FRONT",
             color: swatchName,
@@ -447,7 +457,7 @@ export function Designer({
           });
         }
         if (backEnabled) {
-          await saveDesignerMockupApi(uploadedApiDesignId, {
+          await saveDesignerMockupApi(designId, {
             blankProductId: selectedBlankId,
             placement: "BACK",
             color: swatchName,
@@ -486,8 +496,11 @@ export function Designer({
   const saveOrSubmitDesign = async (targetStatus: "Bản nháp" | "Chờ duyệt") => {
     setStepError("");
     if (backendOnline) {
-      const targetDesignId = uploadedApiDesignId || editingApiDesignId;
+      const targetDesignId = uploadedApiDesignId;
       if (!targetDesignId) {
+        setConfirmSubmitOpen(false);
+        setActive("Tải mẫu mới");
+        setWizardStep(1);
         setStepError("Vui lòng hoàn tất tải tệp ở Bước 1 trước.");
         return;
       }
@@ -513,7 +526,6 @@ export function Designer({
         setWizardStep(1);
         setActive("Thư viện mẫu");
       } catch (err) {
-        setConfirmSubmitOpen(false);
         setStepError(
           err instanceof ApiClientError
             ? err.message
@@ -868,11 +880,12 @@ export function Designer({
             <button
               key={num}
               className={activeStep === num ? "active" : activeStep > num ? "done" : ""}
+              disabled={uploadingFile || savingMockup || (num === 2 && !canProceedStep2 && !uploadedApiDesignId)
+                || (num === 3 && activeStep !== 2)}
               onClick={() => {
-                if (num === 1 || isFileValid) {
-                  setActive("Tải mẫu mới");
-                  setWizardStep(num);
-                }
+                if (num === 3) return handleSaveMockupStep2();
+                setActive("Tải mẫu mới");
+                setWizardStep(num);
               }}
             >
               <i>{activeStep > num ? "✓" : num}</i>
@@ -950,6 +963,7 @@ export function Designer({
 
             <input
               ref={fileInputRef}
+              disabled={uploadingFile || savingMockup}
               type="file"
               accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"
               onChange={handleRealFileSelect}
@@ -1096,7 +1110,7 @@ export function Designer({
               </button>
               <button
                 className="add-main"
-                disabled={!canProceedStep2}
+                disabled={uploadingFile || (!canProceedStep2 && !uploadedApiDesignId)}
                 onClick={() => {
                   setActive("Tải mẫu mới");
                   setWizardStep(2);
@@ -1495,7 +1509,7 @@ export function Designer({
                 <button
                   type="button"
                   className="tc-pr-save-btn"
-                  disabled={savingMockup}
+                  disabled={savingMockup || uploadingFile}
                   onClick={handleSaveMockupStep2}
                 >
                   {savingMockup ? "Đang lưu Mockup..." : "Lưu sản phẩm & Tiếp tục →"}
@@ -1630,7 +1644,10 @@ export function Designer({
                 <button className="outline" onClick={() => saveOrSubmitDesign("Bản nháp")}>
                   Lưu nháp (Bản nháp)
                 </button>
-                <button className="add-main" onClick={() => setConfirmSubmitOpen(true)}>
+                <button className="add-main" onClick={() => {
+                  setStepError("");
+                  setConfirmSubmitOpen(true);
+                }}>
                   Gửi kiểm duyệt (Chờ duyệt) <Icon name="arrow" />
                 </button>
               </div>
@@ -1655,6 +1672,7 @@ export function Designer({
               <Icon name="check" size={15} /> Giá bán đề xuất: {formatPrice(basePrice)}
             </li>
           </ul>
+          {stepError && <div role="alert" className="tc-alert-banner danger">{stepError}</div>}
           <div className="review-dialog-actions">
             <button className="outline" onClick={() => setConfirmSubmitOpen(false)}>
               Kiểm tra lại

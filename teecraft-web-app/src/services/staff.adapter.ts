@@ -215,6 +215,7 @@ export function mapApiProductionOrderToUi(row: ApiProductionOrderRow, idx = 0): 
   return {
     id: poCode,
     apiProductionOrderId: row.production_order_id,
+    revokeReason: row.revoke_reason ?? undefined,
     apiOrderId: row.order_id,
     orderId: row.order_code,
     partnerId: row.partner_id,

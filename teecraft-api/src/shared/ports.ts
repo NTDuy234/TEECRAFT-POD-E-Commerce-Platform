@@ -41,6 +41,8 @@ export interface IOrderProductionStatusPort {
 }
 
 export interface IOrderRevokePort {
+  requestFactoryReview(orderId: string, userId: string, reason: string): Promise<boolean>;
+  decideFactoryReview(orderId: string, productionId: string, userId: string, accept: boolean): Promise<string>;
   revokeOrder(
     orderId: string,
     reason: string,

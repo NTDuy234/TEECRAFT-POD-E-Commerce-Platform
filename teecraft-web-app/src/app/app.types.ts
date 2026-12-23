@@ -150,5 +150,5 @@ export type AppContextValue = {
   revokeOrderFromCustomer: (
     orderId: string,
     reason: string,
-  ) => Promise<{ ok: boolean; message?: string }>;
+  ) => Promise<{ ok: boolean; pending?: boolean; message?: string }>;
 };

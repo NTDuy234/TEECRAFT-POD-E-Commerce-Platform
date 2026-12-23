@@ -36,7 +36,7 @@ export function MyOrders({
   catalogProducts?: Product[];
   setOrders: Dispatch<SetStateAction<StoreOrder[]>>;
   setView: (v: View) => void;
-  onCancelOrder?: (orderId: string, reason: string) => Promise<{ ok: boolean; message?: string }> | void;
+  onCancelOrder?: (orderId: string, reason: string) => Promise<{ ok: boolean; pending?: boolean; message?: string }> | void;
   onRetryPayment?: (order: StoreOrder) => Promise<void> | void;
   onTrackOrder?: (order: StoreOrder) => void;
   onReturnOrder?: (order: StoreOrder) => void;
@@ -72,6 +72,11 @@ export function MyOrders({
     }
 
     const res = await onCancelOrder?.(cancelTarget.id, cancelReason);
+    if (res && res.pending) {
+      setCancelFeedback(null);
+      setCancelTarget(null);
+      return;
+    }
     if (res && res.ok === false) {
       setCancelFeedback({
         orderId: cancelTarget.id,
@@ -296,7 +301,11 @@ export function MyOrders({
                           Yêu cầu Đổi/Trả
                         </button>
                       )}
-                      {canRequestCancel && (
+                      {order.revokeStatus === "PENDING" ? (
+                        <span role="status">Đã yêu cầu hủy · Chờ xưởng xác nhận</span>
+                      ) : order.revokeStatus === "REJECT" ? (
+                        <span>Xưởng từ chối hủy vì đã bắt đầu in</span>
+                      ) : canRequestCancel && (
                         <button
                           type="button"
                           className="tc-sh-btn-outline"

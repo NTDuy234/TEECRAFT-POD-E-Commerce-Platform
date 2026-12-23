@@ -8,6 +8,7 @@ export function Sidebar({
   pendingApprovalCount = 0,
   failedProductionCount = 0,
   displayName,
+  profileLabel,
   onOpenArtistShop,
 }: {
   role: "designer" | "admin" | "factory";
@@ -16,6 +17,7 @@ export function Sidebar({
   pendingApprovalCount?: number;
   failedProductionCount?: number;
   displayName?: string;
+  profileLabel?: string;
   onOpenArtistShop?: () => void;
 }) {
   const designerGroups: Array<{ label: string; items: Array<[string, IconName]> }> = [
@@ -79,7 +81,7 @@ export function Sidebar({
     role === "designer"
       ? "Kênh Designer"
       : role === "factory"
-        ? "Xưởng in TeeCraft TP.HCM"
+        ? "Kênh Xưởng in"
         : "Quản trị TeeCraft";
 
   const resolvedName =
@@ -87,7 +89,7 @@ export function Sidebar({
     (role === "designer"
       ? "DrMonekers"
       : role === "factory"
-        ? "Xưởng in TeeCraft TP.HCM"
+        ? "Tài khoản vận hành"
         : "Quản trị viên");
   const avatar = resolvedName
     .split(/\s+/)
@@ -99,13 +101,15 @@ export function Sidebar({
     role === "designer"
       ? "Hoa hồng 18% doanh thu áo"
       : role === "factory"
-        ? "Khu vực TP. Hồ Chí Minh"
+        ? profileLabel
         : "Vận hành & Tài chính";
 
   return (
     <aside className="side-nav tc-pr-sidebar">
       <div className="tc-pr-workspace-card">
-        <span className="tc-pr-ws-avatar">{avatar}</span>
+        <span className="tc-pr-ws-avatar">
+          {role === "factory" ? <Icon name="factory" size={21} /> : avatar}
+        </span>
         <div>
           <b>{heading}</b>
           <small>{subTitle}</small>
@@ -143,7 +147,7 @@ export function Sidebar({
           </div>
         )}
       </nav>
-      <div className="profile">
+      <div className={role === "factory" ? "profile factory-profile" : "profile"}>
         <span>{avatar}</span>
         <div>
           <b>{userName}</b>

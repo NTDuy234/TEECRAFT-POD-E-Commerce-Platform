@@ -119,6 +119,7 @@ export type ApiOrderRecord = {
   payment_status: string | null;
   gateway: string | null;
   production_status: string | null;
+  revoke_status?: "PENDING" | "ACCEPT" | "REJECT" | null;
   tracking_number: string | null;
   carrier_code: string | null;
   delivered_at: string | null;
@@ -745,12 +746,12 @@ export async function fetchMyOrdersApi(): Promise<ApiOrderRecord[]> {
   return res.items;
 }
 
-export async function revokeOrderViaApi(orderId: string, reason: string) {
-  return requestJson<{ canceled: boolean; orderCode: string; productionStatus?: string }>(
+export async function revokeOrderViaApi(orderId: string, reason: string, requestReview = false) {
+  return requestJson<{ canceled: boolean; pending?: boolean; orderCode: string; productionStatus?: string }>(
     `/api/orders/${orderId}/revoke`,
     {
       method: "POST",
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify({ reason, requestReview }),
     },
   );
 }
@@ -921,6 +922,7 @@ export type ApiApprovalQueueItem = {
 };
 
 export type ApiProductionOrderRow = {
+  revoke_reason?: string | null;
   production_order_id: string;
   order_id: string;
   is_reprint?: boolean;
@@ -1296,6 +1298,26 @@ export async function dispatchOrderToFactoryApi(orderId: string) {
     `/api/admin/orders/${orderId}/dispatch`,
     { method: "POST" },
   );
+}
+
+export type FactoryEarning = {
+  production_order_id: string;
+  order_code: string;
+  partner_name: string;
+  is_reprint: boolean;
+  gross: string;
+  deduction: string;
+};
+
+export function fetchFactoryEarningsApi() {
+  return requestJson<{ items: FactoryEarning[] }>("/api/admin/factory/earnings");
+}
+
+export function decideFactoryRevokeApi(orderId: string, productionId: string, accept: boolean) {
+  return requestJson<{ canceled: boolean; refund?: { status: string } | null }>("/api/admin/factory/revoke-decision", {
+    method: "POST",
+    body: JSON.stringify({ orderId, productionId, accept }),
+  });
 }
 
 export async function fetchProductionOrdersApi(status?: string) {

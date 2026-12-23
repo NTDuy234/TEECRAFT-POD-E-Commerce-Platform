@@ -268,6 +268,7 @@ function mapDbOrders(
       policyAcceptedAt: r.policy_accepted_at
         ? new Date(r.policy_accepted_at).toLocaleString("vi-VN")
         : undefined,
+      revokeStatus: r.revoke_status,
       canRevoke:
         !["InProduction", "Packed", "Shipping", "Completed", "Canceled", "Refunded"].includes(
           r.status,
@@ -1199,18 +1200,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const revokeOrderFromCustomer = async (
     orderId: string,
     reason: string,
-  ): Promise<{ ok: boolean; message?: string }> => {
+  ): Promise<{ ok: boolean; pending?: boolean; message?: string }> => {
     const matchedOrder = orders.find((o) => o.id === orderId);
-    if (backendOnline && getStoredAuth() && matchedOrder?.apiOrderId) {
+    if (matchedOrder?.apiOrderId) {
+      if (!backendOnline || !getStoredAuth()) {
+        return { ok: false, message: "Vui lòng kết nối lại và đăng nhập trước khi yêu cầu hủy." };
+      }
       try {
-        await revokeOrderViaApi(matchedOrder.apiOrderId, reason);
+        const result = await revokeOrderViaApi(matchedOrder.apiOrderId, reason, true);
         const freshOrders = await fetchMyOrdersApi();
         setOrders(mapDbOrders(freshOrders, customerSession.email, catalogProducts));
-        return { ok: true };
+        return { ok: true, pending: result.pending };
       } catch (err) {
-        if (err instanceof ApiClientError) {
-          return { ok: false, message: err.message };
-        }
+        return { ok: false, message: err instanceof ApiClientError ? err.message : "Không xác nhận được kết quả. Vui lòng tải lại đơn hàng." };
       }
     }
 

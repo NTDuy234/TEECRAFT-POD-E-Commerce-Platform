@@ -4836,6 +4836,17 @@ header.tc-portal-header {
   white-space: nowrap;
   font-size: 11.5px;
 }
+.side-nav .factory-profile > span {
+  flex: none;
+}
+.side-nav .factory-profile > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.side-nav .factory-profile small {
+  white-space: normal;
+  line-height: 1.4;
+}
 
 /* Numbered Pagination Bar & Alignment Fixes */
 .tc-pagination button {

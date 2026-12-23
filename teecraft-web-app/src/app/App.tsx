@@ -416,6 +416,7 @@ function AppContent() {
       {role === "factory" && (
         <Suspense fallback={<div className="empty-state" style={{ padding: 48 }}>Đang tải cổng Xưởng in...</div>}>
           <Factory
+            authRole={authUser?.role}
             productionOrders={productionOrders}
             setProductionOrders={setProductionOrders}
             setOrders={setOrders}

@@ -11,6 +11,7 @@ services:
       - teecraft_prod_pg_data:/var/lib/postgresql/data
       - ./TEECRAFT_FINAL_PACKAGE/02_SYSTEM_WIDE/04_teecraft_master_35_tables.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./infra/postgres/init/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./infra/postgres/migrations/20261223_factory_revoke_requests.sql:/docker-entrypoint-initdb.d/03_factory_revoke_requests.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-teecraft} -d ${POSTGRES_DB:-teecraft_db}"]
       interval: 10s

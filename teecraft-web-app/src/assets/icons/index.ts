@@ -11,6 +11,7 @@ export const iconNames = [
   "clock",
   "orders",
   "truck",
+  "factory",
   "webhook",
   "menu",
   "close",

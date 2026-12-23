@@ -1,7 +1,14 @@
 import pg, { type PoolClient, type QueryResultRow } from "pg";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { env } from "../config/env.js";
 
 const { Pool } = pg;
+const transaction = new AsyncLocalStorage<PoolClient>();
+
+// Opt in only for workflows that call several ports in one database transaction.
+export function withUnitOfWork<T>(fn: () => Promise<T>): Promise<T> {
+  return withTransaction((client) => transaction.run(client, fn));
+}
 
 export const pool = new Pool({
   connectionString: env.databaseUrl,
@@ -13,12 +20,14 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   text: string,
   params?: unknown[],
 ): Promise<pg.QueryResult<T>> {
-  return pool.query<T>(text, params);
+  return (transaction.getStore() ?? pool).query<T>(text, params);
 }
 
 export async function withTransaction<T>(
   fn: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
+  const current = transaction.getStore();
+  if (current) return fn(current);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");

@@ -9,7 +9,11 @@ import { Icon } from "../../../components/ui/Icon";
 import { PaginationBar } from "../../../components/ui/PaginationBar";
 import {
   advanceProductionOrderApi,
+  decideFactoryRevokeApi,
+  fetchFactoryEarningsApi,
+  type FactoryEarning,
   ApiClientError,
+  type ApiRole,
   fetchAdminReturnsApi,
   fetchProductionOrdersApi,
   fetchProductionPrintFilesApi,
@@ -37,6 +41,7 @@ export function Factory({
   setOrders,
   returnRequests,
   backendOnline = false,
+  authRole,
   authUserName,
 }: {
   productionOrders: ProductionOrder[];
@@ -44,6 +49,7 @@ export function Factory({
   setOrders: Dispatch<SetStateAction<StoreOrder[]>>;
   returnRequests: ReturnRequest[];
   backendOnline?: boolean;
+  authRole?: ApiRole;
   authUserName?: string;
 }) {
   const [active, setActive] = useState("Tổng quan sản xuất");
@@ -60,31 +66,37 @@ export function Factory({
   const [liveReprints, setLiveReprints] = useState<ReturnRequest[] | null>(null);
   const [busyPoId, setBusyPoId] = useState<string | null>(null);
 
+  const [earnings, setEarnings] = useState<FactoryEarning[] | null>(null);
+  const [loadError, setLoadError] = useState("");
+
   const refreshFactoryData = async () => {
     if (!backendOnline) return;
     try {
-      const [poRes, retRes] = await Promise.all([
+      const [poRes, retRes, ledger] = await Promise.all([
         fetchProductionOrdersApi(),
-        fetchAdminReturnsApi("Approved").catch(() => ({ items: [] })),
+        fetchAdminReturnsApi("Approved").catch(() => null),
+        fetchFactoryEarningsApi().catch(() => null),
       ]);
       const mappedPos = poRes.items.map((r, idx) => mapApiProductionOrderToUi(r, idx));
       setLiveQueue(mappedPos);
       setProductionOrders(mappedPos);
+      setEarnings(ledger?.items ?? null);
+      setLoadError(retRes ? "" : "Không tải được danh sách in lại.");
       setLiveReprints(
-        retRes.items
+        (retRes?.items ?? [])
           .filter((r) => r.resolution_type === "REPRINT")
           .map((r, idx) => mapApiReturnRecordToAdminUi(r, idx)),
       );
     } catch {
-      // keep existing state on transient error
+      setLoadError("Không đồng bộ được dữ liệu xưởng. Hãy thử lại.");
     }
   };
 
   useEffect(() => {
     refreshFactoryData();
-  }, [backendOnline]);
+  }, [backendOnline, active]);
 
-  const activeQueueAll = backendOnline && liveQueue !== null ? liveQueue : productionOrders;
+  const activeQueueAll = backendOnline ? liveQueue ?? [] : productionOrders;
   const queueOrders = activeQueueAll.filter(
     (po) => po.status !== "FailedFinal" && po.status !== "Revoked",
   );
@@ -93,7 +105,7 @@ export function Factory({
   );
   const printingNow = queueOrders.filter((po) => po.status === "InProduction");
   const packedNow = queueOrders.filter((po) => po.status === "Packed");
-  const activeReturns = backendOnline && liveReprints !== null ? liveReprints : returnRequests;
+  const activeReturns = backendOnline ? liveReprints ?? [] : returnRequests;
   const reprintQueue = activeReturns.filter((r) => r.solution === "In lại (Reprint)");
 
   const filteredQueue =
@@ -125,9 +137,9 @@ export function Factory({
 
   const advanceFactoryStage = async (
     po: ProductionOrder,
-    nextStatus: "Acknowledged" | "InProduction" | "Packed" | "Revoked",
+    nextStatus: "Acknowledged" | "InProduction" | "Packed",
   ) => {
-    if (backendOnline && po.apiProductionOrderId && nextStatus !== "Revoked") {
+    if (backendOnline && po.apiProductionOrderId) {
       setBusyPoId(po.id);
       try {
         await advanceProductionOrderApi(po.apiProductionOrderId, { status: nextStatus });
@@ -159,7 +171,7 @@ export function Factory({
                   id: `PSH-FAC-${Date.now()}`,
                   fromStatus: item.status,
                   toStatus: nextStatus,
-                  actor: "Xưởng in TeeCraft TP.HCM",
+                  actor: item.partnerName || "Xưởng in",
                   source: "Inbound Callback",
                   note:
                     nextStatus === "Acknowledged"
@@ -181,50 +193,37 @@ export function Factory({
     setNotice(`Đã cập nhật ${po.id} (${po.orderId}) sang trạng thái "${FACTORY_STAGE_LABEL[nextStatus]}".`);
   };
 
-  const handleFactoryRevokeDecision = (po: ProductionOrder, accept: boolean) => {
-    const ts = formatNowTimestamp();
-    if (accept) {
-      advanceFactoryStage(po, "Revoked");
-      return;
+  const handleFactoryRevokeDecision = async (po: ProductionOrder, accept: boolean) => {
+    if (!backendOnline || !po.apiOrderId || !po.apiProductionOrderId || busyPoId) return;
+    setBusyPoId(po.id);
+    try {
+      const result = await decideFactoryRevokeApi(po.apiOrderId, po.apiProductionOrderId, accept);
+      setNotice(result.refund?.status === "Failed"
+        ? "Đã hủy đơn nhưng hoàn tiền thất bại. Vui lòng liên hệ quản trị viên."
+        : result.canceled ? "Đã thu hồi lệnh in và hủy đơn." : "Đã từ chối hủy và ghi nhận đơn đang in.");
+    } catch (err) {
+      setNotice(err instanceof ApiClientError ? err.message : "Không xác nhận được quyết định của xưởng.");
+    } finally {
+      await refreshFactoryData();
+      setBusyPoId(null);
     }
-    setProductionOrders((prev) =>
-      prev.map((item) =>
-        item.id === po.id
-          ? {
-              ...item,
-              revokeConflict409: true,
-              updatedAt: ts,
-              history: [
-                ...item.history,
-                {
-                  id: `PSH-FAC-NO-${Date.now()}`,
-                  fromStatus: item.status,
-                  toStatus: item.status,
-                  actor: "Xưởng in TeeCraft TP.HCM",
-                  source: "Inbound Callback",
-                  note: "Áo đã đưa lên dây chuyền in nên không thể hủy — tiếp tục hoàn thiện đơn.",
-                  timestamp: ts,
-                },
-              ],
-            }
-          : item,
-      ),
-    );
-    setNotice(`Đã ghi nhận từ chối hủy đơn ${po.id} do sản phẩm đang được in trên chuyền.`);
   };
 
-  const billableUnits = activeQueueAll
-    .filter((po) => po.status !== "Revoked" && po.status !== "FailedFinal")
-    .reduce(
-      (sum, po) => sum + (po.items.reduce((s, i) => s + i.quantity, 0) || 1),
-      0,
-    );
-  const grossEarnings = backendOnline ? billableUnits * 140000 : (packedNow.length + printingNow.length + 8) * 140000;
-  const defectDeduction = backendOnline ? 0 : 140000;
-  const netEarnings = Math.max(0, grossEarnings - defectDeduction);
+  const revokeCandidates = activeQueueAll.filter((po) => po.revokeReason && po.status === "Acknowledged");
+  const currentCancelPage = Math.min(cancelPage, Math.max(1, Math.ceil(revokeCandidates.length / 8)));
+  const ledger = earnings ?? [];
+  const grossEarnings = ledger.reduce((sum, row) => sum + Number(row.gross), 0);
+  const defectDeduction = ledger.reduce((sum, row) => sum + Number(row.deduction), 0);
+  const netEarnings = grossEarnings - defectDeduction;
 
   return (
-    <DashboardShell role="factory" active={active} setActive={setActive} displayName={authUserName}>
+    <DashboardShell
+      role="factory"
+      active={active}
+      setActive={setActive}
+      displayName={authUserName}
+      profileLabel={authRole === "ADMIN" ? "Quản trị viên" : "Nhân viên vận hành xưởng"}
+    >
       <div className="dash-head admin-page-head">
         <div>
           <p>Không gian đối tác sản xuất</p>
@@ -241,7 +240,7 @@ export function Factory({
             {active === "Yêu cầu hủy & In lại"
               ? "Xử lý yêu cầu thu hồi lệnh in trước khi sản xuất và ưu tiên các đơn in lại do lỗi chất lượng."
               : active === "Đối soát thu nhập"
-                ? "Theo dõi doanh thu theo từng lệnh sản xuất, khấu trừ lỗi (nếu có) và lịch đối soát định kỳ."
+                ? "Tổng hợp các khoản đã ghi sổ theo lệnh sản xuất, bao gồm tiền công và cấn trừ lỗi xưởng."
                 : "Nhận tệp in chuẩn 300 DPI từ TeeCraft (hiệu lực 24h), cập nhật tiến độ và bàn giao đơn vị vận chuyển khi Đóng gói."}
           </span>
         </div>
@@ -252,6 +251,7 @@ export function Factory({
         )}
       </div>
 
+      {loadError && <p role="alert">{loadError}</p>}
       {notice && (
         <div className="p3-signed-bar" style={{ background: "var(--brand-primary-soft)", borderColor: "var(--brand-primary)" }}>
           <span>
@@ -342,6 +342,9 @@ export function Factory({
                   <div>
                     <b>{po.id}</b>
                     <small style={{ display: "block", color: "var(--color-text-tertiary)" }}>{po.orderId}</small>
+                    {po.partnerName && (
+                      <small style={{ display: "block", overflowWrap: "anywhere" }}>{po.partnerName}</small>
+                    )}
                   </div>
                   <div className="p3-po-item-cell">
                     <img src={po.items[0]?.image} alt={po.items[0]?.productName} />
@@ -370,7 +373,12 @@ export function Factory({
                         Xác nhận tiếp nhận
                       </button>
                     )}
-                    {po.status === "Acknowledged" && (
+                    {po.revokeReason && (
+                      <button className="outline" onClick={() => setActive("Yêu cầu hủy & In lại")}>
+                        Xử lý yêu cầu hủy
+                      </button>
+                    )}
+                    {po.status === "Acknowledged" && !po.revokeReason && (
                       <button
                         className="primary"
                         style={{ margin: 0, padding: "7px 12px", fontSize: 12 }}
@@ -452,6 +460,9 @@ export function Factory({
                   <div>
                     <b>{po.id}</b>
                     <small style={{ display: "block", color: "var(--color-text-tertiary)" }}>{po.orderId}</small>
+                    {po.partnerName && (
+                      <small style={{ display: "block", overflowWrap: "anywhere" }}>{po.partnerName}</small>
+                    )}
                   </div>
                   <div className="p3-po-item-cell">
                     <img src={po.items[0]?.image} alt={po.items[0]?.productName} />
@@ -481,7 +492,12 @@ export function Factory({
                         Xác nhận nhận đơn
                       </button>
                     )}
-                    {po.status === "Acknowledged" && (
+                    {po.revokeReason && (
+                      <button className="outline" onClick={() => setActive("Yêu cầu hủy & In lại")}>
+                        Xử lý yêu cầu hủy
+                      </button>
+                    )}
+                    {po.status === "Acknowledged" && !po.revokeReason && (
                       <button
                         className="primary"
                         style={{ margin: 0, padding: "7px 12px", fontSize: 12 }}
@@ -527,67 +543,29 @@ export function Factory({
             <div className="admin-section-head">
               <div>
                 <p>Kiểm tra điều kiện hủy theo tiến độ chuyền</p>
-                <h2>Đơn có thể xử lý thu hồi ({activeQueueAll.filter((po) => po.status === "Acknowledged" || po.status === "InProduction").length})</h2>
+                <h2>Yêu cầu hủy đang chờ ({revokeCandidates.length})</h2>
               </div>
             </div>
-            <div style={{ padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
-              {activeQueueAll.filter((po) => po.status === "Acknowledged" || po.status === "InProduction").length === 0 ? (
-                <div className="p3-preflight-card">
-                  <b>Hiện chưa có yêu cầu hủy đơn nào cần xử lý</b>
-                  <p style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--color-text-secondary)" }}>
-                    Đơn ở trạng thái <b>Đã tiếp nhận (Chờ in)</b> sẽ chấp nhận thu hồi khi khách hủy; đơn <b>Đang in trên chuyền</b> sẽ từ chối hủy để tránh lãng phí phôi áo.
-                  </p>
+            <div style={{ padding: 18, display: "grid", gap: 12 }}>
+              {revokeCandidates.length === 0 && !loadError && <p>Không có yêu cầu hủy đang chờ xử lý.</p>}
+              {revokeCandidates.slice((currentCancelPage - 1) * 8, currentCancelPage * 8).map((po) => (
+                <div key={po.apiProductionOrderId} className="p3-preflight-card">
+                  <b>{po.id} · {po.partnerName}</b>
+                  <p style={{ overflowWrap: "anywhere" }}>Lý do hủy: {po.revokeReason}</p>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    <button className="outline" disabled={!!busyPoId || !backendOnline}
+                      onClick={() => handleFactoryRevokeDecision(po, true)}>
+                      Chấp nhận hủy trước khi in
+                    </button>
+                    <button className="reject-button" disabled={!!busyPoId || !backendOnline}
+                      onClick={() => handleFactoryRevokeDecision(po, false)}>
+                      Xác nhận đã bắt đầu in và từ chối hủy
+                    </button>
+                  </div>
                 </div>
-              ) : (
-                (() => {
-                  const revokeCandidates = activeQueueAll.filter(
-                    (po) => po.status === "Acknowledged" || po.status === "InProduction",
-                  );
-                  return (
-                    <>
-                      {revokeCandidates
-                        .slice((cancelPage - 1) * 8, cancelPage * 8)
-                        .map((po) => (
-                          <div key={po.apiProductionOrderId || po.id} className="p3-preflight-card">
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                              <div>
-                                <b>
-                                  {po.id} - {po.orderId}
-                                </b>
-                                <small style={{ display: "block", color: "var(--color-text-secondary)" }}>
-                                  {po.items[0]?.productName} - Trạng thái hiện tại:{" "}
-                                  {FACTORY_STAGE_LABEL[po.status]}
-                                </small>
-                              </div>
-                              {po.status === "Acknowledged" ? (
-                                <button
-                                  className="outline"
-                                  onClick={() => handleFactoryRevokeDecision(po, true)}
-                                >
-                                  Chấp nhận thu hồi (Chưa in)
-                                </button>
-                              ) : (
-                                <button
-                                  className="reject-button"
-                                  onClick={() => handleFactoryRevokeDecision(po, false)}
-                                >
-                                  Từ chối hủy (Đang in trên chuyền)
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      <PaginationBar
-                        page={cancelPage}
-                        totalItems={revokeCandidates.length}
-                        pageSize={8}
-                        onPageChange={setCancelPage}
-                        itemLabel="đơn xử lý"
-                      />
-                    </>
-                  );
-                })()
-              )}
+              ))}
+              <PaginationBar page={currentCancelPage} totalItems={revokeCandidates.length}
+                pageSize={8} onPageChange={setCancelPage} itemLabel="yêu cầu" />
             </div>
           </section>
 
@@ -623,83 +601,43 @@ export function Factory({
         </div>
       )}
 
-      {active === "Đối soát thu nhập" && (
+      {active === "Đối soát thu nhập" && (!backendOnline || !earnings ? (
+        <p role="status">Chưa có dữ liệu sổ cái. Hãy kết nối máy chủ và đồng bộ lại.</p>
+      ) : (
         <>
           <div className="metric-grid tc-kpi-3">
-            <div>
-              <span>Tổng tiền phôi & công in kỳ này</span>
-              <b>{formatPrice(grossEarnings)}</b>
-              <small>Đơn giá chuẩn 140.000đ / áo</small>
-            </div>
-            <div>
-              <span>Khoản cấn trừ lỗi sản xuất</span>
-              <b style={{ color: defectDeduction > 0 ? "var(--color-danger)" : "var(--color-text)" }}>
-                {defectDeduction > 0 ? `−${formatPrice(defectDeduction)}` : formatPrice(0)}
-              </b>
-              <small>Ghi nhận tự động từ phiếu duyệt đổi trả</small>
-            </div>
-            <div className="accent">
-              <span>Thực nhận cuối kỳ đối soát</span>
-              <b>{formatPrice(netEarnings)}</b>
-              <small>Chuyển khoản định kỳ ngày 15 & cuối tháng</small>
-            </div>
+            <div><span>Tiền phôi & công in đã ghi sổ</span><b>{formatPrice(grossEarnings)}</b></div>
+            <div><span>Cấn trừ lỗi xưởng</span><b>{formatPrice(defectDeduction)}</b></div>
+            <div className="accent"><span>Chênh lệch sau cấn trừ</span><b>{formatPrice(netEarnings)}</b></div>
           </div>
-
           <section className="admin-surface admin-data-section">
             <div className="admin-section-head">
               <div>
-                <p>Chi tiết sản lượng tính tiền</p>
                 <h2>Bảng kê công in theo đơn hàng</h2>
+                <p>Toàn bộ thời gian · Không tính lệnh đã thu hồi hoặc thất bại.</p>
               </div>
             </div>
             <div className="admin-table-wrap">
-              <div
-                className="admin-order-row admin-table-head"
-                style={{ gridTemplateColumns: "130px 1.4fr 110px 140px 160px" }}
-              >
-                <span>Mã lệnh</span>
-                <span>Sản phẩm</span>
-                <span>Số lượng</span>
-                <span>Thành tiền xưởng</span>
-                <span>Tình trạng quyết toán</span>
+              <div className="admin-order-row admin-table-head" style={{ gridTemplateColumns: "1.2fr 1.5fr 1fr 1fr 1fr" }}>
+                <span>Đơn hàng</span><span>Xưởng in</span><span>Tiền công</span><span>Cấn trừ</span><span>Còn lại</span>
               </div>
-              {activeQueueAll.slice((earningsPage - 1) * 10, earningsPage * 10).map((po) => {
-                const qty = po.items.reduce((s, it) => s + it.quantity, 0) || 1;
-                return (
-                  <div
-                    key={po.apiProductionOrderId || po.id}
-                    className="admin-order-row"
-                    style={{ gridTemplateColumns: "130px 1.4fr 110px 140px 160px" }}
-                  >
-                    <b>{po.id}</b>
-                    <span>{po.items[0]?.productName || po.orderId}</span>
-                    <span>{qty} áo</span>
-                    <b>{po.status === "Revoked" ? "0 ₫" : formatPrice(140000 * qty)}</b>
-                    <i
-                      className={`p3-badge ${
-                        po.status === "Packed" ? "packed" : po.status === "Revoked" ? "neutral" : "warning"
-                      }`}
-                    >
-                      {po.status === "Packed"
-                        ? "Đủ điều kiện thanh toán"
-                        : po.status === "Revoked"
-                          ? "Đã hủy trước in"
-                          : "Chờ hoàn tất"}
-                    </i>
-                  </div>
-                );
-              })}
+              {ledger.length === 0 && <p>Chưa có bút toán công in hoặc cấn trừ.</p>}
+              {ledger.slice((earningsPage - 1) * 10, earningsPage * 10).map((row) => (
+                <div key={row.production_order_id} className="admin-order-row"
+                  style={{ gridTemplateColumns: "1.2fr 1.5fr 1fr 1fr 1fr" }}>
+                  <b>{row.order_code}{row.is_reprint && <small>In lại · {row.production_order_id.slice(0, 8)}</small>}</b>
+                  <span>{row.partner_name}</span>
+                  <span>{formatPrice(Number(row.gross))}</span>
+                  <span>{formatPrice(Number(row.deduction))}</span>
+                  <b>{formatPrice(Number(row.gross) - Number(row.deduction))}</b>
+                </div>
+              ))}
             </div>
-            <PaginationBar
-              page={earningsPage}
-              totalItems={activeQueueAll.length}
-              pageSize={10}
-              onPageChange={setEarningsPage}
-              itemLabel="lệnh sản xuất"
-            />
+            <PaginationBar page={earningsPage} totalItems={ledger.length} pageSize={10}
+              onPageChange={setEarningsPage} itemLabel="lệnh sản xuất" />
           </section>
         </>
-      )}
+      ))}
     </DashboardShell>
   );
 }

@@ -11,9 +11,10 @@ import {
   verifyPassword,
   type JwtUserPayload,
 } from "../../infra/crypto.js";
-import { sendMail } from "../../infra/mail.js";
+import { checkMailTransport, sendMail } from "../../infra/mail.js";
 import { eventBus } from "../../shared/event-bus.js";
 import {
+  AppError,
   BadRequestError,
   ConflictError,
   ForbiddenError,
@@ -538,6 +539,8 @@ export class P2StorefrontService
 
   async requestPasswordResetOtp(email: string) {
     const cleanEmail = email.trim().toLowerCase();
+    const unavailable = new AppError(503, "OTP_MAIL_UNAVAILABLE",
+      "Dịch vụ gửi mã OTP đang gặp sự cố. Vui lòng thử lại sau.");
     const userRes = await query<{ user_id: string; email: string; full_name: string; status: string }>(
       `SELECT user_id, email, full_name, status FROM users WHERE LOWER(email) = $1 LIMIT 1`,
       [cleanEmail],
@@ -545,22 +548,31 @@ export class P2StorefrontService
     const user = userRes.rows[0];
     if (user && user.status === "ACTIVE") {
       const otp = generateOtp6();
-      await query(
+      const token = await query<{ token_id: string }>(
         `INSERT INTO auth_otp_tokens (user_id, email, purpose, otp_hash, expires_at)
-         VALUES ($1, $2, 'PASSWORD_RESET', $3, NOW() + interval '5 minutes')`,
+         VALUES ($1, $2, 'PASSWORD_RESET', $3, NOW() + interval '5 minutes') RETURNING token_id`,
         [user.user_id, user.email, sha256Hex(otp)],
       );
-      await sendMail({
+      const result = await sendMail({
         to: user.email,
         subject: "[TeeCraft] Mã OTP đặt lại mật khẩu",
         text: `Xin chào ${user.full_name},\n\nMã OTP khôi phục mật khẩu TeeCraft của bạn là: ${otp}\nMã có hiệu lực trong 5 phút.`,
       });
+      if (!result.delivered) {
+        await query("DELETE FROM auth_otp_tokens WHERE token_id = $1", [token.rows[0].token_id]);
+        throw unavailable;
+      }
+    } else if (!(await checkMailTransport())) {
+      // Do not expose account existence during an SMTP outage.
+      throw unavailable;
     }
     return {
       sent: true,
       maskedEmail: maskEmail(cleanEmail),
       expiresInSeconds: 300,
-      message: "Nếu email đã được đăng ký, mã OTP đặt lại mật khẩu đã được gửi tới hộp thư của bạn.",
+      message: env.localMailpit
+        ? `Chế độ thử nghiệm: nếu tài khoản đang hoạt động, xem OTP tại http://localhost:${env.mailpitUiPort} (Mailpit). Thư không gửi đến hộp thư thật.`
+        : "Nếu tài khoản đang hoạt động, hãy kiểm tra hộp thư và thư rác. Mã OTP có hiệu lực trong 5 phút.",
     };
   }
 
@@ -1996,7 +2008,7 @@ export class P2StorefrontService
       `SELECT o.order_id, o.order_code, o.subtotal, o.shipping_fee, o.total_amount,
               o.status, o.approval_actor, o.shipping_address_snapshot, o.policy_accepted_at, o.created_at,
               p.status AS payment_status, p.gateway,
-              po.status AS production_status,
+              po.status AS production_status, po.revoke_status,
               s.tracking_number, s.carrier_code, s.delivered_at,
               COALESCE((
                 SELECT json_agg(json_build_object(
@@ -2020,7 +2032,10 @@ export class P2StorefrontService
          SELECT status, gateway FROM payments WHERE order_id = o.order_id ORDER BY created_at DESC LIMIT 1
        ) p ON TRUE
        LEFT JOIN LATERAL (
-         SELECT status FROM production_orders WHERE order_id = o.order_id ORDER BY created_at DESC LIMIT 1
+         SELECT job.status, CASE WHEN job.status = 'Acknowledged' AND r.decision IS NULL
+           AND r.production_order_id IS NOT NULL THEN 'PENDING' ELSE r.decision END AS revoke_status
+         FROM production_orders job LEFT JOIN factory_revoke_requests r USING (production_order_id)
+         WHERE job.order_id = o.order_id ORDER BY job.created_at DESC LIMIT 1
        ) po ON TRUE
        LEFT JOIN LATERAL (
          SELECT tracking_number, carrier_code, delivered_at FROM shipments WHERE order_id = o.order_id ORDER BY created_at DESC LIMIT 1

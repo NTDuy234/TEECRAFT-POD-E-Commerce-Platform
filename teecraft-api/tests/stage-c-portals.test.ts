@@ -5,7 +5,7 @@ import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import zlib from "node:zlib";
 import { createApp } from "../src/app.js";
-import { pool, query } from "../src/infra/db.js";
+import { pool, query, withUnitOfWork } from "../src/infra/db.js";
 import { redis } from "../src/infra/redis.js";
 
 const MOCK_BASE = "http://127.0.0.1:4010";
@@ -228,6 +228,52 @@ describe("TeeCraft Stage C Staff & Partner Portals (P1 / P3 / P4)", () => {
     redis.disconnect();
   });
 
+  test("Factory review: pending only, accept/reject once, reconcile posted amounts", async () => {
+    const ops = await loginAs("ops@teecraft.vn");
+    const customer = await loginAs("hamy@example.com");
+    const denied = await apiJson("GET", "/api/admin/factory/earnings", { token: customer.token });
+    assert.equal(denied.status, 403);
+    const { p2Service, p3Service, p4Service } = container;
+    const rollback = new Error("rollback test data");
+    for (const accept of [true, false]) {
+      await assert.rejects(withUnitOfWork(async () => {
+        const { rows } = await query(
+          `SELECT po.production_order_id, po.order_id, o.user_id
+           FROM production_orders po JOIN orders o USING (order_id)
+           JOIN payments pay USING (order_id)
+           WHERE po.status = 'Acknowledged' AND o.status = 'Approved' AND NOT po.is_reprint
+             AND pay.gateway = 'COD' AND pay.status = 'Pending'
+             AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.order_id = o.order_id AND p.status = 'Success')
+             AND NOT EXISTS (SELECT 1 FROM factory_revoke_requests r WHERE r.production_order_id = po.production_order_id)
+           LIMIT 1`,
+        );
+        assert.ok(rows[0], "Requires the seeded COD job from the TeeCraft database dump");
+        const { production_order_id: id, order_id: orderId, user_id: user } = rows[0];
+        const decide = () => p4Service.decideFactoryRevoke(orderId, id, ops.user.userId, "OPS", accept);
+        await assert.rejects(decide(), { code: "NO_PENDING_REVOKE" });
+        for (let i = 0; i < 2; i++) {
+          const result = await p4Service.revokeCustomerOrder(orderId, user, "CUSTOMER", "Test", true);
+          assert.ok("pending" in result && result.pending);
+        }
+        const list = await p3Service.listProductionOrders();
+        assert.equal(list.filter(row => row.production_order_id === id && row.revoke_reason === "Test").length, 1);
+        assert.equal((await decide()).canceled, accept);
+        await assert.rejects(decide(), { code: "NO_PENDING_REVOKE" });
+        const order = (await p2Service.listCustomerOrders(user)).find(row => row.order_id === orderId);
+        assert.equal(order?.revoke_status, accept ? "ACCEPT" : "REJECT");
+        assert.equal(order?.production_status, accept ? "Revoked" : "InProduction");
+        assert.equal(order?.status, accept ? "Canceled" : "InProduction");
+        assert.equal(order?.payment_status, accept ? "Failed" : "Pending");
+        const ledger = await p4Service.factoryEarnings();
+        const excluded = new Set(list.filter(row => ["Revoked", "FailedFinal"].includes(row.status))
+          .map(row => row.production_order_id));
+        assert.ok(ledger.every(row => !excluded.has(row.production_order_id)));
+        assert.ok(ledger.some(row => Number(row.deduction) > 0));
+        throw rollback;
+      }), (err) => err === rollback);
+    }
+  });
+
   test("C1. P1 Designer Studio upload/mockup/submit -> P3 SHTT review/logs -> DL-07 takedown -> Designer earnings", async () => {
     const designer = await loginAs("linh.nguyen@studio.vn");
     const reviewer = await loginAs("reviewer@teecraft.vn");
@@ -331,9 +377,14 @@ describe("TeeCraft Stage C Staff & Partner Portals (P1 / P3 / P4)", () => {
     assert.ok(logsRes.data.items.some((l: any) => l.design_id === designId && l.action === "APPROVED"));
 
     // Verify published in catalog, place customer order, then test DL-07 Takedown
-    const shopList = await apiJson("GET", `/api/shop/products?search=${encodeURIComponent(title)}`);
-    assert.equal(shopList.status, 200);
-    const pubProd = shopList.data.items.find((p: any) => p.design_id === designId);
+    // The approval event publishes the product and variants asynchronously.
+    let pubProd: { product_id: string } | undefined;
+    for (let attempt = 0; attempt < 30 && !pubProd; attempt++) {
+      if (attempt) await new Promise((resolve) => setTimeout(resolve, 100));
+      const shopList = await apiJson("GET", `/api/shop/products?search=${encodeURIComponent(title)}`);
+      assert.equal(shopList.status, 200);
+      pubProd = shopList.data.items.find((p: { design_id: string }) => p.design_id === designId);
+    }
     assert.ok(pubProd, "Approved design must appear in /api/shop/products");
 
     const pubDetail = await apiJson("GET", `/api/shop/products/${pubProd.product_id}`);

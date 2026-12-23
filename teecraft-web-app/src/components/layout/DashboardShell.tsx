@@ -8,6 +8,7 @@ export function DashboardShell({
   pendingApprovalCount,
   failedProductionCount,
   displayName,
+  profileLabel,
   onOpenArtistShop,
   children,
 }: {
@@ -17,6 +18,7 @@ export function DashboardShell({
   pendingApprovalCount?: number;
   failedProductionCount?: number;
   displayName?: string;
+  profileLabel?: string;
   onOpenArtistShop?: () => void;
   children: React.ReactNode;
 }) {
@@ -29,6 +31,7 @@ export function DashboardShell({
         pendingApprovalCount={pendingApprovalCount}
         failedProductionCount={failedProductionCount}
         displayName={displayName}
+        profileLabel={profileLabel}
         onOpenArtistShop={onOpenArtistShop}
       />
       <main className="dashboard-main">{children}</main>

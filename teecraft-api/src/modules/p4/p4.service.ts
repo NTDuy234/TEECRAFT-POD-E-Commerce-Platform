@@ -8,7 +8,7 @@ import {
   safeCompareHex,
   sha256Hex,
 } from "../../infra/crypto.js";
-import { query, withTransaction } from "../../infra/db.js";
+import { query, withTransaction, withUnitOfWork } from "../../infra/db.js";
 import { sendMail } from "../../infra/mail.js";
 import { getSignedPrivateUrl, objectExistsInPrivateBucket, uploadPrivateObject } from "../../infra/minio.js";
 import {
@@ -815,12 +815,45 @@ export class P4AfterSalesService {
     };
   }
 
+  async factoryEarnings() {
+    // Attribute each posting once. A refund debit without a reprint belongs to the original job.
+    const { rows } = await query(
+      `SELECT job.production_order_id, o.order_code, job.is_reprint, p.name AS partner_name,
+              SUM(CASE WHEN l.entry_type = 'FACTORY_COST' THEN l.amount ELSE 0 END)::text AS gross,
+              SUM(CASE WHEN l.entry_type = 'FACTORY_CLAWBACK' THEN l.amount ELSE 0 END)::text AS deduction
+       FROM financial_ledger_entries l
+       JOIN orders o ON o.order_id = l.order_id
+       JOIN LATERAL (
+         SELECT po.production_order_id, po.is_reprint, po.partner_id, po.status
+         FROM production_orders po
+         WHERE po.order_id = l.order_id AND po.partner_id = l.party_id
+           AND (po.return_request_id = l.return_request_id OR NOT po.is_reprint)
+         ORDER BY po.is_reprint DESC, po.created_at DESC LIMIT 1
+       ) job ON TRUE
+       JOIN partners p ON p.partner_id = job.partner_id
+       WHERE l.party_type = 'FACTORY' AND l.entry_type IN ('FACTORY_COST', 'FACTORY_CLAWBACK')
+         AND job.status NOT IN ('FailedFinal', 'Revoked')
+       GROUP BY job.production_order_id, o.order_code, job.is_reprint, p.name
+       ORDER BY MAX(l.created_at) DESC, job.production_order_id`,
+    );
+    return rows;
+  }
+
+  async decideFactoryRevoke(orderId: string, productionId: string, actorId: string, role: string, accept: boolean) {
+    return withUnitOfWork(async () => {
+      const reason = await this.revokePort.decideFactoryReview(orderId, productionId, actorId, accept);
+      if (!accept) return { canceled: false, productionStatus: "InProduction" };
+      return this.revokeCustomerOrder(orderId, actorId, role, reason);
+    });
+  }
+
   /** UC-C07: Customer cancels order -> triggers P3 2-phase revoke & automatic P2 full refund if succeeded. */
   async revokeCustomerOrder(
     orderId: string,
     actorUserId: string,
     actorRole: string,
     reason = "CUSTOMER_CANCEL",
+    requestReview = false,
   ) {
     const ordRes = await query<{
       order_id: string;
@@ -851,6 +884,9 @@ export class P4AfterSalesService {
       throw new ConflictError("ALREADY_SHIPPED", "Đơn hàng đã bàn giao 3PL, không thể hủy.");
     }
 
+    if (requestReview && await this.revokePort.requestFactoryReview(orderId, actorUserId, reason)) {
+      return { canceled: false, pending: true, orderId, orderCode: ord.order_code };
+    }
     const rev = await this.revokePort.revokeOrder(orderId, reason, actorUserId);
     if (!rev.revoked) {
       throw new ConflictError(

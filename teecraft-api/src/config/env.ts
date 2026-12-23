@@ -26,7 +26,6 @@ function loadEnvFileIfPresent() {
         process.env[key] = val;
       }
     }
-    break;
   }
 }
 
@@ -34,6 +33,12 @@ loadEnvFileIfPresent();
 
 const nodeEnv = process.env.NODE_ENV || "development";
 const isProd = nodeEnv === "production";
+const mailUser = process.env.MAIL_USER?.trim() || "";
+const mailHost = process.env.MAIL_HOST?.trim() ||
+  (mailUser.endsWith("@gmail.com") ? "smtp.gmail.com" : "localhost");
+const gmail = mailHost.toLowerCase() === "smtp.gmail.com";
+const mailPort = Number(process.env.MAIL_PORT || (gmail ? 465 :
+  mailHost === "localhost" ? process.env.MAILPIT_SMTP_PORT || 1025 : 587));
 
 const INSECURE_DEV_SECRETS = new Set([
   "teecraft_dev_jwt_secret_change_in_prod",
@@ -57,12 +62,15 @@ export const env = {
   s3SecretKey: process.env.MINIO_ROOT_PASSWORD || "teecraft_minio_secret",
   s3PrivateBucket: process.env.MINIO_PRIVATE_BUCKET || "teecraft-private",
   s3PublicBucket: process.env.MINIO_PUBLIC_BUCKET || "teecraft-public",
-  mailHost: process.env.MAIL_HOST || "localhost",
-  mailPort: Number(process.env.MAIL_PORT || process.env.MAILPIT_SMTP_PORT || 1025),
-  mailSecure: process.env.MAIL_SECURE === "true",
-  mailUser: process.env.MAIL_USER || "",
-  mailPass: process.env.MAIL_PASS || "",
-  mailFrom: process.env.MAIL_FROM || '"TeeCraft POD" <no-reply@teecraft.vn>',
+  mailHost,
+  mailPort,
+  mailSecure: process.env.MAIL_SECURE ? process.env.MAIL_SECURE === "true" : mailPort === 465,
+  mailUser,
+  mailPass: gmail ? (process.env.MAIL_PASS || "").replace(/\s/g, "") : process.env.MAIL_PASS || "",
+  mailFrom: process.env.MAIL_FROM || (gmail ? `"TeeCraft POD" <${mailUser}>` : '"TeeCraft POD" <no-reply@teecraft.vn>'),
+  localMailpit: !isProd && ["localhost", "127.0.0.1", "mailpit"].includes(mailHost)
+    && mailPort === Number(process.env.MAILPIT_SMTP_PORT || 1025) && !mailUser,
+  mailpitUiPort: Number(process.env.MAILPIT_UI_PORT || 8025),
   jwtSecret: process.env.JWT_SECRET || "teecraft_dev_jwt_secret_change_in_prod",
   vnpayHashSecret: process.env.VNPAY_HASH_SECRET || "teecraft_vnpay_sandbox_secret",
   vnpayTmnCode: process.env.VNPAY_TMN_CODE || "",
