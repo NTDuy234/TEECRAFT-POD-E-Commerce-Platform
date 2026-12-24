@@ -429,19 +429,19 @@ export function P4ReturnsPanel({
                 </button>
                 <button className="approve-button" onClick={handleApprove}>
                   <Icon name="check" size={16} />{" "}
-                  {current.solution === "Hoàn tiền" ? "Phê duyệt hoàn tiền VNPay" : "Phê duyệt in lại áo"}
+                  {current.solution === "Hoàn tiền" ? "Phê duyệt hoàn tiền" : "Phê duyệt in lại áo"}
                 </button>
               </div>
             )}
 
             {current.refundStatus === "Hoàn tiền lỗi" && (
               <div className="p3-conflict-box" style={{ marginTop: 12 }}>
-                <b>Cảnh báo: Giao dịch hoàn tiền VNPay chưa thành công</b>
+                <b>Cảnh báo: Giao dịch hoàn tiền chưa thành công</b>
                 <p style={{ margin: "6px 0 10px" }}>
                   Khi thử lại, hệ thống giữ nguyên mã giao dịch chống trùng ({current.idempotencyKey}) để đảm bảo không bao giờ hoàn tiền 2 lần cho khách.
                 </p>
                 <button className="primary" style={{ margin: 0 }} onClick={handleRetryVNPayRefund}>
-                  Thử lại hoàn tiền VNPay
+                  Thử lại hoàn tiền
                 </button>
               </div>
             )}

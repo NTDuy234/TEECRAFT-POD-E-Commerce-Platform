@@ -296,13 +296,10 @@ export class P3FulfillmentService
       return row;
     });
 
-    eventBus.emit("approval.approved", {
+    await eventBus.emitAsync("approval.approved", {
       designId: tx.design_id,
       designVersionId: tx.design_version_id,
     });
-
-    // Ensure P1 async handler completes catalog publication before HTTP response returns
-    await new Promise((r) => setTimeout(r, 80));
 
     return {
       approvalId: tx.approval_id,

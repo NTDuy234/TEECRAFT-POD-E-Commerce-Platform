@@ -81,12 +81,45 @@ export class P1DesignerService {
       [designId],
     );
 
-    if (row.mockup_id && row.blank_product_id) {
+    let mockupId = row.mockup_id;
+    let blankProductId = row.blank_product_id;
+
+    if (!mockupId || !blankProductId) {
+      const fallbackBlank = await query<{ blank_product_id: string; base_color: string | null }>(
+        `SELECT blank_product_id, base_color
+         FROM blank_products
+         ORDER BY CASE WHEN garment_key = 'heavy-boxy' THEN 0 ELSE 1 END, created_at ASC
+         LIMIT 1`,
+      );
+      const verRes = await query<{ file_key: string }>(
+        `SELECT file_key FROM design_versions WHERE version_id = $1 LIMIT 1`,
+        [designVersionId],
+      );
+      if (fallbackBlank.rows[0] && verRes.rows[0]) {
+        blankProductId = blankProductId || fallbackBlank.rows[0].blank_product_id;
+        const insMock = await query<{ mockup_id: string }>(
+          `INSERT INTO mockups (
+             version_id, blank_product_id, image_key, placement, color,
+             scale, offset_x, offset_y, rotation_deg, is_primary
+           ) VALUES ($1, $2, $3, 'FRONT', $4, 1.00, 0.00, -6.00, 0.00, TRUE)
+           RETURNING mockup_id`,
+          [
+            designVersionId,
+            blankProductId,
+            verRes.rows[0].file_key,
+            fallbackBlank.rows[0].base_color || "Đen Classic",
+          ],
+        );
+        mockupId = insMock.rows[0].mockup_id;
+      }
+    }
+
+    if (mockupId && blankProductId) {
       await this.catalogSyncPort.publishDesignToCatalog({
         designId: row.design_id,
         versionId: designVersionId,
-        mockupId: row.mockup_id,
-        blankProductId: row.blank_product_id,
+        mockupId,
+        blankProductId,
         title: row.title,
         basePrice: Number(row.base_price) || 299000,
         publishedAt: new Date().toISOString(),

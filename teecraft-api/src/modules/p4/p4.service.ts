@@ -398,8 +398,10 @@ export class P4AfterSalesService {
       subtotal: string;
       shipping_fee: string;
       partner_id: string | null;
+      payment_gateway: string | null;
     }>(
-      `SELECT o.order_id, o.total_amount, o.subtotal, o.shipping_fee, po.partner_id
+      `SELECT o.order_id, o.total_amount, o.subtotal, o.shipping_fee, po.partner_id,
+              (SELECT p.gateway FROM payments p WHERE p.order_id = o.order_id AND p.status = 'Success' ORDER BY p.created_at DESC LIMIT 1) AS payment_gateway
        FROM orders o
        LEFT JOIN LATERAL (
          SELECT partner_id FROM production_orders WHERE order_id = o.order_id ORDER BY created_at DESC LIMIT 1
@@ -441,7 +443,8 @@ export class P4AfterSalesService {
     const totalAmount = Number(ord.total_amount);
     const shippingFee = Number(ord.shipping_fee);
     const actualCarrierFee = shippingFee > 0 ? shippingFee : 30000;
-    const gatewayFee = Math.max(1000, Math.round(totalAmount * 0.015));
+    const isCodOrder = (ord.payment_gateway || "").toUpperCase() === "COD";
+    const gatewayFee = isCodOrder ? 0 : Math.max(1000, Math.round(totalAmount * 0.015));
 
     let totalFactoryCost = 0;
     let totalRoyalty = 0;
@@ -493,12 +496,14 @@ export class P4AfterSalesService {
         ],
       );
 
-      await client.query(
-        `INSERT INTO financial_ledger_entries (
-           order_id, party_type, entry_type, direction, amount, settlement_status, note
-         ) VALUES ($1, 'PLATFORM', 'GATEWAY_FEE', 'DEBIT', $2, 'SETTLED', 'Phí cổng thanh toán (~1.5%)')`,
-        [orderId, gatewayFee],
-      );
+      if (gatewayFee > 0) {
+        await client.query(
+          `INSERT INTO financial_ledger_entries (
+             order_id, party_type, entry_type, direction, amount, settlement_status, note
+           ) VALUES ($1, 'PLATFORM', 'GATEWAY_FEE', 'DEBIT', $2, 'SETTLED', 'Phí cổng thanh toán (~1.5%)')`,
+          [orderId, gatewayFee],
+        );
+      }
 
       for (const dr of designerRoyalties) {
         await client.query(
@@ -1310,77 +1315,95 @@ export class P4AfterSalesService {
       );
 
       // Append-Only Fault Attribution Ledger Entries (UC-F06 & NFR-P4-03)
-      await client.query(
-        `INSERT INTO financial_ledger_entries (
-           order_id, return_request_id, refund_id, party_type, entry_type,
-           direction, amount, settlement_status, fault_party, note
-         ) VALUES ($1, $2, $3, 'CUSTOMER', 'REFUND_CUSTOMER', 'DEBIT', $4, 'SETTLED', $5, $6)`,
-        [
-          rr.order_id,
-          rr.return_request_id,
-          refundRes.refundId,
-          amount,
-          params.faultParty,
-          `Hoàn tiền cho khách hàng (Nguồn lỗi: ${params.faultParty})`,
-        ],
-      );
-
-      if (params.faultParty === "FACTORY") {
-        await client.query(
-          `INSERT INTO financial_ledger_entries (
-             order_id, return_request_id, refund_id, party_type, party_id, entry_type,
-             direction, amount, settlement_status, fault_party, note
-           ) VALUES ($1, $2, $3, 'FACTORY', $4, 'FACTORY_CLAWBACK', 'DEBIT', $5, 'AVAILABLE', 'FACTORY', 'Ghi nhận công nợ cấn trừ xưởng in do lỗi sản xuất')`,
-          [rr.order_id, rr.return_request_id, refundRes.refundId, rr.partner_id, amount],
-        );
-      } else if (params.faultParty === "CARRIER") {
+      // Only record settled refund & clawback ledger entries when the gateway refund actually succeeded.
+      if (refundRes.status === "Succeeded") {
         await client.query(
           `INSERT INTO financial_ledger_entries (
              order_id, return_request_id, refund_id, party_type, entry_type,
              direction, amount, settlement_status, fault_party, note
-           ) VALUES ($1, $2, $3, 'CARRIER', 'CARRIER_CLAIM', 'DEBIT', $4, 'AVAILABLE', 'CARRIER', 'Yêu cầu 3PL bồi thường hư hỏng/mất hàng')`,
-          [rr.order_id, rr.return_request_id, refundRes.refundId, amount],
+           ) VALUES ($1, $2, $3, 'CUSTOMER', 'REFUND_CUSTOMER', 'DEBIT', $4, 'SETTLED', $5, $6)`,
+          [
+            rr.order_id,
+            rr.return_request_id,
+            refundRes.refundId,
+            amount,
+            params.faultParty,
+            `Hoàn tiền cho khách hàng (Nguồn lỗi: ${params.faultParty})`,
+          ],
         );
-      }
 
-      // Clawback unpaid designer royalty when order is refunded due to defect/takedown
-      const royaltyRows = await client.query<{ party_id: string; net_royalty: string }>(
-        `SELECT party_id,
-                SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END)::text AS net_royalty
-         FROM financial_ledger_entries
-         WHERE order_id = $1 AND entry_type IN ('DESIGNER_ROYALTY', 'DESIGNER_CLAWBACK') AND party_id IS NOT NULL
-         GROUP BY party_id
-         HAVING SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END) > 0`,
-        [rr.order_id],
-      );
-      for (const dr of royaltyRows.rows) {
-        const clawAmt = Math.min(Number(dr.net_royalty), amount);
-        if (clawAmt > 0) {
+        if (params.faultParty === "FACTORY") {
           await client.query(
             `INSERT INTO financial_ledger_entries (
                order_id, return_request_id, refund_id, party_type, party_id, entry_type,
                direction, amount, settlement_status, fault_party, note
-             ) VALUES ($1, $2, $3, 'DESIGNER', $4, 'DESIGNER_CLAWBACK', 'DEBIT', $5, 'AVAILABLE', $6, 'Thu hồi hoa hồng Designer tương ứng khoản hoàn tiền')`,
-            [rr.order_id, rr.return_request_id, refundRes.refundId, dr.party_id, clawAmt, params.faultParty],
+             ) VALUES ($1, $2, $3, 'FACTORY', $4, 'FACTORY_CLAWBACK', 'DEBIT', $5, 'AVAILABLE', 'FACTORY', 'Ghi nhận công nợ cấn trừ xưởng in do lỗi sản xuất')`,
+            [rr.order_id, rr.return_request_id, refundRes.refundId, rr.partner_id, amount],
+          );
+        } else if (params.faultParty === "CARRIER") {
+          await client.query(
+            `INSERT INTO financial_ledger_entries (
+               order_id, return_request_id, refund_id, party_type, entry_type,
+               direction, amount, settlement_status, fault_party, note
+             ) VALUES ($1, $2, $3, 'CARRIER', 'CARRIER_CLAIM', 'DEBIT', $4, 'AVAILABLE', 'CARRIER', 'Yêu cầu 3PL bồi thường hư hỏng/mất hàng')`,
+            [rr.order_id, rr.return_request_id, refundRes.refundId, amount],
           );
         }
-      }
 
-      await client.query(
-        `INSERT INTO notifications (
-           order_id, recipient_id, channel, template_code, recipient_masked, payload_summary, status, sent_at
-         ) VALUES ($1, $2, 'EMAIL', 'RETURN_APPROVED_REFUNDED', $3, $4::jsonb, 'Sent', NOW())`,
-        [
-          rr.order_id,
-          rr.customer_id,
-          maskEmail(rr.customer_email),
-          JSON.stringify({
-            orderCode: rr.order_code,
-            refundAmount: amount,
-            faultParty: params.faultParty,
-          }),
-        ],
-      );
+        // Clawback unpaid designer royalty when order is refunded, matching the bucket (ON_HOLD vs AVAILABLE)
+        const royaltyRows = await client.query<{
+          party_id: string;
+          net_royalty: string;
+          on_hold_royalty: string;
+        }>(
+          `SELECT party_id,
+                  SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END)::text AS net_royalty,
+                  SUM(CASE WHEN entry_type = 'DESIGNER_ROYALTY' AND settlement_status = 'ON_HOLD'
+                    THEN (CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END) ELSE 0 END)::text AS on_hold_royalty
+           FROM financial_ledger_entries
+           WHERE order_id = $1 AND entry_type IN ('DESIGNER_ROYALTY', 'DESIGNER_CLAWBACK') AND party_id IS NOT NULL
+           GROUP BY party_id
+           HAVING SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END) > 0`,
+          [rr.order_id],
+        );
+        for (const dr of royaltyRows.rows) {
+          const clawAmt = Math.min(Number(dr.net_royalty), amount);
+          if (clawAmt > 0) {
+            const clawStatus = Number(dr.on_hold_royalty) > 0 ? "ON_HOLD" : "AVAILABLE";
+            await client.query(
+              `INSERT INTO financial_ledger_entries (
+                 order_id, return_request_id, refund_id, party_type, party_id, entry_type,
+                 direction, amount, settlement_status, fault_party, note
+               ) VALUES ($1, $2, $3, 'DESIGNER', $4, 'DESIGNER_CLAWBACK', 'DEBIT', $5, $6, $7, 'Thu hồi hoa hồng Designer tương ứng khoản hoàn tiền')`,
+              [
+                rr.order_id,
+                rr.return_request_id,
+                refundRes.refundId,
+                dr.party_id,
+                clawAmt,
+                clawStatus,
+                params.faultParty,
+              ],
+            );
+          }
+        }
+
+        await client.query(
+          `INSERT INTO notifications (
+             order_id, recipient_id, channel, template_code, recipient_masked, payload_summary, status, sent_at
+           ) VALUES ($1, $2, 'EMAIL', 'RETURN_APPROVED_REFUNDED', $3, $4::jsonb, 'Sent', NOW())`,
+          [
+            rr.order_id,
+            rr.customer_id,
+            maskEmail(rr.customer_email),
+            JSON.stringify({
+              orderCode: rr.order_code,
+              refundAmount: amount,
+              faultParty: params.faultParty,
+            }),
+          ],
+        );
+      }
     });
 
     if (refundRes.fullOrderRefunded) {

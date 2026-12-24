@@ -94,6 +94,20 @@ export function P4FinancePanel({
     (s, e) => s + (e.direction === "DEBIT" ? -e.amount : e.amount),
     0,
   );
+  const onHoldByOrder = new Map<string, { net: number; holdUntil?: string }>();
+  for (const e of onHoldEntries) {
+    const prev = onHoldByOrder.get(e.orderCode) || { net: 0, holdUntil: undefined };
+    prev.net += e.direction === "DEBIT" ? -e.amount : e.amount;
+    if (e.holdUntil) prev.holdUntil = e.holdUntil;
+    onHoldByOrder.set(e.orderCode, prev);
+  }
+  const activeOnHoldOrders = Array.from(onHoldByOrder.values()).filter((v) => v.net > 0);
+  const nowTs = Date.now();
+  const maturedOnHoldCount = activeOnHoldOrders.filter((v) => {
+    if (!v.holdUntil) return true;
+    const parsed = Date.parse(v.holdUntil);
+    return Number.isNaN(parsed) ? true : parsed <= nowTs;
+  }).length;
   const availableEntries = ledgerEntries.filter((e) => e.settlementStatus === "AVAILABLE");
   const availableTotal = availableEntries.reduce(
     (s, e) => s + (e.direction === "DEBIT" ? -e.amount : e.amount),
@@ -117,19 +131,37 @@ export function P4FinancePanel({
     0,
     sumByTypes(["FACTORY_COST"]) - sumByTypes(["FACTORY_CLAWBACK"]),
   );
+  // Respect DEBIT/CREDIT on DESIGNER_ROYALTY so T+7 escrow release transfers (DEBIT ON_HOLD + CREDIT AVAILABLE) don't double-count.
   const designerRoyaltyTotal = Math.max(
     0,
-    sumByTypes(["DESIGNER_ROYALTY"]) - sumByTypes(["DESIGNER_CLAWBACK"]),
+    sumByTypes(["DESIGNER_ROYALTY"], true) - sumByTypes(["DESIGNER_CLAWBACK"]),
   );
   const carrierAndGatewayTotal = Math.max(0, sumByTypes(["CARRIER_FEE", "GATEWAY_FEE"]));
-  const explicitPlatformMargin = Math.max(0, sumByTypes(["PLATFORM_MARGIN"]));
-  const platformMarginTotal =
-    explicitPlatformMargin > 0
-      ? explicitPlatformMargin
-      : Math.max(
-          0,
-          orderRevenueTotal - factoryCostTotal - designerRoyaltyTotal - carrierAndGatewayTotal,
-        );
+  // Aggregate platform margin per order so orders with explicit PLATFORM_MARGIN and legacy orders without it both reconcile to 100%.
+  const entriesByOrder = new Map<string, FinancialLedgerEntry[]>();
+  for (const e of ledgerEntries) {
+    const arr = entriesByOrder.get(e.orderCode) || [];
+    arr.push(e);
+    entriesByOrder.set(e.orderCode, arr);
+  }
+  const platformMarginTotal = Math.max(
+    0,
+    Array.from(entriesByOrder.values()).reduce((acc, rows) => {
+      const explicit = rows
+        .filter((r) => r.entryType === "PLATFORM_MARGIN")
+        .reduce((s, r) => s + (r.direction === "DEBIT" ? -r.amount : r.amount), 0);
+      if (explicit > 0) return acc + explicit;
+      const sumOrder = (types: LedgerEntryType[], subDebit = false) =>
+        rows
+          .filter((r) => types.includes(r.entryType))
+          .reduce((s, r) => s + (subDebit && r.direction === "DEBIT" ? -r.amount : r.amount), 0);
+      const rev = sumOrder(["ORDER_REVENUE"]);
+      const fac = Math.max(0, sumOrder(["FACTORY_COST"]) - sumOrder(["FACTORY_CLAWBACK"]));
+      const roy = Math.max(0, sumOrder(["DESIGNER_ROYALTY"], true) - sumOrder(["DESIGNER_CLAWBACK"]));
+      const fee = sumOrder(["CARRIER_FEE", "GATEWAY_FEE"]);
+      return acc + Math.max(0, rev - fac - roy - fee);
+    }, 0),
+  );
   const splitBase =
     orderRevenueTotal > 0
       ? orderRevenueTotal
@@ -201,11 +233,12 @@ export function P4FinancePanel({
     try {
       const now = new Date();
       const month = now.toISOString().slice(0, 7);
+      const lastDay = String(new Date(now.getUTCFullYear(), now.getUTCMonth() + 1, 0).getDate()).padStart(2, "0");
       await createPartnerSettlementApi({
         partnerType,
         partnerCode: partnerType === "FACTORY" ? "COOLXPRINT" : "MOCK_3PL",
         periodStart: `${month}-01`,
-        periodEnd: `${month}-28`,
+        periodEnd: `${month}-${lastDay}`,
       });
       await onRefreshAll?.();
       setJobMessage(
@@ -269,7 +302,7 @@ export function P4FinancePanel({
             disabled={runningJob}
             onClick={releaseHoldAfter7Days}
           >
-            Mở khóa khoản giữ đủ 7 ngày ({onHoldEntries.length})
+            Mở khóa khoản giữ đủ 7 ngày ({maturedOnHoldCount})
           </button>
         </div>
       </div>
@@ -300,7 +333,7 @@ export function P4FinancePanel({
             </div>
             <div className="tc-shopee-income-main-val">{formatPrice(onHoldTotal)}</div>
             <div className="tc-shopee-income-meta">
-              <span>{onHoldEntries.length} khoản đang chờ hết hạn 7 ngày</span>
+              <span>{activeOnHoldOrders.length} khoản đang chờ hết hạn 7 ngày</span>
               <button
                 type="button"
                 className="tc-shopee-filter-link"
