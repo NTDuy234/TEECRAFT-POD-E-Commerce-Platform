@@ -14,8 +14,10 @@ import { Icon } from "../../../components/ui/Icon";
 import { PaginationBar } from "../../../components/ui/PaginationBar";
 import { cleanPartnerName } from "../../../utils/display";
 import {
+  advancePartnerSettlementApi,
   ApiClientError,
   createPartnerSettlementApi,
+  markPayoutPaidApi,
   releaseEscrowT7Api,
   runMonthlyPayoutsApi,
 } from "../../../services/api.client";
@@ -251,22 +253,56 @@ export function P4FinancePanel({
     }
   };
 
-  const markPayoutPaid = (id: string) => {
+  const markPayoutPaid = async (id: string) => {
+    const bankRef = `VCB-${Date.now().toString().slice(-6)}`;
+    if (backendOnline) {
+      setRunningJob(true);
+      try {
+        await markPayoutPaidApi(id, bankRef);
+        await onRefreshAll?.();
+        setJobMessage(`Đã xác nhận chuyển khoản kỳ chi trả (${bankRef}) và lưu vào cơ sở dữ liệu.`);
+      } catch (err) {
+        setJobMessage(
+          err instanceof ApiClientError ? err.message : "Không thể xác nhận chuyển khoản.",
+        );
+      } finally {
+        setRunningJob(false);
+      }
+      return;
+    }
     setPayouts((prev) =>
       prev.map((p) =>
         p.id === id
           ? {
               ...p,
               status: "Paid",
-              bankRef: `VCB-${Date.now().toString().slice(-6)}`,
-              paidAt: "06/12/2026 15:30",
+              bankRef,
+              paidAt: new Date().toLocaleString("vi-VN"),
             }
           : p,
       ),
     );
   };
 
-  const advanceSettlement = (id: string) => {
+  const advanceSettlement = async (id: string) => {
+    if (backendOnline) {
+      setRunningJob(true);
+      try {
+        const res = await advancePartnerSettlementApi(id);
+        await onRefreshAll?.();
+        const st = String(res.settlement?.status || "");
+        setJobMessage(
+          `Đã cập nhật trạng thái bảng kê đối soát sang "${SETTLEMENT_STATUS_LABEL[st as PartnerSettlementStatus] || st}" và lưu DB.`,
+        );
+      } catch (err) {
+        setJobMessage(
+          err instanceof ApiClientError ? err.message : "Không thể cập nhật bảng kê đối soát.",
+        );
+      } finally {
+        setRunningJob(false);
+      }
+      return;
+    }
     setSettlements((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
@@ -279,7 +315,7 @@ export function P4FinancePanel({
         return {
           ...s,
           status: next,
-          settledAt: next === "Settled" ? "06/12/2026 15:40" : s.settledAt,
+          settledAt: next === "Settled" ? new Date().toLocaleString("vi-VN") : s.settledAt,
         };
       }),
     );
@@ -711,7 +747,8 @@ export function P4FinancePanel({
                     <button
                       className="primary"
                       style={{ margin: 0, padding: "7px 12px", fontSize: 12 }}
-                      onClick={() => markPayoutPaid(p.id)}
+                      disabled={runningJob}
+                      onClick={() => void markPayoutPaid(p.id)}
                     >
                       Xác nhận chuyển khoản
                     </button>
@@ -807,7 +844,11 @@ export function P4FinancePanel({
                   </i>
                   <span>
                     {s.status !== "Settled" ? (
-                      <button className="outline" onClick={() => advanceSettlement(s.id)}>
+                      <button
+                        className="outline"
+                        disabled={runningJob}
+                        onClick={() => void advanceSettlement(s.id)}
+                      >
                         {s.status === "Reconciling" ? "Duyệt bảng kê" : "Chốt quyết toán"}
                       </button>
                     ) : (

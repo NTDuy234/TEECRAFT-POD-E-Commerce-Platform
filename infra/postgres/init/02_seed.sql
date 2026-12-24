@@ -286,11 +286,11 @@ BEGIN
         (v_ref_2, v_ret_2, v_ord_2, v_pay_2, 'RETURN_REQUEST', 'VNPAY', 'REF-1839-01', 'PARTIAL', 100000, 'Succeeded', 'VNPREF-1839', v_user_ops, NOW() - INTERVAL '7 days');
 
     INSERT INTO financial_ledger_entries (order_id, party_type, party_id, entry_type, direction, amount, hold_until, settlement_status, fault_party, note) VALUES
-        (v_ord_2, 'PLATFORM', NULL,            'ORDER_REVENUE',    'CREDIT', 359000, NULL,                         'AVAILABLE', NULL,      'Doanh thu đơn TC-2026-1839'),
-        (v_ord_2, 'FACTORY',  v_partner_1,     'FACTORY_COST',     'DEBIT',  140000, NULL,                         'AVAILABLE', NULL,      'Chi phí in xưởng CoolXPrint'),
-        (v_ord_2, 'CARRIER',  NULL,            'CARRIER_FEE',      'DEBIT',   30000, NULL,                         'AVAILABLE', NULL,      'Cước vận chuyển 3PL'),
+        (v_ord_2, 'PLATFORM', NULL,            'ORDER_REVENUE',    'CREDIT', 359000, NULL,                         'SETTLED',   NULL,      'Doanh thu đơn TC-2026-1839'),
+        (v_ord_2, 'FACTORY',  v_partner_1,     'FACTORY_COST',     'CREDIT', 140000, NULL,                         'AVAILABLE', NULL,      'Chi phí in xưởng CoolXPrint'),
+        (v_ord_2, 'CARRIER',  NULL,            'CARRIER_FEE',      'CREDIT',  30000, NULL,                         'AVAILABLE', NULL,      'Cước vận chuyển 3PL'),
         (v_ord_2, 'DESIGNER', v_designer_prof, 'DESIGNER_ROYALTY', 'CREDIT',  45000, NOW() - INTERVAL '1 day',     'ON_HOLD',   NULL,      'Hoa hồng Designer giữ Escrow T+7'),
-        (v_ord_2, 'FACTORY',  v_partner_1,     'FACTORY_CLAWBACK', 'CREDIT', 100000, NULL,                         'AVAILABLE', 'FACTORY', 'Cấn trừ lỗi in đơn TC-2026-1839');
+        (v_ord_2, 'FACTORY',  v_partner_1,     'FACTORY_CLAWBACK', 'DEBIT',  100000, NULL,                         'AVAILABLE', 'FACTORY', 'Cấn trừ lỗi in đơn TC-2026-1839');
 
     INSERT INTO designer_payouts (designer_profile_id, period_month, gross_royalty, clawback_amount, net_amount, min_threshold, status, note) VALUES
         (v_designer_prof, '2026-12', 450000, 0, 450000, 200000, 'Pending', 'Kỳ chi trả tháng 12/2026');

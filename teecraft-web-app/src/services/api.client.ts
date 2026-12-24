@@ -1543,3 +1543,22 @@ export async function createPartnerSettlementApi(input: {
     body: JSON.stringify(input),
   });
 }
+
+export async function markPayoutPaidApi(payoutId: string, bankRef?: string) {
+  return requestJson<{ payout: Record<string, unknown> }>(
+    `/api/admin/finance/payouts/${encodeURIComponent(payoutId)}/pay`,
+    {
+      method: "POST",
+      body: JSON.stringify(bankRef ? { bankRef } : {}),
+    },
+  );
+}
+
+export async function advancePartnerSettlementApi(settlementId: string) {
+  return requestJson<{ settlement: Record<string, unknown> }>(
+    `/api/admin/finance/settlements/${encodeURIComponent(settlementId)}/advance`,
+    {
+      method: "POST",
+    },
+  );
+}

@@ -4,6 +4,72 @@ import { fileURLToPath } from "node:url";
 import { env } from "../config/env.js";
 import { hashPassword } from "./crypto.js";
 import { pool } from "./db.js";
+import { objectExistsInPrivateBucket, uploadPrivateObject } from "./minio.js";
+
+function buildSeedPreviewSvg(title: string, subtitle: string, badge: string): Buffer {
+  const esc = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f0fdfa"/>
+      <stop offset="100%" stop-color="#ccfbf1"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <rect x="64" y="64" width="672" height="672" rx="28" fill="#ffffff" stroke="#00b9bd" stroke-width="4" stroke-dasharray="12 10"/>
+  <rect x="260" y="180" width="280" height="44" rx="22" fill="#00b9bd"/>
+  <text x="400" y="209" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">${esc(badge)}</text>
+  <text x="400" y="385" font-family="Arial, sans-serif" font-size="38" font-weight="700" fill="#0f172a" text-anchor="middle">${esc(title)}</text>
+  <text x="400" y="440" font-family="Arial, sans-serif" font-size="22" fill="#475569" text-anchor="middle">${esc(subtitle)}</text>
+  <text x="400" y="620" font-family="Arial, sans-serif" font-size="16" fill="#64748b" text-anchor="middle">TeeCraft Seed Asset (Fallback Preview)</text>
+</svg>`;
+  return Buffer.from(svg, "utf8");
+}
+
+const SEEDED_PRIVATE_ASSETS: Array<{ key: string; title: string; subtitle: string; badge: string }> = [
+  {
+    key: "designs/saigon-after-dark-v1.png",
+    title: "Alchemist Brothers",
+    subtitle: "Tệp thiết kế mẫu (Seed Design)",
+    badge: "TEECRAFT DESIGN",
+  },
+  {
+    key: "designs/rong-neon-v1.png",
+    title: "Samurai Neon Sketch",
+    subtitle: "Tệp thiết kế chờ duyệt (Seed Design)",
+    badge: "TEECRAFT DESIGN",
+  },
+  {
+    key: "designs/nhip-dieu-v1.png",
+    title: "Mecha Pilot Draft",
+    subtitle: "Bản phác thảo mẫu (Seed Design)",
+    badge: "TEECRAFT DESIGN",
+  },
+  {
+    key: "returns/tc-2026-1839-evidence.jpg",
+    title: "TC-2026-1839",
+    subtitle: "Ảnh bằng chứng mẫu (Hình in lệch góc dưới)",
+    badge: "RETURN EVIDENCE",
+  },
+];
+
+async function ensureSeededPrivateAssets(): Promise<void> {
+  for (const item of SEEDED_PRIVATE_ASSETS) {
+    try {
+      const exists = await objectExistsInPrivateBucket(item.key);
+      if (!exists) {
+        await uploadPrivateObject(
+          item.key,
+          buildSeedPreviewSvg(item.title, item.subtitle, item.badge),
+          "image/svg+xml",
+        );
+      }
+    } catch (err) {
+      console.warn(`[DB Bootstrap] Could not seed private asset ${item.key}:`, err);
+    }
+  }
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -159,6 +225,8 @@ export async function ensureDatabaseInitialized(): Promise<{
         }
       }
     }
+
+    await ensureSeededPrivateAssets();
 
     return { seededFreshSchema, appliedMigrations, importedTeeFuryCatalog, upgradedDemoAccounts };
   } finally {

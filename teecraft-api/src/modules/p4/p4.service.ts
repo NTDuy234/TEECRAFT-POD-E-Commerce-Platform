@@ -1630,6 +1630,84 @@ export class P4AfterSalesService {
     return { periodMonth: month, minThreshold: MIN_PAYOUT_THRESHOLD, payouts: results };
   }
 
+  /** UC-F09: Mark a Pending/Processing/Failed designer payout as Paid and persist bank reference. */
+  async markDesignerPayoutPaid(payoutId: string, bankRef?: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payoutId)) {
+      throw new BadRequestError("INVALID_PAYOUT_ID", "Mã bảng chi trả không hợp lệ.");
+    }
+    const existingRes = await query<{
+      payout_id: string;
+      status: string;
+      bank_ref: string | null;
+      paid_at: string | null;
+    }>(`SELECT payout_id, status, bank_ref, paid_at FROM designer_payouts WHERE payout_id = $1`, [
+      payoutId,
+    ]);
+    const existing = existingRes.rows[0];
+    if (!existing) {
+      throw new NotFoundError("PAYOUT_NOT_FOUND", "Không tìm thấy bảng chi trả hoa hồng.");
+    }
+    if (existing.status === "Paid") {
+      return existing;
+    }
+    if (existing.status === "RolledOver") {
+      throw new BadRequestError(
+        "PAYOUT_ROLLED_OVER",
+        "Khoản này đã cộng dồn sang kỳ sau do chưa đạt ngưỡng tối thiểu.",
+      );
+    }
+
+    const ref = bankRef?.trim() || `VCB-${Date.now().toString().slice(-6)}`;
+    const updated = await query(
+      `UPDATE designer_payouts
+       SET status = 'Paid',
+           bank_ref = $2,
+           paid_at = NOW(),
+           updated_at = NOW()
+       WHERE payout_id = $1
+       RETURNING *`,
+      [payoutId, ref],
+    );
+    return updated.rows[0];
+  }
+
+  /** UC-F09: Advance partner settlement status Draft -> Reconciling -> Approved -> Settled. */
+  async advancePartnerSettlement(settlementId: string, approvedByUserId: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(settlementId)) {
+      throw new BadRequestError("INVALID_SETTLEMENT_ID", "Mã bảng kê đối soát không hợp lệ.");
+    }
+    const existingRes = await query<{ settlement_id: string; status: string }>(
+      `SELECT settlement_id, status FROM partner_settlements WHERE settlement_id = $1`,
+      [settlementId],
+    );
+    const existing = existingRes.rows[0];
+    if (!existing) {
+      throw new NotFoundError("SETTLEMENT_NOT_FOUND", "Không tìm thấy bảng kê đối soát đối tác.");
+    }
+    if (existing.status === "Settled") {
+      return existing;
+    }
+
+    const nextStatus =
+      existing.status === "Draft"
+        ? "Reconciling"
+        : existing.status === "Reconciling"
+          ? "Approved"
+          : "Settled";
+
+    const updated = await query(
+      `UPDATE partner_settlements
+       SET status = $2,
+           approved_by = CASE WHEN $2 IN ('Approved', 'Settled') THEN COALESCE(approved_by, $3::uuid) ELSE approved_by END,
+           settled_at = CASE WHEN $2 = 'Settled' THEN NOW() ELSE settled_at END,
+           updated_at = NOW()
+       WHERE settlement_id = $1
+       RETURNING *`,
+      [settlementId, nextStatus, approvedByUserId],
+    );
+    return updated.rows[0];
+  }
+
   /** UC-F09: Finance Dashboard Overview & Partner Settlement Aggregation. */
   async getFinanceOverview() {
     const ledgerSummary = await query(

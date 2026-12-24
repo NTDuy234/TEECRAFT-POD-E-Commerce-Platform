@@ -1544,17 +1544,36 @@ footer.site-footer .footer-bottom small {
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 1180px) and (min-width: 901px) {
+@media (max-width: 1220px) and (min-width: 901px) {
   header.teefury-header {
-    padding: 0 20px;
-    gap: 14px;
+    padding: 0 14px;
+    gap: 10px;
+  }
+  .logo.teefury-logo {
+    font-size: 20px;
   }
   header.teefury-header nav {
-    gap: 14px;
+    gap: 8px;
+    min-width: 0;
   }
   header.teefury-header nav button {
-    font-size: 14.5px;
-    padding: 8px 4px;
+    font-size: 13px;
+    padding: 6px 2px;
+  }
+  .teefury-actions {
+    gap: 6px;
+  }
+  .teefury-actions > button:not(.tf-header-link),
+  .tc-header-auth-bar > button:not(.tf-header-link) {
+    width: 34px;
+    height: 34px;
+  }
+  .tc-header-auth-bar {
+    gap: 6px;
+  }
+  .teefury-actions button.tf-header-link {
+    font-size: 12.5px;
+    padding: 4px 2px;
   }
 }
 @media (max-width: 900px) {

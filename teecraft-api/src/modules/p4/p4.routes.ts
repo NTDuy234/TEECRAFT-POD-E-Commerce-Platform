@@ -295,6 +295,21 @@ export function createP4Router(p4Service: P4AfterSalesService) {
   );
 
   router.post(
+    "/admin/finance/payouts/:payoutId/pay",
+    authenticate,
+    requireRoles("OPS", "ADMIN"),
+    async (req, res, next) => {
+      try {
+        const bankRef = typeof req.body?.bankRef === "string" ? req.body.bankRef : undefined;
+        const payout = await p4Service.markDesignerPayoutPaid(String(req.params.payoutId), bankRef);
+        res.json({ payout });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
     "/admin/finance/settlements",
     authenticate,
     requireRoles("OPS", "ADMIN"),
@@ -308,6 +323,23 @@ export function createP4Router(p4Service: P4AfterSalesService) {
           approvedByUserId: req.user!.userId,
         });
         res.json({ settlement: row });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    "/admin/finance/settlements/:settlementId/advance",
+    authenticate,
+    requireRoles("OPS", "ADMIN"),
+    async (req: AuthenticatedRequest, res, next) => {
+      try {
+        const settlement = await p4Service.advancePartnerSettlement(
+          String(req.params.settlementId),
+          req.user!.userId,
+        );
+        res.json({ settlement });
       } catch (err) {
         next(err);
       }
