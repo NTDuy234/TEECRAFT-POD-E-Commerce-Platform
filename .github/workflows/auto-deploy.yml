@@ -1,0 +1,72 @@
+name: Auto Deploy (Cloudflare Pages + Render)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: auto-deploy-main
+  cancel-in-progress: true
+
+jobs:
+  deploy-frontend:
+    name: Build & Deploy Frontend to Cloudflare Pages
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'teecraft' }}
+      VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://teecraft-api-kffm.onrender.com' }}
+    steps:
+      - name: Check Cloudflare secrets
+        id: check_cf
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping Cloudflare Pages deploy until CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are added in GitHub Secrets > Actions."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check_cf.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        if: steps.check_cf.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "teecraft-web-app/package-lock.json"
+
+      - name: Install & build teecraft-web-app
+        if: steps.check_cf.outputs.configured == 'true'
+        run: |
+          npm --prefix teecraft-web-app install --no-audit --no-fund
+          VITE_API_BASE_URL="$VITE_API_BASE_URL" npm --prefix teecraft-web-app run build
+
+      - name: Deploy dist to Cloudflare Pages
+        if: steps.check_cf.outputs.configured == 'true'
+        run: |
+          npx --yes wrangler@latest pages deploy teecraft-web-app/dist \
+            --project-name="$PAGES_PROJECT" \
+            --branch=main \
+            --commit-dirty=true
+
+  trigger-render-backend:
+    name: Trigger Render Backend Deploy
+    runs-on: ubuntu-latest
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+    steps:
+      - name: Trigger Render Deploy Hook
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::notice::Skipping Render deploy hook until RENDER_DEPLOY_HOOK_URL is added in GitHub Secrets > Actions."
+            exit 0
+          fi
+          curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo "Triggered Render deploy hook successfully."
