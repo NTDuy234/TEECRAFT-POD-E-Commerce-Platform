@@ -1,0 +1,53 @@
+# Render Blueprint for TeeCraft POD E-Commerce API (Free Plan: Node Web Service + Free Key Value/Redis)
+# Pair with Neon Free PostgreSQL (DATABASE_URL) and Cloudflare Pages (teecraft-web-app) for $0/month auto-deploy on git push.
+services:
+  - type: web
+    name: teecraft-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: npm --prefix teecraft-api ci --include=dev && npm --prefix teecraft-api run build
+    startCommand: npm --prefix teecraft-api run start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STORAGE_DRIVER
+        value: postgres
+      - key: AUTO_INIT_DB
+        value: "true"
+      - key: ALLOW_DEMO_ACCOUNTS
+        value: "true"
+      - key: ALLOW_SANDBOX_PAYMENT
+        value: "true"
+      - key: EMBEDDED_MOCK_PARTNER
+        value: "true"
+      - key: BULLMQ_LOW_POLL
+        value: "true"
+      - key: CORS_ORIGINS
+        value: https://*.pages.dev
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: teecraft-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: VNPAY_HASH_SECRET
+        generateValue: true
+      - key: PARTNER_WEBHOOK_SECRET
+        generateValue: true
+      - key: THREEPL_WEBHOOK_SECRET
+        generateValue: true
+      - key: VIETQR_WEBHOOK_TOKEN
+        generateValue: true
+
+  - type: keyvalue
+    name: teecraft-redis
+    plan: free
+    region: singapore
+    ipAllowList: []

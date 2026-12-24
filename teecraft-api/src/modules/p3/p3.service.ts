@@ -87,7 +87,10 @@ export class P3FulfillmentService
       },
       {
         connection: this.workerConnection,
-        concurrency: 5,
+        concurrency: env.bullmqLowPoll ? 2 : 5,
+        ...(env.bullmqLowPoll
+          ? { drainDelay: 30, stalledInterval: 300000 }
+          : {}),
       },
     );
     this.dispatchWorker.on("failed", (job, err) => {

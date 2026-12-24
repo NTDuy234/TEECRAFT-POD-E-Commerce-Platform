@@ -50,11 +50,25 @@ const INSECURE_DEV_SECRETS = new Set([
 export const env = {
   nodeEnv,
   isProd,
-  apiPort: Number(process.env.API_PORT || 4000),
+  apiPort: Number(process.env.PORT || process.env.API_PORT || 4000),
+  apiPublicUrl: (process.env.API_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "")
+    .trim()
+    .replace(/\/+$/, ""),
   databaseUrl:
     process.env.DATABASE_URL ||
     "postgresql://teecraft:teecraft_dev_password@localhost:5432/teecraft_db",
   redisUrl: process.env.REDIS_URL || "redis://localhost:6379",
+  storageDriver: ((
+    process.env.STORAGE_DRIVER ||
+    (process.env.S3_ENDPOINT ? "s3" : isProd ? "postgres" : "s3")
+  ).toLowerCase() as "s3" | "postgres"),
+  autoInitDb: process.env.AUTO_INIT_DB === "true",
+  allowDemoAccounts: process.env.ALLOW_DEMO_ACCOUNTS === "true" || !isProd,
+  embeddedMockPartner: process.env.EMBEDDED_MOCK_PARTNER === "true",
+  bullmqLowPoll:
+    process.env.BULLMQ_LOW_POLL === "true" ||
+    (process.env.REDIS_URL || "").startsWith("rediss://") ||
+    isProd,
   s3Endpoint: process.env.S3_ENDPOINT || "http://localhost:9000",
   s3PublicEndpoint: process.env.S3_PUBLIC_ENDPOINT || "",
   s3Region: process.env.S3_REGION || "us-east-1",
@@ -107,7 +121,8 @@ export const env = {
     .map((s) => s.trim())
     .filter(Boolean),
   allowSandboxPayment:
-    process.env.ALLOW_SANDBOX_PAYMENT !== "false" && !isProd,
+    process.env.ALLOW_SANDBOX_PAYMENT === "true" ||
+    (process.env.ALLOW_SANDBOX_PAYMENT !== "false" && !isProd),
   rateLimitAuthMax: Number(process.env.RATE_LIMIT_AUTH_MAX || (isProd ? 25 : 200)),
   rateLimitOtpMax: Number(process.env.RATE_LIMIT_OTP_MAX || (isProd ? 15 : 100)),
   rateLimitProxyMax: Number(process.env.RATE_LIMIT_PROXY_MAX || (isProd ? 60 : 300)),

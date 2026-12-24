@@ -202,6 +202,26 @@ export type ApiTrackingVerifyResponse = {
 const STORAGE_TOKEN_KEY = "teecraft_auth_token";
 const STORAGE_USER_KEY = "teecraft_auth_user";
 
+export const API_BASE_URL = (
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || ""
+)
+  .trim()
+  .replace(/\/+$/, "");
+
+export function resolveApiUrl(pathOrUrl?: string | null): string {
+  if (!pathOrUrl) return "";
+  if (
+    pathOrUrl.startsWith("http://") ||
+    pathOrUrl.startsWith("https://") ||
+    pathOrUrl.startsWith("data:") ||
+    pathOrUrl.startsWith("blob:")
+  ) {
+    return pathOrUrl;
+  }
+  const normalizedPath = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
+  return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath;
+}
+
 export class ApiClientError extends Error {
   constructor(
     public readonly status: number,
@@ -271,7 +291,7 @@ async function requestJson<T>(
 ): Promise<T> {
   const { token, headers, ...rest } = init;
   const authToken = token === undefined ? getStoredAuth()?.token : token;
-  const resp = await fetch(path, {
+  const resp = await fetch(resolveApiUrl(path), {
     ...rest,
     headers: {
       ...(rest.body && !(rest.body instanceof FormData)
@@ -294,7 +314,7 @@ async function requestJson<T>(
 
 export async function checkApiHealth(): Promise<ApiHealth | null> {
   try {
-    const resp = await fetch("/health", { signal: AbortSignal.timeout(2500) });
+    const resp = await fetch(resolveApiUrl("/health"), { signal: AbortSignal.timeout(8000) });
     if (!resp.ok) return null;
     return (await resp.json()) as ApiHealth;
   } catch {

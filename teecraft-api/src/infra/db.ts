@@ -10,10 +10,17 @@ export function withUnitOfWork<T>(fn: () => Promise<T>): Promise<T> {
   return withTransaction((client) => transaction.run(client, fn));
 }
 
+const disableSsl = /[?&]sslmode=disable/i.test(env.databaseUrl);
+const requiresSsl =
+  !disableSsl &&
+  (/[?&]sslmode=(require|verify-ca|verify-full|prefer)/i.test(env.databaseUrl) ||
+    /^(require|verify-ca|verify-full)$/i.test(process.env.PGSSLMODE || ""));
+
 export const pool = new Pool({
   connectionString: env.databaseUrl,
   max: 20,
   idleTimeoutMillis: 30000,
+  ...(requiresSsl ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 
 export async function query<T extends QueryResultRow = QueryResultRow>(

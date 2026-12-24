@@ -1,5 +1,6 @@
 import { env } from "../../config/env.js";
 import type { I3PLAdapter } from "../../shared/ports.js";
+import { joinUrl } from "../p3/partner-adapter.js";
 
 export class Mock3plAdapter implements I3PLAdapter {
   readonly carrierCode = "MOCK_3PL" as const;
@@ -11,8 +12,8 @@ export class Mock3plAdapter implements I3PLAdapter {
     insuredValue: number;
     items: Array<{ sku: string; quantity: number }>;
   }): Promise<{ trackingNumber: string; trackingUrl: string }> {
-    const baseUrl = env.mockPartnerBaseUrl.replace(/\/+$/, "");
-    const resp = await fetch(`${baseUrl}/api/3pl/shipments`, {
+    const endpoint = joinUrl(env.mockPartnerBaseUrl, "/api/3pl/shipments");
+    const resp = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { resolveApiUrl } from "../../services/api.client";
 import {
   type GarmentArtworkMeta,
   createFabricMaps,
@@ -169,7 +170,7 @@ export function Shirt3DViewer({
         if (cancelled) return;
         if (!triedProxy && /^https?:\/\//i.test(rawUrl)) {
           triedProxy = true;
-          loadUrl(`/api/image-proxy?url=${encodeURIComponent(rawUrl)}`);
+          loadUrl(resolveApiUrl(`/api/image-proxy?url=${encodeURIComponent(rawUrl)}`));
         }
       };
       img.src = url;
@@ -331,7 +332,7 @@ export function Shirt3DViewer({
         if (cancelled) return;
         if (!triedProxy && /^https?:\/\//i.test(rawUrl)) {
           triedProxy = true;
-          loadUrl(`/api/image-proxy?url=${encodeURIComponent(rawUrl)}`);
+          loadUrl(resolveApiUrl(`/api/image-proxy?url=${encodeURIComponent(rawUrl)}`));
         }
       };
       img.src = url;
@@ -694,7 +695,7 @@ export function Shirt3DViewer({
         if (cancelled) return;
         if (!triedProxy && /^https?:\/\//i.test(rawUrl)) {
           triedProxy = true;
-          loadUrl(`/api/image-proxy?url=${encodeURIComponent(rawUrl)}`);
+          loadUrl(resolveApiUrl(`/api/image-proxy?url=${encodeURIComponent(rawUrl)}`));
         }
       };
       img.src = url;
@@ -750,7 +751,7 @@ export function Shirt3DViewer({
         if (cancelled) return;
         if (!triedProxy && /^https?:\/\//i.test(rawUrl)) {
           triedProxy = true;
-          loadUrl(`/api/image-proxy?url=${encodeURIComponent(rawUrl)}`);
+          loadUrl(resolveApiUrl(`/api/image-proxy?url=${encodeURIComponent(rawUrl)}`));
         }
       };
       img.src = url;
@@ -883,7 +884,7 @@ export function Shirt3DViewer({
         if (cancelled) return;
         if (!triedProxy && /^https?:\/\//i.test(url)) {
           triedProxy = true;
-          loadBackUrl(`/api/image-proxy?url=${encodeURIComponent(url)}`);
+          loadBackUrl(resolveApiUrl(`/api/image-proxy?url=${encodeURIComponent(url)}`));
         }
       };
       img.src = url;

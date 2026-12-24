@@ -3,10 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "tsx watch --include .env src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "db:init": "node dist/scripts/db-init.js",
     "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {

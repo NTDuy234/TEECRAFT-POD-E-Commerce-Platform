@@ -5,8 +5,13 @@ import express, { type NextFunction, type Request, type Response } from "express
 import multer from "multer";
 import { ZodError } from "zod";
 import { env } from "./config/env.js";
+import { hmacSha256Hex } from "./infra/crypto.js";
 import { query } from "./infra/db.js";
-import { getPublicObject } from "./infra/minio.js";
+import {
+  getPrivateObject,
+  getPublicObject,
+  verifySignedStorageToken,
+} from "./infra/minio.js";
 import { redis } from "./infra/redis.js";
 import { validateSafeExternalUrl } from "./infra/ssrf.js";
 import { createP1Router } from "./modules/p1/p1.routes.js";
@@ -27,6 +32,27 @@ export type AppContainer = {
   p4Service: P4AfterSalesService;
 };
 
+export function isOriginAllowed(origin: string, patterns: string[], isProd: boolean): boolean {
+  if (!origin) return true;
+  if (!isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+    return true;
+  }
+  for (const rawPattern of patterns) {
+    const pattern = rawPattern.trim();
+    if (!pattern) continue;
+    if (pattern === origin) return true;
+    const wildcardMatch = pattern.match(/^(https?):\/\/\*\.([a-z0-9.-]+)(:\d+)?$/i);
+    if (wildcardMatch) {
+      const [, scheme, suffix, port = ""] = wildcardMatch;
+      const escapedSuffix = suffix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const escapedPort = port.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`^${scheme}:\\/\\/[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.${escapedSuffix}${escapedPort}$`, "i");
+      if (re.test(origin)) return true;
+    }
+  }
+  return false;
+}
+
 export function createApp(): AppContainer {
   const p2Service = new P2StorefrontService();
   const p3Service = new P3FulfillmentService(p2Service, p2Service);
@@ -43,11 +69,7 @@ export function createApp(): AppContainer {
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (
-          !origin ||
-          env.corsOrigins.includes(origin) ||
-          (!env.isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin))
-        ) {
+        if (!origin || isOriginAllowed(origin, env.corsOrigins, env.isProd)) {
           return callback(null, true);
         }
         return callback(new AppError(403, "CORS_FORBIDDEN", "Origin không được phép truy cập API."));
@@ -123,7 +145,85 @@ export function createApp(): AppContainer {
   app.use("/api", createP3Router(p3Service));
   app.use("/api", createP4Router(p4Service));
 
-  // Public catalog media streaming from MinIO teecraft-public (cross-origin WebGL canvas safe)
+  // Optional in-process sandbox Print Factory & 3PL router for single-service cloud deploys (EMBEDDED_MOCK_PARTNER=true)
+  if (env.embeddedMockPartner) {
+    const sandboxOrders = new Map<string, { partnerOrderId: string; productionOrderId: string; status: string }>();
+    app.post("/mock-partner-sandbox/api/orders", (req, res) => {
+      const productionOrderId = String(req.body?.production_order_id || "");
+      const existing = productionOrderId ? sandboxOrders.get(productionOrderId) : undefined;
+      if (existing) {
+        return res.status(200).json({
+          accepted: true,
+          duplicate: true,
+          partner_order_id: existing.partnerOrderId,
+          status: existing.status,
+        });
+      }
+      const partnerOrderId = `CX-${Date.now().toString().slice(-6)}`;
+      const rec = { partnerOrderId, productionOrderId, status: "Acknowledged" };
+      if (productionOrderId) sandboxOrders.set(productionOrderId, rec);
+      sandboxOrders.set(partnerOrderId, rec);
+      return res.status(202).json({
+        accepted: true,
+        partner_order_id: partnerOrderId,
+        production_order_id: productionOrderId,
+        status: rec.status,
+      });
+    });
+    app.get("/mock-partner-sandbox/api/orders/:id", (req, res) => {
+      const rec = sandboxOrders.get(String(req.params.id));
+      if (!rec) return res.status(404).json({ found: false });
+      return res.json({
+        found: true,
+        partner_order_id: rec.partnerOrderId,
+        production_order_id: rec.productionOrderId,
+        status: rec.status,
+      });
+    });
+    app.post("/mock-partner-sandbox/api/orders/:id/revoke", (req, res) => {
+      const rec = sandboxOrders.get(String(req.params.id));
+      if (rec) rec.status = "Revoked";
+      return res.status(200).json({ revoked: true, partner_order_id: rec?.partnerOrderId || req.params.id });
+    });
+    app.post("/mock-partner-sandbox/api/3pl/shipments", (req, res) => {
+      const trackingNumber = `TC3PL-${Date.now().toString().slice(-8)}`;
+      const sig = hmacSha256Hex(env.threeplWebhookSecret, trackingNumber).slice(0, 8);
+      return res.status(201).json({
+        tracking_number: trackingNumber,
+        tracking_url: `${env.apiPublicUrl || ""}/mock-3pl/track/${trackingNumber}?s=${sig}`,
+      });
+    });
+  }
+
+  // HMAC-signed private asset streaming when STORAGE_DRIVER=postgres (fallback for S3 Presigned URLs)
+  app.get("/api/storage/signed", async (req, res) => {
+    const key = typeof req.query.key === "string" ? req.query.key.trim().replace(/^\/+/, "") : "";
+    const exp = Number(req.query.exp || 0);
+    const sig = typeof req.query.sig === "string" ? req.query.sig.trim() : "";
+
+    if (!key || key.includes("..") || !/^[a-zA-Z0-9/_\-.]+$/.test(key)) {
+      return res.status(400).json({ error: { code: "INVALID_MEDIA_KEY", message: "Khóa tệp không hợp lệ." } });
+    }
+    if (!verifySignedStorageToken(key, exp, sig)) {
+      return res.status(403).json({ error: { code: "INVALID_SIGNED_URL", message: "Liên kết tải tệp đã hết hạn hoặc không hợp lệ." } });
+    }
+
+    const obj = await getPrivateObject(key);
+    if (!obj) {
+      return res.status(404).json({ error: { code: "MEDIA_NOT_FOUND", message: "Không tìm thấy tệp gốc." } });
+    }
+    if (obj.contentType.toLowerCase().includes("svg")) {
+      res.setHeader("Content-Security-Policy", "sandbox");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+    }
+    res.setHeader("Content-Type", obj.contentType);
+    res.setHeader("Cache-Control", "private, max-age=300");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    return res.status(200).send(obj.body);
+  });
+
+  // Public catalog media streaming from MinIO / Postgres media_object_store (cross-origin WebGL canvas safe)
   app.get(/^\/api\/media\/([a-zA-Z0-9/_\-.]+)$/, async (req, res) => {
     const key = String(req.params[0] || "").replace(/^\/+/, "");
     const allowedPrefix =

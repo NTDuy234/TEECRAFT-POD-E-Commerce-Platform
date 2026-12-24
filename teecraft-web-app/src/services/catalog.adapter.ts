@@ -1,5 +1,7 @@
 import { COLOR_SWATCHES, photos, products as baseProducts, type Product } from "../data/products.mock";
-import type { ApiShopProduct } from "./api.client";
+import { resolveApiUrl, type ApiShopProduct } from "./api.client";
+
+export const resolveApiMediaUrl = resolveApiUrl;
 
 function escapeXml(str: string): string {
   return str
@@ -56,14 +58,7 @@ export function hashUuidToNumericId(uuid: string): number {
   return 1000 + Math.abs(hash % 899999);
 }
 
-export function resolveApiMediaUrl(pathOrUrl?: string | null): string {
-  if (!pathOrUrl) return "";
-  if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://") || pathOrUrl.startsWith("data:")) {
-    return pathOrUrl;
-  }
-  const base = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || "").replace(/\/+$/, "");
-  return `${base}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
-}
+// (reused resolveApiMediaUrl from api.client.ts)
 
 export function mapApiProductToUiProduct(api: ApiShopProduct, index = 0): Product {
   const localMatch = baseProducts.find(

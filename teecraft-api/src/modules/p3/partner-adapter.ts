@@ -1,7 +1,12 @@
+import { env } from "../../config/env.js";
 import type { IPartnerAdapter } from "../../shared/ports.js";
 
-function joinUrl(baseUrl: string, path: string): string {
-  const cleanBase = baseUrl.replace(/\/+$/, "");
+export function joinUrl(baseUrl: string, path: string): string {
+  const effectiveBase =
+    env.embeddedMockPartner && /^https?:\/\/(localhost|127\.0\.0\.1):(4010|4011)\/?$/i.test(baseUrl.trim())
+      ? `http://127.0.0.1:${env.apiPort}/mock-partner-sandbox`
+      : baseUrl;
+  const cleanBase = effectiveBase.replace(/\/+$/, "");
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
   return `${cleanBase}${cleanPath}`;
 }
