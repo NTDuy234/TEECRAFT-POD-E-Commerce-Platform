@@ -1,0 +1,98 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="TeeCraft-SmartGearStyle" version="24.0.0">
+  <diagram id="P3 Class Diagram" name="P3 Class Diagram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="850" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v_11" value="Class Diagram P3: Kiểm duyệt SHTT, điều phối xưởng in và Webhook" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontSize=12.5;fontStyle=1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="36" y="16" width="800" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v_12" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«router»&lt;/div&gt;createP3Router (p3.routes.ts)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.1px;font-family:Courier New,monospace;padding:3px 5px;line-height:1.25;&quot;&gt;+ GET  /api/admin/review/designs | .../signed-url&lt;br/&gt;+ POST /api/admin/review/designs/:approvalId/approve | reject&lt;br/&gt;+ POST /api/admin/review/designs/:designId/takedown&lt;br/&gt;+ POST /api/admin/orders/:orderId/dispatch&lt;br/&gt;+ POST /api/admin/production/:productionOrderId/advance | retry | failover&lt;br/&gt;+ POST /api/partner/callback&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="295" y="48" width="530" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="v_13" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«service»&lt;/div&gt;P3FulfillmentService (p3.service.ts)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;line-height:1.28;&quot;&gt;+ listApprovalQueue(status)&lt;br/&gt;+ getReviewSignedUrl(approvalId)&lt;br/&gt;+ approveDesign(input) / rejectDesign(input)&lt;br/&gt;+ takedownDesign(input)&lt;br/&gt;+ createAndEnqueueProductionOrder(orderId)&lt;br/&gt;+ processDispatchJob(job)&lt;br/&gt;+ handlePartnerCallback(input)&lt;br/&gt;+ requestFactoryReview(input) / decideFactoryReview(input)&lt;br/&gt;+ revokeOrder(input) / manualRetry(id) / failoverPartner(input)&lt;br/&gt;+ advanceProductionByOps(id, status) / createAndEnqueueReprintOrder()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="36" y="206" width="465" height="172" as="geometry" />
+        </mxCell>
+        <mxCell id="v_14" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«registry»&lt;/div&gt;PartnerAdapterRegistry&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;line-height:1.28;&quot;&gt;+ get(code): IPartnerAdapter&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="545" y="206" width="215" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="v_15" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«adapter»&lt;/div&gt;TeeCraftCustomAdapter (partner-adapter.ts)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;border-bottom:1px solid #111;line-height:1.28;&quot;&gt;+ code = &quot;TEECRAFT_CUSTOM&quot;&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;line-height:1.28;&quot;&gt;+ sendOrder(partner, payload, key, ms)&lt;br/&gt;+ lookupOrder(partner, lookupId, ms)&lt;br/&gt;+ revokeOrder(partner, orderId, reason)&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="795" y="206" width="290" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="v_16" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«infrastructure»&lt;/div&gt;PostgreSQL Pool (pg.Pool / withTransaction)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;line-height:1.28;&quot;&gt;+ query(sql, params): QueryResult&lt;br/&gt;+ withTransaction(fn): Promise&amp;lt;T&amp;gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="320" y="412" width="460" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v_17" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«entity»&lt;/div&gt;Approval (approvals)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;border-bottom:1px solid #111;line-height:1.28;&quot;&gt;- approval_id: UUID&lt;br/&gt;- design_version_id: UUID&lt;br/&gt;- order_id: UUID&lt;br/&gt;- reviewer_id: UUID&lt;br/&gt;- status: VARCHAR&lt;br/&gt;- reason_code: VARCHAR&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="36" y="524" width="195" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="v_18" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«entity»&lt;/div&gt;ApprovalLog (approval_logs)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;border-bottom:1px solid #111;line-height:1.28;&quot;&gt;- approval_log_id: UUID&lt;br/&gt;- approval_id: UUID&lt;br/&gt;- actor_id: UUID&lt;br/&gt;- action: VARCHAR&lt;br/&gt;- from_status / to_status&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="36" y="694" width="195" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="v_19" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«entity»&lt;/div&gt;ProductionOrder (production_orders)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;border-bottom:1px solid #111;line-height:1.28;&quot;&gt;- production_order_id: UUID&lt;br/&gt;- order_id: UUID&lt;br/&gt;- partner_id: UUID&lt;br/&gt;- status: VARCHAR&lt;br/&gt;- retry_count: INT&lt;br/&gt;- is_reprint: BOOLEAN&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="295" y="524" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="v_20" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«entity»&lt;/div&gt;ProductionItem (production_items)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;border-bottom:1px solid #111;line-height:1.28;&quot;&gt;- production_item_id: UUID&lt;br/&gt;- production_order_id: UUID&lt;br/&gt;- partner_sku: VARCHAR&lt;br/&gt;- print_file_key: TEXT&lt;br/&gt;- quantity: INT&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="295" y="694" width="240" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="v_21" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«entity»&lt;/div&gt;FactoryRevokeRequest&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;border-bottom:1px solid #111;line-height:1.28;&quot;&gt;- production_order_id: UUID&lt;br/&gt;- requested_by: UUID&lt;br/&gt;- reason: TEXT&lt;br/&gt;- decision: TEXT&lt;br/&gt;- decided_by: UUID&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="585" y="524" width="220" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="v_22" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«entity»&lt;/div&gt;ProductionStatusHistory&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;border-bottom:1px solid #111;line-height:1.28;&quot;&gt;- history_id: UUID&lt;br/&gt;- production_order_id: UUID&lt;br/&gt;- from_status / to_status&lt;br/&gt;- source: VARCHAR&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="585" y="694" width="220" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="v_23" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«entity»&lt;/div&gt;Partner (partners)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;border-bottom:1px solid #111;line-height:1.28;&quot;&gt;- partner_id: UUID&lt;br/&gt;- code: VARCHAR (UQ)&lt;br/&gt;- api_base_url: TEXT&lt;br/&gt;- priority: INT&lt;br/&gt;- status: VARCHAR&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="855" y="524" width="230" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="v_24" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:9.8px;padding:3px 4px;border-bottom:1px solid #111;&quot;&gt;&lt;div style=&quot;font-size:8.5px;font-weight:normal;&quot;&gt;«entity»&lt;/div&gt;WebhookLog (webhook_logs)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-size:8.2px;font-family:Courier New,monospace;padding:3px 5px;border-bottom:1px solid #111;line-height:1.28;&quot;&gt;- webhook_log_id: UUID&lt;br/&gt;- production_order_id: UUID&lt;br/&gt;- partner_id: UUID&lt;br/&gt;- direction / event_type&lt;br/&gt;- idempotency_key: VARCHAR&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;verticalAlign=top;align=left;overflow=fill;spacing=0;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="855" y="694" width="230" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="e_25" value="gọi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#111111;strokeWidth=0.9;endArrow=open;endFill=0;endSize=6;fontFamily=Helvetica;fontSize=8.5;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_12" target="v_13">
+          <mxGeometry relative="1" as="geometry" x="0.25"><Array as="points"><mxPoint x="560" y="184" /><mxPoint x="256" y="184" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_26" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;strokeWidth=0.85;dashed=1;dashPattern=4 3;endArrow=open;endFill=0;endSize=6;fontFamily=Helvetica;fontSize=8.2;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_13" target="v_14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_27" value="trả về" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;strokeWidth=0.85;dashed=1;dashPattern=4 3;endArrow=open;endFill=0;endSize=6;fontFamily=Helvetica;fontSize=8.2;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_14" target="v_15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_28" value="truy vấn / transaction" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#111111;strokeWidth=0.9;endArrow=open;endFill=0;endSize=6;fontFamily=Helvetica;fontSize=8.5;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_13" target="v_16">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="256" y="392" /><mxPoint x="550" y="392" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_29" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;strokeWidth=0.85;dashed=1;dashPattern=4 3;endArrow=open;endFill=0;endSize=6;fontFamily=Helvetica;fontSize=8.2;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_16" target="v_17">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="133" y="502" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_30" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;strokeWidth=0.85;dashed=1;dashPattern=4 3;endArrow=open;endFill=0;endSize=6;fontFamily=Helvetica;fontSize=8.2;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_16" target="v_19">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="415" y="502" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_31" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;strokeWidth=0.85;dashed=1;dashPattern=4 3;endArrow=open;endFill=0;endSize=6;fontFamily=Helvetica;fontSize=8.2;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_16" target="v_21">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="695" y="502" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_32" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;strokeWidth=0.85;dashed=1;dashPattern=4 3;endArrow=open;endFill=0;endSize=6;fontFamily=Helvetica;fontSize=8.2;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_16" target="v_23">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="970" y="502" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_33" value="0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#111111;strokeWidth=1.0;startArrow=diamondThin;startFill=1;startSize=10;endArrow=none;fontFamily=Helvetica;fontSize=8.5;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_17" target="v_18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_34" value="1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#111111;strokeWidth=1.0;startArrow=diamondThin;startFill=1;startSize=10;endArrow=none;fontFamily=Helvetica;fontSize=8.5;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_19" target="v_20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_35" value="0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#111111;strokeWidth=1.0;startArrow=diamondThin;startFill=1;startSize=10;endArrow=none;fontFamily=Helvetica;fontSize=8.5;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_19" target="v_21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_36" value="0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#111111;strokeWidth=1.0;startArrow=diamondThin;startFill=1;startSize=10;endArrow=none;fontFamily=Helvetica;fontSize=8.5;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_19" target="v_22">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="558" y="608" /><mxPoint x="558" y="717" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_37" value="0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#111111;strokeWidth=0.9;endArrow=none;fontFamily=Helvetica;fontSize=8.5;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_23" target="v_19">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="970" y="492" /><mxPoint x="485" y="492" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_38" value="0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#111111;strokeWidth=0.9;endArrow=none;fontFamily=Helvetica;fontSize=8.5;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="v_23" target="v_24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v_39" value="Ghi chú: Tên lớp và phương thức khớp với mã nguồn phân hệ P3 (p3.routes.ts, p3.service.ts, partner-adapter.ts)." style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="36" y="812" width="1050" height="28" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
