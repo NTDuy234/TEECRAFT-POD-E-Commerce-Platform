@@ -1697,11 +1697,11 @@ export class P4AfterSalesService {
 
     const updated = await query(
       `UPDATE partner_settlements
-       SET status = $2,
-           approved_by = CASE WHEN $2 IN ('Approved', 'Settled') THEN COALESCE(approved_by, $3::uuid) ELSE approved_by END,
-           settled_at = CASE WHEN $2 = 'Settled' THEN NOW() ELSE settled_at END,
+       SET status = $2::varchar,
+           approved_by = CASE WHEN $2::varchar IN ('Approved', 'Settled') THEN COALESCE(approved_by, $3::uuid) ELSE approved_by END,
+           settled_at = CASE WHEN $2::varchar = 'Settled' THEN NOW() ELSE settled_at END,
            updated_at = NOW()
-       WHERE settlement_id = $1
+       WHERE settlement_id = $1::uuid
        RETURNING *`,
       [settlementId, nextStatus, approvedByUserId],
     );
