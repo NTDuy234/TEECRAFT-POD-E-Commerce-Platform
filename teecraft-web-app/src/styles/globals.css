@@ -764,6 +764,7 @@ input[type="checkbox"] {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
   gap: 24px;
+  align-items: start;
 }
 .tc-account-card {
   padding: 24px;
@@ -802,13 +803,45 @@ input[type="checkbox"] {
   gap: 10px;
 }
 .tc-address-item {
-  padding: 12px 14px;
+  padding: 14px 16px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.tc-address-item-body {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.tc-address-item-body p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+.tc-address-item-body small {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.tc-address-item-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--color-border);
+}
+.tc-address-item-actions .outline {
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 8px;
+  border-color: var(--color-border-strong);
+  white-space: nowrap;
 }
 .tc-address-item.default {
   border-color: var(--brand-primary);

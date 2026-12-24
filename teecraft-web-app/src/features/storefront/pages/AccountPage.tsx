@@ -429,7 +429,7 @@ export function Account({
         <div className="tc-sh-card-intro" style={{ textAlign: "center", marginBottom: 20 }}>
           <h1>Đăng nhập / Tạo tài khoản TeeCraft</h1>
           <span>
-            Đăng nhập để mua hàng, lưu giỏ hàng, quản lý đơn mua hoặc mở Studio thiết kế.
+            Đăng nhập để mua hàng, lưu giỏ hàng và quản lý đơn mua của bạn.
           </span>
         </div>
 
@@ -647,8 +647,28 @@ export function Account({
                 <p>Hồ sơ đã xác thực</p>
                 <h2>{session.name}</h2>
               </div>
-              <span className="status-badge status-success">
-                {authUser?.role || "CUSTOMER"}
+              <span
+                style={{
+                  fontSize: 11,
+                  padding: "4px 10px",
+                  borderRadius: 999,
+                  background: "#e0f7f7",
+                  color: "#007d80",
+                  border: "1px solid #99e2e4",
+                  fontWeight: 700,
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                }}
+              >
+                {authUser?.role === "ADMIN"
+                  ? "Quản trị viên"
+                  : authUser?.role === "OPS"
+                    ? "Vận hành / Xưởng"
+                    : authUser?.role === "DESIGNER"
+                      ? "Nhà thiết kế"
+                      : authUser?.role === "REVIEWER"
+                        ? "Kiểm duyệt viên"
+                        : "Khách hàng"}
               </span>
             </div>
 
@@ -830,13 +850,11 @@ export function Account({
               </div>
             )}
 
-            <div className="tc-account-actions" style={{ flexWrap: "wrap", gap: 8 }}>
-              <button className="add-main" onClick={() => setView("my-orders")}>
-                Đơn hàng của tôi
-              </button>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 18 }}>
               <button
                 type="button"
                 className="outline"
+                style={{ margin: 0, justifyContent: "center", textAlign: "center", borderRadius: 10, padding: "10px 14px", fontWeight: 600 }}
                 onClick={() => {
                   setProfileName(session.name);
                   setProfilePhone(session.phone);
@@ -849,6 +867,7 @@ export function Account({
               <button
                 type="button"
                 className="outline"
+                style={{ margin: 0, justifyContent: "center", textAlign: "center", borderRadius: 10, padding: "10px 14px", fontWeight: 600 }}
                 onClick={() => {
                   setChangePassOpen((v) => !v);
                   setEditProfileOpen(false);
@@ -857,7 +876,12 @@ export function Account({
                 Đổi mật khẩu
               </button>
               {isStaff && (
-                <button className="outline" onClick={() => setRole(staffPortal)}>
+                <button
+                  type="button"
+                  className="primary"
+                  style={{ gridColumn: "1 / -1", margin: 0, justifyContent: "center", textAlign: "center", borderRadius: 10, padding: "10px 14px" }}
+                  onClick={() => setRole(staffPortal)}
+                >
                   Vào{" "}
                   {staffPortal === "designer"
                     ? "Kênh Thiết kế"
@@ -866,9 +890,6 @@ export function Account({
                       : "Trang Quản trị"}
                 </button>
               )}
-              <button className="reject-button" onClick={onLogout}>
-                Đăng xuất
-              </button>
             </div>
           </section>
 
@@ -901,7 +922,7 @@ export function Account({
                     key={addr.id}
                     className={`tc-address-item ${addr.isDefault ? "default" : ""}`}
                   >
-                    <div>
+                    <div className="tc-address-item-body">
                       <b>
                         {addr.recipient} {addr.isDefault && <em>Mặc định</em>}
                       </b>
@@ -912,9 +933,10 @@ export function Account({
                       </p>
                       <small>SĐT: {addr.phone}</small>
                     </div>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                    <div className="tc-address-item-actions">
                       {!addr.isDefault && (
                         <button
+                          type="button"
                           className="outline"
                           onClick={() => onSetDefaultAddress(addr.id)}
                         >
@@ -934,7 +956,7 @@ export function Account({
                         <button
                           type="button"
                           className="outline"
-                          style={{ color: "#dc2626", borderColor: "#fecaca" }}
+                          style={{ color: "#dc2626", borderColor: "#fecaca", background: "#fff5f5" }}
                           onClick={() => handleDeleteAddr(addr.id)}
                         >
                           Xóa
@@ -1002,23 +1024,44 @@ export function Account({
               </label>
               <label>
                 Quận / Huyện / Thị xã
-                <input
-                  list="tc-account-districts"
-                  value={newDistrict}
-                  onChange={(e) => setNewDistrict(e.target.value)}
-                  placeholder="Chọn hoặc nhập Quận / Huyện"
-                />
-                <datalist id="tc-account-districts">
-                  {districtSuggestions.map((d) => (
-                    <option key={d} value={d} />
-                  ))}
-                </datalist>
+                {districtSuggestions.length > 0 ? (
+                  <select
+                    value={districtSuggestions.includes(newDistrict) ? newDistrict : districtSuggestions[0]}
+                    onChange={(e) => setNewDistrict(e.target.value)}
+                  >
+                    {districtSuggestions.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    value={newDistrict}
+                    onChange={(e) => setNewDistrict(e.target.value)}
+                    placeholder="Nhập Quận / Huyện"
+                  />
+                )}
               </label>
             </div>
-            <div style={{ display: "flex", gap: 8, marginTop: "12px" }}>
+            <div style={{ display: "flex", gap: 8, marginTop: "14px" }}>
               <button
-                className="outline"
-                style={{ flex: 1 }}
+                type="button"
+                className="primary"
+                style={{
+                  flex: 1,
+                  margin: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textAlign: "center",
+                  borderRadius: 10,
+                  padding: "11px 16px",
+                  fontWeight: 700,
+                  background: "var(--brand-primary)",
+                  borderColor: "var(--brand-primary)",
+                  color: "#ffffff",
+                }}
                 onClick={handleSubmitAddress}
               >
                 {editingAddrId ? "Lưu cập nhật địa chỉ" : "+ Thêm địa chỉ giao hàng"}

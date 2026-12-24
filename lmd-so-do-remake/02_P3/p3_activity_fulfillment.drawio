@@ -49,7 +49,7 @@ mở bán sản phẩm" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillC
           <mxGeometry x="285" y="344" width="255" height="44" as="geometry"/>
         </mxCell>
         <mxCell id="v_24" value="Khi đơn PAID: tạo production_orders
-(QUEUED) &amp; đẩy hàng đợi điều phối" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9;spacing=4;" vertex="1" parent="1">
+(Pending) &amp; đẩy hàng đợi điều phối" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9;spacing=4;" vertex="1" parent="1">
           <mxGeometry x="285" y="412" width="255" height="48" as="geometry"/>
         </mxCell>
         <mxCell id="v_25" value="Gọi TeeCraftCustomAdapter.sendOrder()
@@ -69,7 +69,7 @@ thực hiện failoverPartner()" style="rounded=1;arcSize=18;whiteSpace=wrap;htm
           <mxGeometry x="60" y="568" width="175" height="48" as="geometry"/>
         </mxCell>
         <mxCell id="v_29" value="In ấn, đóng gói và gửi
-POST /partner/callback" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9;spacing=4;" vertex="1" parent="1">
+POST /api/partner/callback" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9;spacing=4;" vertex="1" parent="1">
           <mxGeometry x="595" y="658" width="168" height="48" as="geometry"/>
         </mxCell>
         <mxCell id="v_30" value="Kiểm tra HMAC / Idempotency,

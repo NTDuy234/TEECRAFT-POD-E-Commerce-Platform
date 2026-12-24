@@ -46,44 +46,44 @@
         <bpmn:flowNodeRef>W_Timeout15</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
-    <bpmn:serviceTask id="W_Lookup" name="Kiểm tra tình trạng đơn &amp; Làm mới tệp in" />
+    <bpmn:task id="W_Lookup" name="[UC-F02] Kiểm tra tình trạng đơn &amp; Làm mới tệp in" />
     <bpmn:intermediateCatchEvent id="W_Timer5m" name="Chờ 5 phút trước khi thử lại">
       <bpmn:timerEventDefinition id="W_Timer5m_def" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:serviceTask id="W_Retrying" name="Xếp lịch gửi lại tự động (tối đa 3 lần)" />
+    <bpmn:task id="W_Retrying" name="[UC-F02] Xếp lịch gửi lại tự động (tối đa 3 lần)" />
     <bpmn:exclusiveGateway id="W_GwRet" name="Còn lượt thử lại?" />
-    <bpmn:serviceTask id="W_FailedFinal" name="Cảnh báo lỗi gửi xưởng cần xử lý" />
+    <bpmn:task id="W_FailedFinal" name="[UC-F08] Cảnh báo lỗi gửi xưởng cần xử lý" />
     <bpmn:startEvent id="W_Start" name="Nhận đơn đã duyệt">
       <bpmn:messageEventDefinition id="W_Start_def" />
     </bpmn:startEvent>
-    <bpmn:serviceTask id="W_Preflight" name="Kiểm tra phôi áo &amp; Xưởng sẵn sàng" />
-    <bpmn:serviceTask id="W_CreatePO" name="Tạo lệnh sản xuất &amp; Cấp liên kết tệp in" />
-    <bpmn:serviceTask id="W_Dispatch" name="Gửi lệnh sản xuất sang xưởng in" />
+    <bpmn:task id="W_Preflight" name="[UC-F02] Kiểm tra phôi áo &amp; Xưởng sẵn sàng" />
+    <bpmn:task id="W_CreatePO" name="[UC-F02] Tạo lệnh sản xuất &amp; Cấp liên kết tệp in" />
+    <bpmn:task id="W_Dispatch" name="[UC-F02] Gửi lệnh sản xuất sang xưởng in" />
     <bpmn:exclusiveGateway id="W_GwDisp" name="Kết quả?" />
-    <bpmn:serviceTask id="W_Ack" name="Lưu mã đơn xưởng &amp; Xác nhận tiếp nhận" />
+    <bpmn:task id="W_Ack" name="[UC-F02] Lưu mã đơn xưởng &amp; Xác nhận tiếp nhận" />
     <bpmn:eventBasedGateway id="W_EbGw" name="Chờ tiến độ xưởng / Yêu cầu hủy" />
     <bpmn:intermediateCatchEvent id="W_CatchInProd" name="Báo đang in">
       <bpmn:messageEventDefinition id="W_CatchInProd_def" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:serviceTask id="W_Guard1" name="Xác thực tiến độ &amp; Chuyển Đang in" />
+    <bpmn:task id="W_Guard1" name="[UC-F03] Xác thực tiến độ &amp; Chuyển Đang in" />
     <bpmn:intermediateCatchEvent id="W_CatchPacked" name="Báo đã đóng gói">
       <bpmn:messageEventDefinition id="W_CatchPacked_def" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:serviceTask id="W_Packed" name="Cập nhật Đã đóng gói &amp; Chuyển Giao vận" />
+    <bpmn:task id="W_Packed" name="[UC-F03] Cập nhật Đã đóng gói &amp; Chuyển Giao vận" />
     <bpmn:endEvent id="W_EndOk" name="Sẵn sàng bàn giao vận chuyển" />
     <bpmn:intermediateCatchEvent id="W_CatchCancel" name="Khách yêu cầu hủy đơn">
       <bpmn:messageEventDefinition id="W_CatchCancel_def" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:serviceTask id="W_CallRev" name="Gửi yêu cầu thu hồi lệnh in" />
+    <bpmn:task id="W_CallRev" name="[UC-F05] Gửi yêu cầu thu hồi lệnh in" />
     <bpmn:exclusiveGateway id="W_GwRev" name="Phản hồi?" />
-    <bpmn:serviceTask id="W_RevOk" name="Thu hồi thành công &amp; Hủy đơn khách" />
-    <bpmn:serviceTask id="W_RevNo" name="Xưởng đã vào chuyền in (Từ chối hủy)" />
+    <bpmn:task id="W_RevOk" name="[UC-F05] Thu hồi thành công &amp; Hủy đơn khách" />
+    <bpmn:task id="W_RevNo" name="[UC-F05] Xưởng đã vào chuyền in (Từ chối hủy)" />
     <bpmn:endEvent id="W_EndRev" name="Kết thúc hủy" />
-    <bpmn:userTask id="O_Inspect" name="Kiểm tra cảnh báo &amp; Nhật ký đối tác" />
-    <bpmn:userTask id="O_Reconcile" name="Đối soát thực tế với xưởng" />
+    <bpmn:task id="O_Inspect" name="[UC-F08] Kiểm tra cảnh báo &amp; Nhật ký đối tác" />
+    <bpmn:task id="O_Reconcile" name="[UC-F08] Đối soát thực tế với xưởng" />
     <bpmn:exclusiveGateway id="O_GwAct" name="Hướng xử lý?" />
-    <bpmn:userTask id="O_RetryFailover" name="Gửi lại hoặc Chuyển xưởng dự phòng" />
-    <bpmn:serviceTask id="O_SafeRevoke" name="Chốt hủy lệnh &amp; Báo về đơn hàng" />
+    <bpmn:task id="O_RetryFailover" name="[UC-F08] Gửi lại hoặc Chuyển xưởng dự phòng" />
+    <bpmn:task id="O_SafeRevoke" name="[UC-F05] Chốt hủy lệnh &amp; Báo về đơn hàng" />
     <bpmn:endEvent id="O_End" name="Xong Ops" />
     <bpmn:boundaryEvent id="W_Timeout15" name="Quá hạn phản hồi" attachedToRef="W_Dispatch">
       <bpmn:timerEventDefinition id="W_Timeout15_def" />
@@ -126,10 +126,10 @@
     <bpmn:startEvent id="F_Start" name="Nhận lệnh đơn">
       <bpmn:messageEventDefinition id="F_Start_def" />
     </bpmn:startEvent>
-    <bpmn:serviceTask id="F_Ack" name="Tiếp nhận lệnh &amp; Cấp mã đơn xưởng" />
-    <bpmn:serviceTask id="F_Print" name="Đưa áo lên chuyền in &amp; Báo tiến độ" />
-    <bpmn:serviceTask id="F_Pack" name="Kiểm tra chất lượng, Đóng gói &amp; Báo xong" />
-    <bpmn:serviceTask id="F_Rev" name="Kiểm tra tiến độ &amp; Phản hồi yêu cầu hủy" />
+    <bpmn:task id="F_Ack" name="[UC-F02] Tiếp nhận lệnh &amp; Cấp mã đơn xưởng" />
+    <bpmn:task id="F_Print" name="[UC-F03] Đưa áo lên chuyền in &amp; Báo tiến độ" />
+    <bpmn:task id="F_Pack" name="[UC-F03] Kiểm tra chất lượng, Đóng gói &amp; Báo xong" />
+    <bpmn:task id="F_Rev" name="[UC-F05] Kiểm tra tiến độ &amp; Phản hồi yêu cầu hủy" />
     <bpmn:sequenceFlow id="sf_f1" sourceRef="F_Start" targetRef="F_Ack" />
     <bpmn:sequenceFlow id="sf_f2" sourceRef="F_Ack" targetRef="F_Print" />
     <bpmn:sequenceFlow id="sf_f3" sourceRef="F_Print" targetRef="F_Pack" />
@@ -492,10 +492,14 @@
         <di:waypoint x="2183" y="1360" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="mf_w6_di" bpmnElement="mf_w6">
-        <di:waypoint x="1076.8" y="440" />
-        <di:waypoint x="1077" y="1342" />
+        <di:waypoint x="1077" y="440"/>
+        <di:waypoint x="1077" y="940"/>
+        <di:waypoint x="1215" y="940"/>
+        <di:waypoint x="1215" y="1300"/>
+        <di:waypoint x="1077" y="1300"/>
+        <di:waypoint x="1077" y="1342"/>
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1124" y="746" width="89" height="40" />
+          <dc:Bounds x="1124" y="746" width="89" height="40"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="mf_w7_di" bpmnElement="mf_w7">

@@ -1,250 +1,156 @@
-<mxfile host="Electron" agent="TeeCraft-P3-Builder">
-  <diagram id="seq-di" name="Sequence Diagram">
-    <mxGraphModel dx="2146" dy="1304" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1920" pageHeight="1840" background="#FFFFFF" math="0" shadow="0">
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="TeeCraft-CleanSeq" version="24.0.0">
+  <diagram id="P3 Sequence S4" name="P3 Sequence S4">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1340" pageHeight="1028" background="#FFFFFF" math="0" shadow="0">
       <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <mxCell id="c_11" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=#000000;strokeWidth=1.5;fillColor=none;fontColor=#000000;fontSize=14;fontFamily=Segoe UI;rounded=0;" value="&lt;b&gt;SEQUENCE S4: HỦY ĐƠN 2 PHA (REVOKE_ORDER) &amp; HẬU KIỂM NOTICE &amp; TAKEDOWN&lt;/b&gt;" vertex="1">
-          <mxGeometry height="42" width="1860" x="30" y="15" as="geometry" />
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="Sequence S4 (P3): Gỡ bỏ mẫu vi phạm và thu hồi lệnh sản xuất" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#000000;align=left;" vertex="1" parent="1">
+          <mxGeometry x="36" y="16" width="1268" height="26" as="geometry"/>
         </mxCell>
-        <mxCell id="c_12" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;Reviewer / Ops&lt;/b&gt;" vertex="1">
-          <mxGeometry height="54" width="215" x="125" y="72" as="geometry" />
+        <mxCell id="ll_0" value="" style="endArrow=none;dashed=1;dashPattern=4 4;html=0;strokeColor=#555555;strokeWidth=0.8;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="100" y="118" as="sourcePoint"/><mxPoint x="100" y="968" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_13" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;Reviewer / Ops&lt;/b&gt;" vertex="1">
-          <mxGeometry height="48" width="215" x="125" y="1772" as="geometry" />
+        <mxCell id="ll_1" value="" style="endArrow=none;dashed=1;dashPattern=4 4;html=0;strokeColor=#555555;strokeWidth=0.8;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="328" y="106" as="sourcePoint"/><mxPoint x="328" y="968" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_14" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="232" y="126" as="sourcePoint" />
-            <mxPoint x="232" y="1772" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="ll_2" value="" style="endArrow=none;dashed=1;dashPattern=4 4;html=0;strokeColor=#555555;strokeWidth=0.8;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="556" y="106" as="sourcePoint"/><mxPoint x="556" y="968" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_15" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;P2 / P4&#10;(Order &amp; After-sales)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="54" width="215" x="489" y="72" as="geometry" />
+        <mxCell id="ll_3" value="" style="endArrow=none;dashed=1;dashPattern=4 4;html=0;strokeColor=#555555;strokeWidth=0.8;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="784" y="106" as="sourcePoint"/><mxPoint x="784" y="968" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_16" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;P2 / P4&#10;(Order &amp; After-sales)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="48" width="215" x="489" y="1772" as="geometry" />
+        <mxCell id="ll_4" value="" style="endArrow=none;dashed=1;dashPattern=4 4;html=0;strokeColor=#555555;strokeWidth=0.8;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1012" y="106" as="sourcePoint"/><mxPoint x="1012" y="968" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_17" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="596" y="126" as="sourcePoint" />
-            <mxPoint x="596" y="1772" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="ll_5" value="" style="endArrow=none;dashed=1;dashPattern=4 4;html=0;strokeColor=#555555;strokeWidth=0.8;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1240" y="106" as="sourcePoint"/><mxPoint x="1240" y="968" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_18" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;P3 Approval &amp; ProductionSvc&#10;(p3.service.ts)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="54" width="215" x="853" y="72" as="geometry" />
+        <mxCell id="a_0" value="Kiểm duyệt / Ops" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.0;fontFamily=Helvetica;fontSize=9.2;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="86" y="52" width="28" height="44" as="geometry"/>
         </mxCell>
-        <mxCell id="c_19" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;P3 Approval &amp; ProductionSvc&#10;(p3.service.ts)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="48" width="215" x="853" y="1772" as="geometry" />
+        <mxCell id="a_1" value="Bộ định tuyến&#10;p3/p4.routes.ts" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.0;fontFamily=Helvetica;fontSize=8.8;fontStyle=1;fontColor=#000000;spacing=4;" vertex="1" parent="1">
+          <mxGeometry x="250" y="58" width="156" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="c_20" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="960" y="126" as="sourcePoint" />
-            <mxPoint x="960" y="1772" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="a_2" value="Dịch vụ P3&#10;p3.service.ts" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.0;fontFamily=Helvetica;fontSize=8.8;fontStyle=1;fontColor=#000000;spacing=4;" vertex="1" parent="1">
+          <mxGeometry x="478" y="58" width="156" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="c_21" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;P1&#10;(Designer)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="54" width="215" x="1217" y="72" as="geometry" />
+        <mxCell id="a_3" value="Cổng xưởng in&#10;partner-adapter.ts" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.0;fontFamily=Helvetica;fontSize=8.8;fontStyle=1;fontColor=#000000;spacing=4;" vertex="1" parent="1">
+          <mxGeometry x="706" y="58" width="156" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="c_22" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;P1&#10;(Designer)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="48" width="215" x="1217" y="1772" as="geometry" />
+        <mxCell id="a_4" value="CSDL&#10;PostgreSQL" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.0;fontFamily=Helvetica;fontSize=8.8;fontStyle=1;fontColor=#000000;spacing=4;" vertex="1" parent="1">
+          <mxGeometry x="934" y="58" width="156" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="c_23" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1324" y="126" as="sourcePoint" />
-            <mxPoint x="1324" y="1772" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="a_5" value="Xưởng in đối tác&#10;Partner API" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.0;fontFamily=Helvetica;fontSize=8.8;fontStyle=1;fontColor=#000000;spacing=4;" vertex="1" parent="1">
+          <mxGeometry x="1162" y="58" width="156" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="c_24" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;Print Factory&#10;(partner-adapter.ts)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="54" width="215" x="1581" y="72" as="geometry" />
+        <mxCell id="fr_0" value="" style="rounded=0;fillColor=none;strokeColor=#000000;strokeWidth=0.9;" vertex="1" parent="1">
+          <mxGeometry x="42" y="526" width="1256" height="400" as="geometry"/>
         </mxCell>
-        <mxCell id="c_25" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;Print Factory&#10;(partner-adapter.ts)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="48" width="215" x="1581" y="1772" as="geometry" />
+        <mxCell id="ft_0" value="alt" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.9;fontFamily=Helvetica;fontSize=8.2;fontStyle=1;fontColor=#000000;align=center;" vertex="1" parent="1">
+          <mxGeometry x="42" y="526" width="44" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_26" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1688" y="126" as="sourcePoint" />
-            <mxPoint x="1688" y="1772" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="fg_0" value="[Xưởng chưa in — cho phép thu hồi]" style="rounded=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.2;fontStyle=1;fontColor=#000000;align=left;spacingLeft=4;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="108" y="528" width="220" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_27" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="50" y="160" as="sourcePoint" />
-            <mxPoint x="1870" y="160" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="fe_0_0" value="" style="endArrow=none;dashed=1;dashPattern=4 3;html=0;strokeColor=#444444;strokeWidth=0.8;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="42" y="798" as="sourcePoint"/><mxPoint x="1298" y="798" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_28" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=10;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;Phần A: Hủy đơn 2 pha (REVOKE_ORDER – UC-F05 / UC-C07)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="22" width="391.2" x="64" y="149" as="geometry" />
+        <mxCell id="feg_0_0" value="[Xưởng đang in — từ chối thu hồi]" style="rounded=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.2;fontStyle=1;fontColor=#000000;align=left;spacingLeft=4;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="108" y="801" width="214" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_29" edge="1" parent="1" style="endArrow=block;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="1. requestRevoke(order_id,&lt;br&gt;reason)">
-          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
-            <mxPoint x="596" y="220" as="sourcePoint" />
-            <mxPoint x="960" y="220" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-23.5" /></mxGeometry>
+        <mxCell id="m_0" value="" style="endArrow=block;endFill=1;endSize=6;html=0;strokeColor=#000000;strokeWidth=0.95;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="100" y="158" as="sourcePoint"/><mxPoint x="328" y="158" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_30" edge="1" parent="1" style="endArrow=block;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="2. Lock &amp; Kiểm tra&#10;ProductionOrder.status">
-          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
-            <Array as="points">
-              <mxPoint x="1018" y="272" />
-              <mxPoint x="1018" y="296" />
-            </Array>
-            <mxPoint x="960" y="272" as="sourcePoint" />
-            <mxPoint x="960" y="296" as="targetPoint" />
-          <mxPoint as="offset" x="67.5" y="0.0" /></mxGeometry>
+        <mxCell id="ml_0" value="1. Gỡ mẫu vi phạm&#10;(/takedown)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="154" y="127" width="120" height="28" as="geometry"/>
         </mxCell>
-        <mxCell id="c_31" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Segoe UI;width=90;height=70;" value="alt [Kiểm tra trạng thái ProductionOrder trước khi hủy]" vertex="1">
-          <mxGeometry height="640" width="1360" x="440" y="340" as="geometry" />
+        <mxCell id="m_1" value="" style="endArrow=block;endFill=1;endSize=6;html=0;strokeColor=#000000;strokeWidth=0.95;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="328" y="204" as="sourcePoint"/><mxPoint x="556" y="204" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_32" edge="1" parent="1" style="endArrow=open;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="3a. Pending (chưa dispatch): Revoked&#10;→ Emit production.order.revoked (P2 Canceled)">
-          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
-            <mxPoint x="960" y="410" as="sourcePoint" />
-            <mxPoint x="596" y="410" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-23.5" /></mxGeometry>
+        <mxCell id="ml_1" value="2. Gọi takedownDesign()" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="369" y="183" width="145" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_33" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="440" y="456" as="sourcePoint" />
-            <mxPoint x="1800" y="456" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="m_2" value="" style="endArrow=block;endFill=1;endSize=6;html=0;strokeColor=#000000;strokeWidth=0.95;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="556" y="250" as="sourcePoint"/><mxPoint x="1012" y="250" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_34" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=10;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;else Sending / Retrying / FailedFinal (Chưa rõ xưởng nhận chưa)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="22" width="452.4" x="454" y="445" as="geometry" />
+        <mxCell id="ml_2" value="3. Ẩn sản phẩm &amp; ghi nhật ký gỡ bỏ" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="679" y="229" width="209" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_35" edge="1" parent="1" style="endArrow=block;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="3b. GET {status_lookup_path}&#10;?external_id=po_id (hoặc Ops đối soát)">
-          <mxGeometry relative="1" as="geometry" x="0.5000" y="0">
-            <mxPoint x="960" y="516" as="sourcePoint" />
-            <mxPoint x="1688" y="516" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-23.5" /></mxGeometry>
+        <mxCell id="m_3" value="" style="endArrow=open;endFill=0;endSize=6;dashed=1;dashPattern=4 3;html=0;strokeColor=#222222;strokeWidth=0.85;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1012" y="296" as="sourcePoint"/><mxPoint x="556" y="296" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_36" edge="1" parent="1" style="endArrow=open;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="4b. Xác nhận không tồn tại / đã thu hồi&#10;→ Revoked → Báo P2">
-          <mxGeometry relative="1" as="geometry" x="-0.5000" y="0">
-            <mxPoint x="1688" y="576" as="sourcePoint" />
-            <mxPoint x="960" y="576" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-24.0" /></mxGeometry>
+        <mxCell id="ml_3" value="4. Xác nhận đã cập nhật" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="711" y="275" width="145" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_37" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="440" y="620" as="sourcePoint" />
-            <mxPoint x="1800" y="620" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="m_4" value="" style="endArrow=open;endFill=0;endSize=6;dashed=1;dashPattern=4 3;html=0;strokeColor=#222222;strokeWidth=0.85;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="556" y="342" as="sourcePoint"/><mxPoint x="100" y="342" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_38" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=10;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;else Acknowledged (Đã có partner_order_id, chưa vào in)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="22" width="398" x="454" y="609" as="geometry" />
+        <mxCell id="ml_4" value="5. Trả kết quả &amp; cảnh báo đơn đang in" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="215" y="321" width="226" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_39" edge="1" parent="1" style="endArrow=block;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="3c. POST {revoke_path}&#10;{production_order_id, partner_order_id, reason}">
-          <mxGeometry relative="1" as="geometry" x="0.5000" y="0">
-            <mxPoint x="960" y="678" as="sourcePoint" />
-            <mxPoint x="1688" y="678" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-23.5" /></mxGeometry>
+        <mxCell id="m_5" value="" style="endArrow=block;endFill=1;endSize=6;html=0;strokeColor=#000000;strokeWidth=0.95;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="100" y="388" as="sourcePoint"/><mxPoint x="328" y="388" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_40" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Segoe UI;width=80;height=70;" value="alt [Phản hồi REVOKE_ORDER từ xưởng]" vertex="1">
-          <mxGeometry height="195" width="900" x="870" y="710" as="geometry" />
+        <mxCell id="ml_5" value="6. Yêu cầu thu hồi lệnh in&#10;(/revoke)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="133" y="357" width="162" height="28" as="geometry"/>
         </mxCell>
-        <mxCell id="c_41" edge="1" parent="1" style="endArrow=open;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="4c1. HTTP 200 {revoked: true}&#10;→ Revoked &amp; Báo P2 set Order.Canceled">
-          <mxGeometry relative="1" as="geometry" x="-0.5000" y="0">
-            <mxPoint x="1688" y="772" as="sourcePoint" />
-            <mxPoint x="960" y="772" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-22.5" /></mxGeometry>
+        <mxCell id="m_6" value="" style="endArrow=block;endFill=1;endSize=6;html=0;strokeColor=#000000;strokeWidth=0.95;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="328" y="434" as="sourcePoint"/><mxPoint x="556" y="434" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_42" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="870" y="816" as="sourcePoint" />
-            <mxPoint x="1770" y="816" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="ml_6" value="7. Gọi revokeOrder() /&#10;requestFactoryReview()" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="372" y="403" width="139" height="28" as="geometry"/>
         </mxCell>
-        <mxCell id="c_43" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=10;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;else HTTP 409 Conflict (ALREADY_PRINTING)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="22" width="302.8" x="884" y="805" as="geometry" />
+        <mxCell id="m_7" value="" style="endArrow=block;endFill=1;endSize=6;html=0;strokeColor=#000000;strokeWidth=0.95;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="556" y="480" as="sourcePoint"/><mxPoint x="1012" y="480" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_44" edge="1" parent="1" style="endArrow=open;html=1;dashed=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="4c2. [CANH BAO] 409 ALREADY_PRINTING&#10;→ KHÔNG retry hủy; giữ trạng thái &amp; báo P2/P4">
-          <mxGeometry relative="1" as="geometry" x="-0.5000" y="0">
-            <mxPoint x="1688" y="874" as="sourcePoint" />
-            <mxPoint x="960" y="874" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-23.5" /></mxGeometry>
+        <mxCell id="ml_7" value="8. Tạo phiếu yêu cầu thu hồi chờ duyệt" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="668" y="459" width="232" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_45" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="440" y="924" as="sourcePoint" />
-            <mxPoint x="1800" y="924" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="m_8" value="" style="endArrow=block;endFill=1;endSize=6;html=0;strokeColor=#000000;strokeWidth=0.95;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="556" y="568" as="sourcePoint"/><mxPoint x="784" y="568" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_46" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=10;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;else InProduction hoặc Packed&lt;/b&gt;" vertex="1">
-          <mxGeometry height="22" width="221.2" x="454" y="913" as="geometry" />
+        <mxCell id="ml_8" value="9. Gửi yêu cầu hủy&#10;(revokeOrder)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="610" y="537" width="120" height="28" as="geometry"/>
         </mxCell>
-        <mxCell id="c_47" edge="1" parent="1" style="endArrow=open;html=1;dashed=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="3d. Từ chối hủy ngay (HTTP 409&#10;Conflict)">
-          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
-            <mxPoint x="960" y="968" as="sourcePoint" />
-            <mxPoint x="596" y="968" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="40.0" /></mxGeometry>
+        <mxCell id="m_9" value="" style="endArrow=block;endFill=1;endSize=6;html=0;strokeColor=#000000;strokeWidth=0.95;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="784" y="614" as="sourcePoint"/><mxPoint x="1240" y="614" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_48" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;fontSize=11;fontFamily=Segoe UI;width=70;height=74;" value="opt [Callback đến muộn sau khi đã Revoked]" vertex="1">
-          <mxGeometry height="145" width="930" x="870" y="1006" as="geometry" />
+        <mxCell id="ml_9" value="10. Chuyển yêu cầu hủy sang xưởng in" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="902" y="593" width="220" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_49" edge="1" parent="1" style="endArrow=block;html=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="5. POST /api/partner/callback (InProduction&#10;/ Packed)">
-          <mxGeometry relative="1" as="geometry" x="-0.5000" y="0">
-            <mxPoint x="1688" y="1070" as="sourcePoint" />
-            <mxPoint x="960" y="1070" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-23.5" /></mxGeometry>
+        <mxCell id="m_10" value="" style="endArrow=open;endFill=0;endSize=6;dashed=1;dashPattern=4 3;html=0;strokeColor=#222222;strokeWidth=0.85;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1240" y="660" as="sourcePoint"/><mxPoint x="784" y="660" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_50" edge="1" parent="1" style="endArrow=open;html=1;dashed=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="6. [CANH BAO] KHÔNG ghi đè Revoked;&#10;lưu webhook_logs + Cảnh báo đỏ Ops → 200 OK">
-          <mxGeometry relative="1" as="geometry" x="0.5000" y="0">
-            <mxPoint x="960" y="1130" as="sourcePoint" />
-            <mxPoint x="1688" y="1130" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-25.0" /></mxGeometry>
+        <mxCell id="ml_10" value="11. Xưởng đồng ý hủy (Revoked)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="919" y="639" width="186" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_51" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="50" y="1190" as="sourcePoint" />
-            <mxPoint x="1870" y="1190" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="m_11" value="" style="endArrow=block;endFill=1;endSize=6;html=0;strokeColor=#000000;strokeWidth=0.95;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="556" y="706" as="sourcePoint"/><mxPoint x="1012" y="706" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_52" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=10;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;Phần B: Hậu kiểm Notice &amp; Takedown (UC-F01 ext)&lt;/b&gt;" vertex="1">
-          <mxGeometry height="22" width="343.59999999999997" x="64" y="1179" as="geometry" />
+        <mxCell id="ml_11" value="12a. Cập nhật lệnh sản xuất = Revoked" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="671" y="685" width="226" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_53" edge="1" parent="1" style="endArrow=block;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="7. POST /api/admin/review/designs/{ver_id}/takedown&#10;{reason_code, evidence_url}">
-          <mxGeometry relative="1" as="geometry" x="0.5000" y="0">
-            <mxPoint x="232" y="1252" as="sourcePoint" />
-            <mxPoint x="960" y="1252" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-23.5" /></mxGeometry>
+        <mxCell id="m_12" value="" style="endArrow=open;endFill=0;endSize=6;dashed=1;dashPattern=4 3;html=0;strokeColor=#222222;strokeWidth=0.85;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="556" y="752" as="sourcePoint"/><mxPoint x="100" y="752" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_54" edge="1" parent="1" style="endArrow=block;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="8. Ghi approval_logs&#10;(TAKEDOWN + evidence_url)">
-          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
-            <Array as="points">
-              <mxPoint x="1018" y="1304" />
-              <mxPoint x="1018" y="1328" />
-            </Array>
-            <mxPoint x="960" y="1304" as="sourcePoint" />
-            <mxPoint x="960" y="1328" as="targetPoint" />
-          <mxPoint as="offset" x="81.5" y="0.0" /></mxGeometry>
+        <mxCell id="ml_12" value="13a. Báo thu hồi thành công" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="244" y="731" width="168" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_55" edge="1" parent="1" style="endArrow=block;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="9. Emit design.takedown&#10;→ P1 set Design.TakenDown (ẩn khỏi P2)">
-          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
-            <mxPoint x="960" y="1372" as="sourcePoint" />
-            <mxPoint x="1324" y="1372" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="26.0" /></mxGeometry>
+        <mxCell id="m_13" value="" style="endArrow=block;endFill=1;endSize=6;html=0;strokeColor=#000000;strokeWidth=0.95;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="556" y="838" as="sourcePoint"/><mxPoint x="1012" y="838" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_56" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Segoe UI;width=110;height=82;" value="alt [Rà soát ProductionOrder đang chứa design_version_id bị Takedown]" vertex="1">
-          <mxGeometry height="245" width="690" x="440" y="1418" as="geometry" />
+        <mxCell id="ml_13" value="12b. Giữ nguyên trạng thái (decideFactoryReview)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="639" y="817" width="290" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_57" edge="1" parent="1" style="endArrow=open;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="10a. &lt; InProduction: Pending chặn;&#10;Sending đối soát; Ack gọi REVOKE">
-          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
-            <mxPoint x="960" y="1492" as="sourcePoint" />
-            <mxPoint x="596" y="1492" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-24.0" /></mxGeometry>
+        <mxCell id="m_14" value="" style="endArrow=open;endFill=0;endSize=6;dashed=1;dashPattern=4 3;html=0;strokeColor=#222222;strokeWidth=0.85;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="556" y="884" as="sourcePoint"/><mxPoint x="100" y="884" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="c_58" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="440" y="1542" as="sourcePoint" />
-            <mxPoint x="1130" y="1542" as="targetPoint" />
-          </mxGeometry>
+        <mxCell id="ml_14" value="13b. Báo không thể thu hồi vì áo đang in" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+          <mxGeometry x="206" y="863" width="244" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="c_59" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=10;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;else InProduction / Packed&lt;/b&gt;" vertex="1">
-          <mxGeometry height="22" width="200.79999999999998" x="454" y="1531" as="geometry" />
-        </mxCell>
-        <mxCell id="c_60" edge="1" parent="1" style="endArrow=open;html=1;dashed=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;labelBackgroundColor=none;fontSize=10.5;fontFamily=Segoe UI;verticalLabelPosition=middle;verticalAlign=middle;labelPosition=center;align=center;" value="10b. [CANH BAO] Không tự hủy/hoàn tiền;&#10;lập hồ sơ sự cố bản quyền gửi P2/P4">
-          <mxGeometry relative="1" as="geometry" x="0.0000" y="0">
-            <mxPoint x="960" y="1618" as="sourcePoint" />
-            <mxPoint x="596" y="1618" as="targetPoint" />
-          <mxPoint as="offset" x="0.0" y="-25.0" /></mxGeometry>
+        <mxCell id="note" value="Ghi chú: Yêu cầu thu hồi đi qua p4.routes.ts gọi sang P3FulfillmentService để đối soát minh bạch." style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.8;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="36" y="982" width="1268" height="28" as="geometry"/>
         </mxCell>
       </root>
     </mxGraphModel>

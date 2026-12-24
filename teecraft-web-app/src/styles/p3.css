@@ -4662,7 +4662,8 @@ header.tc-portal-header {
   }
   .tc-shopee-sidebar {
     position: sticky;
-    top: 104px;
+    top: 108px;
+    align-self: start;
     align-self: start;
     max-height: calc(100vh - 120px);
     overflow-y: auto;

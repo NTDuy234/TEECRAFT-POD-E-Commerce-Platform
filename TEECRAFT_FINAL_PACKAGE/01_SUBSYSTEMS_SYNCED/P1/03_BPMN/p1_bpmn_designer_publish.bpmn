@@ -280,30 +280,30 @@
         <bpmn:flowNodeRef>S_EndTD</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
-    <bpmn:userTask id="D_ViewRej" name="Xem lý do từ chối &amp; Tạo phiên bản mới" />
+    <bpmn:task id="D_ViewRej" name="[UC-D02b] Xem lý do từ chối &amp; Tạo phiên bản mới" />
     <bpmn:startEvent id="D_Start" name="Tạo mẫu mới" />
     <bpmn:exclusiveGateway id="D_Merge" />
-    <bpmn:userTask id="D_UploadMeta" name="Tải tệp thiết kế &amp; Nhập thông tin" />
-    <bpmn:userTask id="D_EditMockup" name="Chọn phôi áo &amp; Chỉnh mockup (màu, vị trí, tỉ lệ, xoay)" />
-    <bpmn:userTask id="D_Submit" name="Khai báo bản quyền, giá bán &amp; Gửi duyệt" />
-    <bpmn:serviceTask id="S_ShowErr" name="Thông báo lỗi tệp cần chỉnh sửa" />
-    <bpmn:serviceTask id="S_Reject" name="Từ chối mẫu &amp; Gửi lý do chỉnh sửa" />
-    <bpmn:serviceTask id="S_Validate" name="Kiểm tra chất lượng &amp; chống trùng tệp" />
+    <bpmn:task id="D_UploadMeta" name="[UC-D02] Tải tệp thiết kế &amp; Nhập thông tin" />
+    <bpmn:task id="D_EditMockup" name="[UC-D04] Chọn phôi áo &amp; Chỉnh mockup (màu, vị trí, tỉ lệ, xoay)" />
+    <bpmn:task id="D_Submit" name="[UC-D02] Khai báo bản quyền, giá bán &amp; Gửi duyệt" />
+    <bpmn:task id="S_ShowErr" name="[UC-D03] Thông báo lỗi tệp cần chỉnh sửa" />
+    <bpmn:task id="S_Reject" name="[UC-F01] Từ chối mẫu &amp; Gửi lý do chỉnh sửa" />
+    <bpmn:task id="S_Validate" name="[UC-D03] Kiểm tra chất lượng &amp; chống trùng tệp" />
     <bpmn:exclusiveGateway id="S_GwFile" name="File hợp lệ?" />
-    <bpmn:serviceTask id="S_SaveVer" name="Lưu tệp gốc bảo mật &amp; Tạo bản nháp" />
-    <bpmn:serviceTask id="S_Render" name="Tạo ảnh xem trước trên áo (Mockup 2D)" />
-    <bpmn:serviceTask id="S_SetSub" name="Chuyển Chờ duyệt &amp; Gửi kiểm duyệt" />
+    <bpmn:task id="S_SaveVer" name="[UC-D02] Lưu tệp gốc bảo mật &amp; Tạo bản nháp" />
+    <bpmn:task id="S_Render" name="[UC-D04] Tạo ảnh xem trước trên áo (Mockup 2D)" />
+    <bpmn:task id="S_SetSub" name="[UC-D02] Chuyển Chờ duyệt &amp; Gửi kiểm duyệt" />
     <bpmn:intermediateCatchEvent id="S_CatchRes" name="Nhận kết quả thẩm định bản quyền">
       <bpmn:messageEventDefinition id="S_CatchRes_def" />
     </bpmn:intermediateCatchEvent>
     <bpmn:exclusiveGateway id="S_GwDec" name="Kết quả duyệt?" />
-    <bpmn:serviceTask id="S_Publish" name="Xuất bản mẫu lên Cửa hàng" />
+    <bpmn:task id="S_Publish" name="[UC-D05] Xuất bản mẫu lên Cửa hàng" />
     <bpmn:endEvent id="S_EndPub" name="Mẫu đang bán trên cửa hàng" />
     <bpmn:startEvent id="S_StartTD" name="Nhận lệnh gỡ mẫu vi phạm">
       <bpmn:messageEventDefinition id="S_StartTD_def" />
     </bpmn:startEvent>
-    <bpmn:serviceTask id="S_TakenDown" name="Gỡ khẩn cấp &amp; Ẩn mẫu khỏi cửa hàng" />
-    <bpmn:serviceTask id="S_NotifyTD" name="Thông báo Designer lý do gỡ mẫu" />
+    <bpmn:task id="S_TakenDown" name="[UC-D05b] Gỡ khẩn cấp &amp; Ẩn mẫu khỏi cửa hàng" />
+    <bpmn:task id="S_NotifyTD" name="[UC-D05b] Thông báo Designer lý do gỡ mẫu" />
     <bpmn:endEvent id="S_EndTD" name="Đã gỡ mẫu vi phạm" />
     <bpmn:sequenceFlow id="sf_01" sourceRef="D_Start" targetRef="D_Merge" />
     <bpmn:sequenceFlow id="sf_02" sourceRef="D_Merge" targetRef="D_UploadMeta" />
@@ -331,9 +331,9 @@
     <bpmn:startEvent id="P3_Start" name="Nhận hồ sơ duyệt">
       <bpmn:messageEventDefinition id="P3_Start_def" />
     </bpmn:startEvent>
-    <bpmn:userTask id="P3_Review" name="Thẩm định bản quyền &amp; nội dung mẫu" />
-    <bpmn:serviceTask id="P3_SendResult" name="Lưu lịch sử duyệt &amp; Trả kết quả" />
-    <bpmn:serviceTask id="P3_Takedown" name="Xử lý khiếu nại &amp; Gỡ mẫu vi phạm" />
+    <bpmn:task id="P3_Review" name="[UC-F01] Thẩm định bản quyền &amp; nội dung mẫu" />
+    <bpmn:task id="P3_SendResult" name="[UC-F01] Lưu lịch sử duyệt &amp; Trả kết quả" />
+    <bpmn:task id="P3_Takedown" name="[UC-F01c] Xử lý khiếu nại &amp; Gỡ mẫu vi phạm" />
     <bpmn:sequenceFlow id="sf_p3_1" sourceRef="P3_Start" targetRef="P3_Review" />
     <bpmn:sequenceFlow id="sf_p3_2" sourceRef="P3_Review" targetRef="P3_SendResult" />
   </bpmn:process>

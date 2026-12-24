@@ -68,56 +68,56 @@
     <bpmn:startEvent id="A_StartPacked" name="Nhận đơn đã đóng gói">
       <bpmn:messageEventDefinition id="A_StartPacked_def" />
     </bpmn:startEvent>
-    <bpmn:serviceTask id="A_CreateShip" name="[UC-F04] Tạo vận đơn &amp; Đặt đơn vị vận chuyển" />
+    <bpmn:task id="A_CreateShip" name="[UC-F04] Tạo vận đơn &amp; Đặt đơn vị vận chuyển" />
     <bpmn:intermediateCatchEvent id="A_Catch3PL" name="Nhận cập nhật trạng thái giao hàng">
       <bpmn:messageEventDefinition id="A_Catch3PL_def" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:serviceTask id="A_Guard3PL" name="[UC-F04] Xác thực &amp; Chống cập nhật trùng lặp" />
+    <bpmn:task id="A_Guard3PL" name="[UC-F04] Xác thực &amp; Chống cập nhật trùng lặp" />
     <bpmn:exclusiveGateway id="A_GwDeliv" name="Giao thành công?" />
-    <bpmn:serviceTask id="A_Completed" name="[UC-F04] Hoàn tất giao hàng (Mở hạn đổi trả 7 ngày)" />
+    <bpmn:task id="A_Completed" name="[UC-F04] Hoàn tất giao hàng (Mở hạn đổi trả 7 ngày)" />
     <bpmn:endEvent id="A_EndOk" name="Giao hoàn tất" />
-    <bpmn:serviceTask id="A_IncFail" name="[UC-F04a] Lưu lịch sử giao thất bại (tăng số lần)" />
+    <bpmn:task id="A_IncFail" name="[UC-F04a] Lưu lịch sử giao thất bại (tăng số lần)" />
     <bpmn:exclusiveGateway id="A_GwMax3" name="Chưa quá 3 lần?" />
-    <bpmn:sendTask id="A_NotifyRetry" name="[UC-F04a] Hẹn giao lại &amp; Báo khách" />
-    <bpmn:serviceTask id="A_Alert3" name="[UC-F04a] Cảnh báo giao thất bại đủ 3 lần" />
-    <bpmn:userTask id="A_OpsContact" name="[UC-F04a] CSKH liên hệ khách &amp; Xác định bên chịu lỗi" />
+    <bpmn:task id="A_NotifyRetry" name="[UC-F04a] Hẹn giao lại &amp; Báo khách" />
+    <bpmn:task id="A_Alert3" name="[UC-F04a] Cảnh báo giao thất bại đủ 3 lần" />
+    <bpmn:task id="A_OpsContact" name="[UC-F04a] CSKH liên hệ khách &amp; Xác định bên chịu lỗi" />
     <bpmn:exclusiveGateway id="A_GwFault" name="Lỗi bên nào?" />
-    <bpmn:userTask id="A_OpsReship" name="[UC-F04a] Lỗi 3PL: Giao lại miễn phí / Hoàn tiền" />
-    <bpmn:userTask id="A_OpsCloseCust" name="[UC-F04a] Lỗi khách: Hoàn kho &amp; Đóng (không miễn ship)" />
+    <bpmn:task id="A_OpsReship" name="[UC-F04a] Lỗi 3PL: Giao lại miễn phí / Hoàn tiền" />
+    <bpmn:task id="A_OpsCloseCust" name="[UC-F04a] Lỗi khách: Hoàn kho &amp; Đóng (không miễn ship)" />
     <bpmn:endEvent id="A_EndFail" name="Xong xử lý&#10;3 lần fail" />
     <bpmn:startEvent id="B_StartTrack" name="Mở trang Tra cứu đơn" />
-    <bpmn:userTask id="B_InTrack" name="[UC-C06] Nhập Mã đơn + Email" />
-    <bpmn:serviceTask id="B_GenOTP" name="[UC-C06a] Kiểm tra đơn &amp; Tạo mã OTP (hạn 5 phút)" />
-    <bpmn:sendTask id="B_SendOTP" name="[UC-C06a] Gửi mã OTP bảo mật qua Email" />
-    <bpmn:userTask id="B_InOTP" name="[UC-C06a] Nhập mã OTP" />
-    <bpmn:serviceTask id="B_VerifyOTP" name="[UC-C06a] Xác thực OTP &amp; Hạn 5p" />
+    <bpmn:task id="B_InTrack" name="[UC-C06] Nhập Mã đơn + Email" />
+    <bpmn:task id="B_GenOTP" name="[UC-C06a] Kiểm tra đơn &amp; Tạo mã OTP (hạn 5 phút)" />
+    <bpmn:task id="B_SendOTP" name="[UC-C06a] Gửi mã OTP bảo mật qua Email" />
+    <bpmn:task id="B_InOTP" name="[UC-C06a] Nhập mã OTP" />
+    <bpmn:task id="B_VerifyOTP" name="[UC-C06a] Xác thực OTP &amp; Hạn 5p" />
     <bpmn:exclusiveGateway id="B_GwOTP" name="OTP hợp lệ?" />
     <bpmn:exclusiveGateway id="B_GwLock" name="Sai &gt;= 5 lần?" />
-    <bpmn:serviceTask id="B_Lock15" name="[UC-C06b] Tạm khóa tra cứu 15 phút" />
+    <bpmn:task id="B_Lock15" name="[UC-C06b] Tạm khóa tra cứu 15 phút" />
     <bpmn:endEvent id="B_EndLock" name="Bị khóa 15p" />
-    <bpmn:serviceTask id="B_IncOTP" name="[UC-C06a] Báo mã sai &amp; Cho phép nhập lại" />
-    <bpmn:serviceTask id="B_Timeline" name="[UC-C06] Tổng hợp &amp; Hiển thị hành trình đơn hàng" />
-    <bpmn:userTask id="B_ViewTL" name="[UC-C07] Xem hành trình / Yêu cầu hủy (nếu chưa in)" />
+    <bpmn:task id="B_IncOTP" name="[UC-C06a] Báo mã sai &amp; Cho phép nhập lại" />
+    <bpmn:task id="B_Timeline" name="[UC-C06] Tổng hợp &amp; Hiển thị hành trình đơn hàng" />
+    <bpmn:task id="B_ViewTL" name="[UC-C07] Xem hành trình / Yêu cầu hủy (nếu chưa in)" />
     <bpmn:exclusiveGateway id="B_GwCancel" name="Bấm Hủy?" />
     <bpmn:endEvent id="B_EndTrack" name="Xong tra cứu" />
-    <bpmn:serviceTask id="B_CallRevoke" name="[UC-C07a] Gửi yêu cầu thu hồi lệnh in sang xưởng" />
+    <bpmn:task id="B_CallRevoke" name="[UC-C07a] Gửi yêu cầu thu hồi lệnh in sang xưởng" />
     <bpmn:endEvent id="B_EndRev" name="Hiển thị kết quả hủy đơn" />
     <bpmn:startEvent id="C_StartRet" name="Mở cổng Đổi/Trả&#10;(trong 7 ngày)" />
-    <bpmn:userTask id="C_SubRet" name="[UC-C08] Chọn lý do &amp; Tải ảnh/video bằng chứng" />
-    <bpmn:serviceTask id="C_SaveRet" name="[UC-C08a] Kiểm tra điều kiện 7 ngày &amp; Lưu hồ sơ" />
-    <bpmn:userTask id="C_OpsRev" name="[UC-F06] CSKH xem bằng chứng &amp; Chọn bên chịu lỗi" />
+    <bpmn:task id="C_SubRet" name="[UC-C08] Chọn lý do &amp; Tải ảnh/video bằng chứng" />
+    <bpmn:task id="C_SaveRet" name="[UC-C08a] Kiểm tra điều kiện 7 ngày &amp; Lưu hồ sơ" />
+    <bpmn:task id="C_OpsRev" name="[UC-F06] CSKH xem bằng chứng &amp; Chọn bên chịu lỗi" />
     <bpmn:exclusiveGateway id="C_GwDec" name="Quyết định?" />
-    <bpmn:serviceTask id="C_Reject" name="[UC-F06] Từ chối (đổi ý/nhầm size) &amp; Thông báo" />
+    <bpmn:task id="C_Reject" name="[UC-F06] Từ chối (đổi ý/nhầm size) &amp; Thông báo" />
     <bpmn:endEvent id="C_EndRej" name="Kết thúc từ chối" />
-    <bpmn:serviceTask id="C_Reprint" name="[UC-F06] Duyệt in lại miễn phí &amp; Đóng hồ sơ" />
+    <bpmn:task id="C_Reprint" name="[UC-F06] Duyệt in lại miễn phí &amp; Đóng hồ sơ" />
     <bpmn:endEvent id="C_EndRep" name="Xong Reprint" />
-    <bpmn:serviceTask id="C_InitRef" name="[UC-F06a] Tạo lệnh hoàn tiền chống trùng lặp" />
-    <bpmn:serviceTask id="C_CallP2Ref" name="[UC-F06a] Gửi lệnh hoàn tiền qua cổng thanh toán" />
+    <bpmn:task id="C_InitRef" name="[UC-F06a] Tạo lệnh hoàn tiền chống trùng lặp" />
+    <bpmn:task id="C_CallP2Ref" name="[UC-F06a] Gửi lệnh hoàn tiền qua cổng thanh toán" />
     <bpmn:exclusiveGateway id="C_GwRef" name="Hoàn tiền thành công?" />
-    <bpmn:serviceTask id="C_RefOk" name="[UC-F06a] Cập nhật Đã hoàn tiền &amp; Đóng hồ sơ" />
+    <bpmn:task id="C_RefOk" name="[UC-F06a] Cập nhật Đã hoàn tiền &amp; Đóng hồ sơ" />
     <bpmn:endEvent id="C_EndRefOk" name="Hoàn tiền xong" />
-    <bpmn:serviceTask id="C_RefFail" name="[UC-F06a] Cảnh báo hoàn tiền lỗi cho CSKH" />
-    <bpmn:userTask id="C_OpsRefRetry" name="[UC-F06a] CSKH đối soát &amp; Thử hoàn tiền lại" />
+    <bpmn:task id="C_RefFail" name="[UC-F06a] Cảnh báo hoàn tiền lỗi cho CSKH" />
+    <bpmn:task id="C_OpsRefRetry" name="[UC-F06a] CSKH đối soát &amp; Thử hoàn tiền lại" />
     <bpmn:sequenceFlow id="sf_a1" sourceRef="A_StartPacked" targetRef="A_CreateShip" />
     <bpmn:sequenceFlow id="sf_a2" sourceRef="A_CreateShip" targetRef="A_Catch3PL" />
     <bpmn:sequenceFlow id="sf_a3" sourceRef="A_Catch3PL" targetRef="A_Guard3PL" />
@@ -173,8 +173,8 @@
     <bpmn:startEvent id="T_Start" name="Nhận tạo vận đơn">
       <bpmn:messageEventDefinition id="T_Start_def" />
     </bpmn:startEvent>
-    <bpmn:serviceTask id="T_Pickup" name="[UC-F04] Cấp mã vận đơn &amp; Đến xưởng lấy hàng" />
-    <bpmn:serviceTask id="T_Deliver" name="[UC-F04] Giao hàng (tối đa 3 lần) &amp; Cập nhật trạng thái" />
+    <bpmn:task id="T_Pickup" name="[UC-F04] Cấp mã vận đơn &amp; Đến xưởng lấy hàng" />
+    <bpmn:task id="T_Deliver" name="[UC-F04] Giao hàng (tối đa 3 lần) &amp; Cập nhật trạng thái" />
     <bpmn:endEvent id="T_End" name="Kết thúc 3PL" />
     <bpmn:sequenceFlow id="sf_t1" sourceRef="T_Start" targetRef="T_Pickup" />
     <bpmn:sequenceFlow id="sf_t2" sourceRef="T_Pickup" targetRef="T_Deliver" />

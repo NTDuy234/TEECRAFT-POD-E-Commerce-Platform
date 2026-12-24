@@ -1,254 +1,54 @@
-<?xml version='1.0' encoding='utf-8'?>
-<mxfile host="Electron" agent="TeeCraft-P4-Builder">
-  <diagram id="p4-class" name="P4 Class Diagram (14 Classes)">
-    <mxGraphModel dx="3040" dy="1760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3040" pageHeight="1780" background="#FFFFFF" math="0" shadow="0">
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="TeeCraft-SmartGearStyle" version="24.0.0">
+  <diagram id="P4 Class Diagram (Aligned to teecraft-api/src/modules/p4)" name="P4 Class Diagram (Aligned to teecraft-api/src/modules/p4)">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1060" pageHeight="660" background="#FFFFFF" math="0" shadow="0">
       <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <mxCell id="title" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=#000000;strokeWidth=1.5;fillColor=none;fontColor=#000000;fontSize=14;fontFamily=Arial;rounded=0;" value="&lt;b&gt;BIỂU ĐỒ LỚP PHÂN HỆ P4 – 18 LỚP &amp; INTERFACE CỐT LÕI (3 PACKAGE: LOGISTICS, AFTERSALES &amp; FINANCE)&lt;/b&gt;" vertex="1">
-          <mxGeometry x="30" y="15" width="2980" height="42" as="geometry" />
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="v_11" value="P4 — Class Diagram (Ánh xạ code thật: teecraft-api/src/modules/p4/)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=12.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="30" y="18" width="980" height="24" as="geometry"/>
         </mxCell>
-        <mxCell id="pkg_log" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=13;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Package Logistics (7 lớp – Strategy Pattern NFR-10 &amp; OTP Security NFR-05)&lt;/b&gt;" vertex="1">
-          <mxGeometry x="30" y="75" width="1340" height="1085" as="geometry" />
+        <mxCell id="v_12" value="&lt;div style=&quot;font-family:Helvetica,Arial,sans-serif;text-align:center;border-bottom:1px solid #111111;padding:4px 5px;background:#FFFFFF;&quot;&gt;&lt;div style=&quot;font-size:8px;font-weight:normal;color:#333333;&quot;&gt;&amp;laquo;router&amp;raquo;&lt;/div&gt;&lt;div style=&quot;font-size:9.5px;font-weight:bold;&quot;&gt;createP4Router&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;border-bottom:1px solid #111111;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div&gt;router: Express.Router&lt;/div&gt;&lt;div&gt;p4Service: P4AfterSalesService&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div&gt;POST /track/request-otp&lt;/div&gt;&lt;div&gt;POST /track/verify-otp&lt;/div&gt;&lt;div&gt;GET /orders/:orderId/timeline&lt;/div&gt;&lt;div&gt;POST /orders/:orderId/revoke&lt;/div&gt;&lt;div&gt;POST /returns&lt;/div&gt;&lt;div&gt;POST /admin/returns/:id/decision&lt;/div&gt;&lt;div&gt;POST /admin/shipments/:id/advance&lt;/div&gt;&lt;div&gt;POST /admin/shipments/:id/reship&lt;/div&gt;&lt;div&gt;POST /admin/finance/release-escrow&lt;/div&gt;&lt;div&gt;POST /admin/finance/payouts/run&lt;/div&gt;&lt;div&gt;POST /3pl/callback&lt;/div&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;align=left;verticalAlign=top;overflow=fill;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="30" y="68" width="250" height="246" as="geometry"/>
         </mxCell>
-        <mxCell id="pkg_aft" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=13;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Package AfterSales (7 lớp – Chính sách POD 2.5 &amp; Cổng P2/P3)&lt;/b&gt;" vertex="1">
-          <mxGeometry x="1430" y="75" width="1580" height="1085" as="geometry" />
+        <mxCell id="v_13" value="&lt;div style=&quot;font-family:Helvetica,Arial,sans-serif;text-align:center;border-bottom:1px solid #111111;padding:4px 5px;background:#FFFFFF;&quot;&gt;&lt;div style=&quot;font-size:8px;font-weight:normal;color:#333333;&quot;&gt;&amp;laquo;service&amp;raquo;&lt;/div&gt;&lt;div style=&quot;font-size:9.5px;font-weight:bold;&quot;&gt;P4AfterSalesService&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;border-bottom:1px solid #111111;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div style=&quot;color:#666666;&quot;&gt;—&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div&gt;+ createShipmentForPackedOrder(id)&lt;/div&gt;&lt;div&gt;+ handle3plCallback(payload)&lt;/div&gt;&lt;div&gt;+ requestTrackingOtp(code, email)&lt;/div&gt;&lt;div&gt;+ verifyTrackingOtp(code, otp)&lt;/div&gt;&lt;div&gt;+ getMergedTimeline(orderId)&lt;/div&gt;&lt;div&gt;+ revokeCustomerOrder(id, actor)&lt;/div&gt;&lt;div&gt;+ submitReturnRequest(params)&lt;/div&gt;&lt;div&gt;+ decideReturnRequest(params)&lt;/div&gt;&lt;div&gt;+ releaseEscrowT7(asOfIso)&lt;/div&gt;&lt;div&gt;+ runMonthlyDesignerPayouts(month)&lt;/div&gt;&lt;div&gt;+ getFinanceOverview()&lt;/div&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;align=left;verticalAlign=top;overflow=fill;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="340" y="68" width="290" height="246" as="geometry"/>
         </mxCell>
-        <mxCell id="c_shipsvc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;ShipmentService&lt;/b&gt; &lt;i&gt;«Service»&lt;/i&gt;&#10;+createFromPacked(packedEvt): Shipment&#10;+handle3PLWebhook(raw, hdr): void&#10;+scheduleRetryOrEscalate(ship, reason)&#10;+opsResolveFailed(shipId, faultParty)" vertex="1">
-          <mxGeometry x="80" y="150" width="325" height="125" as="geometry" />
+        <mxCell id="v_14" value="&lt;div style=&quot;font-family:Helvetica,Arial,sans-serif;text-align:center;border-bottom:1px solid #111111;padding:4px 5px;background:#FFFFFF;&quot;&gt;&lt;div style=&quot;font-size:8px;font-weight:normal;color:#333333;&quot;&gt;&amp;laquo;adapter&amp;raquo;&lt;/div&gt;&lt;div style=&quot;font-size:9.5px;font-weight:bold;&quot;&gt;ThreePlAdapterRegistry&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;border-bottom:1px solid #111111;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div style=&quot;color:#666666;&quot;&gt;—&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div&gt;+ get(carrierCode): I3PLAdapter&lt;/div&gt;&lt;div&gt;Mock3plAdapter.createShipment()&lt;/div&gt;&lt;div&gt;Ghn3plAdapter.createShipment()&lt;/div&gt;&lt;div&gt;Ghtk3plAdapter.createShipment()&lt;/div&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;align=left;verticalAlign=top;overflow=fill;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="700" y="96" width="295" height="128" as="geometry"/>
         </mxCell>
-        <mxCell id="c_otpsvc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;OtpService&lt;/b&gt; &lt;i&gt;«Service»&lt;/i&gt;&#10;+requestOtp(orderCode, email): void&#10;+verifyOtp(orderId, otpPlain): TimelineDTO&#10;+resendOtp(orderId): void&#10;+lockoutIfExceeded(req): void" vertex="1">
-          <mxGeometry x="920" y="150" width="325" height="125" as="geometry" />
+        <mxCell id="v_15" value="&lt;div style=&quot;font-family:Helvetica,Arial,sans-serif;text-align:center;border-bottom:1px solid #111111;padding:4px 5px;background:#FFFFFF;&quot;&gt;&lt;div style=&quot;font-size:8px;font-weight:normal;color:#333333;&quot;&gt;&amp;laquo;entity&amp;raquo;&lt;/div&gt;&lt;div style=&quot;font-size:9.5px;font-weight:bold;&quot;&gt;shipments&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;border-bottom:1px solid #111111;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div&gt;id: uuid PK&lt;/div&gt;&lt;div&gt;order_id: uuid FK&lt;/div&gt;&lt;div&gt;production_order_id: uuid FK&lt;/div&gt;&lt;div&gt;carrier / tracking_code&lt;/div&gt;&lt;div&gt;status / fail_count&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div style=&quot;color:#666666;&quot;&gt;—&lt;/div&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;align=left;verticalAlign=top;overflow=fill;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="60" y="396" width="210" height="118" as="geometry"/>
         </mxCell>
-        <mxCell id="c_ship" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.0;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;Shipment&lt;/b&gt; &lt;i&gt;«Entity»&lt;/i&gt;&#10;+shipment_id, order_id (UQ): UUID&#10;+carrier_code, tracking_number (UQ)&#10;+insured_value, reship_fee: numeric&#10;+status: ShipmentStatus (5)&#10;+failed_attempts (0..3), delivered_at&#10;+canTransitionTo(next): bool" vertex="1">
-          <mxGeometry x="80" y="450" width="325" height="175" as="geometry" />
+        <mxCell id="v_16" value="&lt;div style=&quot;font-family:Helvetica,Arial,sans-serif;text-align:center;border-bottom:1px solid #111111;padding:4px 5px;background:#FFFFFF;&quot;&gt;&lt;div style=&quot;font-size:8px;font-weight:normal;color:#333333;&quot;&gt;&amp;laquo;entity&amp;raquo;&lt;/div&gt;&lt;div style=&quot;font-size:9.5px;font-weight:bold;&quot;&gt;return_requests&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;border-bottom:1px solid #111111;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div&gt;id: uuid PK&lt;/div&gt;&lt;div&gt;order_id: uuid FK&lt;/div&gt;&lt;div&gt;reason / fault_party&lt;/div&gt;&lt;div&gt;status / reviewer_id&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div style=&quot;color:#666666;&quot;&gt;—&lt;/div&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;align=left;verticalAlign=top;overflow=fill;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="305" y="396" width="200" height="112" as="geometry"/>
         </mxCell>
-        <mxCell id="c_thist" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.4;double=1;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;TrackingHistory&lt;/b&gt; &lt;i&gt;«Append-Only»&lt;/i&gt;&#10;+tracking_history_id, shipment_id: UUID&#10;+from_status, to_status: varchar&#10;+source: 3PL_WEBHOOK|SYSTEM|OPS&#10;+event_id (Partial UQ), location&#10;+occurred_at, created_at: timestamptz" vertex="1">
-          <mxGeometry x="490" y="450" width="340" height="155" as="geometry" />
+        <mxCell id="v_17" value="&lt;div style=&quot;font-family:Helvetica,Arial,sans-serif;text-align:center;border-bottom:1px solid #111111;padding:4px 5px;background:#FFFFFF;&quot;&gt;&lt;div style=&quot;font-size:8px;font-weight:normal;color:#333333;&quot;&gt;&amp;laquo;entity&amp;raquo;&lt;/div&gt;&lt;div style=&quot;font-size:9.5px;font-weight:bold;&quot;&gt;financial_ledger_entries&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;border-bottom:1px solid #111111;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div&gt;id: uuid PK&lt;/div&gt;&lt;div&gt;order_id: uuid FK&lt;/div&gt;&lt;div&gt;refund_id / return_request_id&lt;/div&gt;&lt;div&gt;entry_type / direction / amount&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div style=&quot;color:#666666;&quot;&gt;—&lt;/div&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;align=left;verticalAlign=top;overflow=fill;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="540" y="396" width="225" height="112" as="geometry"/>
         </mxCell>
-        <mxCell id="c_treq" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.0;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;TrackingRequest&lt;/b&gt; &lt;i&gt;«Entity»&lt;/i&gt;&#10;+tracking_request_id, order_id: UUID&#10;+email, otp_hash: varchar&#10;+status: OTPSent|Verified|Locked&#10;+expires_at (+5m), locked_until (+15m)&#10;+failed_attempts (0..5), resend_count&#10;+isExpired(): bool / isLocked(): bool" vertex="1">
-          <mxGeometry x="920" y="450" width="340" height="175" as="geometry" />
+        <mxCell id="v_18" value="&lt;div style=&quot;font-family:Helvetica,Arial,sans-serif;text-align:center;border-bottom:1px solid #111111;padding:4px 5px;background:#FFFFFF;&quot;&gt;&lt;div style=&quot;font-size:8px;font-weight:normal;color:#333333;&quot;&gt;&amp;laquo;entity&amp;raquo;&lt;/div&gt;&lt;div style=&quot;font-size:9.5px;font-weight:bold;&quot;&gt;designer_payouts&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;border-bottom:1px solid #111111;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div&gt;id: uuid PK&lt;/div&gt;&lt;div&gt;designer_profile_id: uuid FK&lt;/div&gt;&lt;div&gt;period_month / amount / status&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Courier New,monospace;font-size:7.6px;padding:3px 6px;line-height:1.28;&quot;&gt;&lt;div style=&quot;color:#666666;&quot;&gt;—&lt;/div&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.0;align=left;verticalAlign=top;overflow=fill;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="800" y="396" width="200" height="102" as="geometry"/>
         </mxCell>
-        <mxCell id="c_i3pl" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;dashed=1;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;«interface» I3PLAdapter&lt;/b&gt;&#10;+createWaybill(shipment, addr): WaybillDTO&#10;+lookupStatus(trackingNo): StatusDTO&#10;+verifyWebhookSignature(raw, hdr): bool" vertex="1">
-          <mxGeometry x="80" y="770" width="345" height="110" as="geometry" />
+        <mxCell id="e_19" value="gọi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=7;strokeColor=#111111;strokeWidth=0.9;fontFamily=Helvetica;fontSize=8;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="v_12" target="v_13">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="c_mock3pl" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;Mock3PLAdapter&lt;/b&gt;&#10;&lt;i&gt;implements I3PLAdapter (NFR-10)&lt;/i&gt;&#10;&lt;i&gt;(Mở rộng GHNAdapter / GHTKAdapter)&lt;/i&gt;&#10;+createWaybill(shipment, addr): WaybillDTO&#10;+verifyWebhookSignature(raw, hdr): bool" vertex="1">
-          <mxGeometry x="80" y="980" width="345" height="120" as="geometry" />
+        <mxCell id="e_20" value="sử dụng" style="edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;dashPattern=4 3;html=1;endArrow=open;endFill=0;endSize=7;strokeColor=#222222;strokeWidth=0.85;fontFamily=Helvetica;fontSize=8;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="v_13" target="v_14">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="c_retsvc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;ReturnService&lt;/b&gt; &lt;i&gt;«Service»&lt;/i&gt;&#10;+submitReturn(custId, dto, files): ReturnRequest&#10;+reviewReturn(retId, opsId, decision)&#10;+requestOrderCancelToP3(orderId, reason)&#10;+createCopyrightRefundFromP3(dl07Dto)" vertex="1">
-          <mxGeometry x="1490" y="150" width="360" height="125" as="geometry" />
+        <mxCell id="e_21" value="đọc/ghi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;dashPattern=4 3;html=1;endArrow=open;endFill=0;endSize=7;strokeColor=#222222;strokeWidth=0.85;fontFamily=Helvetica;fontSize=8;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="v_13" target="v_15">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="485" y="354"/><mxPoint x="165" y="354"/></Array></mxGeometry>
         </mxCell>
-        <mxCell id="c_refsvc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;RefundService&lt;/b&gt; &lt;i&gt;«Service»&lt;/i&gt;&#10;+initiateRefund(retReq): Refund&#10;+syncPaymentResult(refId, p2Res)&#10;+retryFailedRefund(refId, opsId)&#10;+buildIdempotencyKey(retId): string" vertex="1">
-          <mxGeometry x="2040" y="150" width="330" height="125" as="geometry" />
+        <mxCell id="e_22" value="đọc/ghi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;dashPattern=4 3;html=1;endArrow=open;endFill=0;endSize=7;strokeColor=#222222;strokeWidth=0.85;fontFamily=Helvetica;fontSize=8;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="v_13" target="v_16">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="485" y="354"/><mxPoint x="405" y="354"/></Array></mxGeometry>
         </mxCell>
-        <mxCell id="c_retreq" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.0;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;ReturnRequest&lt;/b&gt; &lt;i&gt;«Aggregate»&lt;/i&gt;&#10;+return_request_id, order_id, order_item_id&#10;+reason_code, resolution_type (REFUND|REPRINT)&#10;+fault_party: FACTORY|CARRIER|DESIGNER|CUST&#10;+status: ReturnStatus (7)&#10;+reviewed_at, closed_at: timestamptz&#10;+canSubmit(deliveredAt): bool&#10;+canTransitionTo(next): bool" vertex="1">
-          <mxGeometry x="1490" y="450" width="370" height="195" as="geometry" />
+        <mxCell id="e_23" value="đọc/ghi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;dashPattern=4 3;html=1;endArrow=open;endFill=0;endSize=7;strokeColor=#222222;strokeWidth=0.85;fontFamily=Helvetica;fontSize=8;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="v_13" target="v_17">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="485" y="354"/><mxPoint x="652" y="354"/></Array></mxGeometry>
         </mxCell>
-        <mxCell id="c_evid" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.0;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;ReturnEvidence&lt;/b&gt; &lt;i&gt;«Entity»&lt;/i&gt;&#10;+evidence_id, return_request_id: UUID&#10;+file_key (Private MinIO/S3): text&#10;+media_type: IMAGE|VIDEO&#10;+file_size_bytes, caption&#10;+getSignedUrl15m(): string" vertex="1">
-          <mxGeometry x="1490" y="790" width="330" height="150" as="geometry" />
+        <mxCell id="e_24" value="đọc/ghi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;dashPattern=4 3;html=1;endArrow=open;endFill=0;endSize=7;strokeColor=#222222;strokeWidth=0.85;fontFamily=Helvetica;fontSize=8;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="v_13" target="v_18">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="485" y="354"/><mxPoint x="900" y="354"/></Array></mxGeometry>
         </mxCell>
-        <mxCell id="c_refund" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.0;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;Refund&lt;/b&gt; &lt;i&gt;«Entity»&lt;/i&gt;&#10;+refund_id, return_request_id (NULLABLE Partial UQ)&#10;+payment_id, refund_source: RETURN|CANCEL|TAKEDOWN&#10;+gateway: VNPAY|MOMO|VIETQR, idempotency_key (UQ)&#10;+refund_type: FULL|PARTIAL, amount&#10;+status: Processing|Succeeded|Failed&#10;+gateway_refund_txn_id, retry_count" vertex="1">
-          <mxGeometry x="2030" y="450" width="375" height="185" as="geometry" />
-        </mxCell>
-        <mxCell id="c_notif" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.4;double=1;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;Notification&lt;/b&gt; &lt;i&gt;«Append-Only»&lt;/i&gt;&#10;+notification_id, order_id: UUID&#10;+channel: EMAIL|ZNS|IN_APP&#10;+template_code (OTP, FAIL, REFUND...)&#10;+recipient_masked (NĐ 13/2023)&#10;+status: Queued|Sent|Failed, sent_at" vertex="1">
-          <mxGeometry x="2550" y="450" width="360" height="165" as="geometry" />
-        </mxCell>
-        <mxCell id="c_revport" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;dashed=1;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;«interface» IOrderRevokePort&lt;/b&gt;&#10;&lt;i&gt;(Gọi P3 UC-F05 – P4 không tự ghi Canceled)&lt;/i&gt;&#10;+revokeOrder(orderId, reason): RevokeRes" vertex="1">
-          <mxGeometry x="1940" y="810" width="370" height="105" as="geometry" />
-        </mxCell>
-        <mxCell id="c_payport" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;dashed=1;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;«interface» IPaymentRefundPort&lt;/b&gt;&#10;&lt;i&gt;(Gọi P2 Payment / VNPay Refund API)&lt;/i&gt;&#10;+executeRefund(payId, amt, reqKey): RefundRes&#10;+queryRefundStatus(reqKey): RefundRes" vertex="1">
-          <mxGeometry x="2450" y="810" width="380" height="105" as="geometry" />
-        </mxCell>
-        <mxCell id="pkg_fin" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=13;fontFamily=Arial;fontStyle=1;" value="&lt;b&gt;Package Finance &amp;amp; Ledger (4 lớp – Escrow T+7 &amp;amp; Đối soát)&lt;/b&gt;" vertex="1">
-          <mxGeometry x="30" y="1210" width="2980" height="450" as="geometry" />
-        </mxCell>
-        <mxCell id="c_ledgersvc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;LedgerService&lt;/b&gt; &lt;i&gt;«Service»&lt;/i&gt;&#10;+recordOrderSplit(order, pay): void&#10;+releaseEscrowAfter7Days(): int&#10;+recordClawbackOrClaim(retReq, faultParty): void&#10;+generateMonthlyPayouts(periodMonth): List&#10;+reconcilePartnerSettlement(partner, period): Settlement" vertex="1">
-          <mxGeometry x="80" y="1305" width="480" height="155" as="geometry" />
-        </mxCell>
-        <mxCell id="c_ledger" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.4;double=1;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;FinancialLedgerEntry&lt;/b&gt; &lt;i&gt;«Append-Only»&lt;/i&gt;&#10;+ledger_entry_id, order_id, return_request_id, refund_id: UUID&#10;+party_type: PLATFORM|FACTORY|CARRIER|DESIGNER|CUSTOMER&#10;+entry_type (12 types), direction: CREDIT|DEBIT, amount: numeric&#10;+hold_until: timestamptz (T+7d), settlement_status (4)&#10;+fault_party: FACTORY|CARRIER|DESIGNER_TEECRAFT|CUSTOMER&#10;+created_at: timestamptz (Trigger DB cấm UPDATE/DELETE)" vertex="1">
-          <mxGeometry x="710" y="1305" width="620" height="205" as="geometry" />
-        </mxCell>
-        <mxCell id="c_payout" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.0;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;DesignerPayout&lt;/b&gt; &lt;i&gt;«Entity»&lt;/i&gt;&#10;+payout_id, designer_profile_id: UUID&#10;+period_month: varchar(7)&#10;+gross_royalty, clawback_amount, net_amount: numeric&#10;+min_threshold: numeric (200000)&#10;+status: Pending|Processing|Paid|RolledOver|Failed&#10;+bank_ref, paid_at: timestamptz" vertex="1">
-          <mxGeometry x="1490" y="1305" width="610" height="205" as="geometry" />
-        </mxCell>
-        <mxCell id="c_settle" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=8;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.0;fontColor=#000000;fontSize=11.5;fontFamily=Arial;" value="&lt;b&gt;PartnerSettlement&lt;/b&gt; &lt;i&gt;«Entity»&lt;/i&gt;&#10;+settlement_id, partner_id, approved_by: UUID&#10;+partner_type: FACTORY|CARRIER, partner_code: varchar&#10;+period_start, period_end: date&#10;+gross_payable, debit_note_clawback, carrier_claim_recovered&#10;+net_payable, status: Draft|Reconciling|Approved|Settled&#10;+settled_at: timestamptz" vertex="1">
-          <mxGeometry x="2260" y="1305" width="690" height="205" as="geometry" />
-        </mxCell>
-        <mxCell id="legend" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;fontColor=#000000;fontSize=11;fontFamily=Arial;align=center;" value="&lt;b&gt;Chú giải (Trắng Đen Chuẩn):&lt;/b&gt;  [Viền đơn] Entity/Aggregate/Service  |  [Viền đôi đậm] Bảng Append-Only (Trigger cấm UPDATE/DELETE ≥5 năm)  |  [Nét đứt] Interface Strategy &amp; Cross-Module Port&#10;&lt;b&gt;Tham chiếu thiết kế:&lt;/b&gt; BurgerPrints (fault_party &amp; resolution_type) • Printway (ReturnEvidence) • Printful (RTS 30d) • Redbubble (Payout ngày 15 &amp; 200k) • Coolmate (OTP) • GHN (4× cước &amp; I3PLAdapter) • VNPay (Refund v2.1.0)" vertex="1">
-          <mxGeometry x="30" y="1685" width="2980" height="72" as="geometry" />
-        </mxCell>
-        <mxCell id="l_1" edge="1" parent="1" source="c_shipsvc" target="c_ship" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;strokeWidth=1.4;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_l1" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="manages / State Guard" vertex="1">
-          <mxGeometry x="248" y="345" width="130" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="l_2" edge="1" parent="1" source="c_shipsvc" target="c_i3pl" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;dashed=1;strokeWidth=1.4;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="50" y="212" />
-              <mxPoint x="50" y="825" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_l2" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="uses (NFR-10)" vertex="1">
-          <mxGeometry x="56" y="390" width="95" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="l_3" edge="1" parent="1" source="c_mock3pl" target="c_i3pl" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;endFill=0;endSize=11;dashed=1;strokeWidth=1.5;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" value="">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_l3" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="implements" vertex="1">
-          <mxGeometry x="258" y="920" width="82" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="l_4" edge="1" parent="1" source="c_shipsvc" target="c_thist" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;strokeWidth=1.4;exitX=0.8;exitY=1;entryX=0.5;entryY=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="340" y="340" />
-              <mxPoint x="660" y="340" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_l4" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="logs / dedup" vertex="1">
-          <mxGeometry x="460" y="318" width="90" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="l_5" edge="1" parent="1" source="c_ship" target="c_thist" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;startArrow=diamondThin;startFill=1;startSize=10;endArrow=open;endSize=9;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_l5" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="1..*" vertex="1">
-          <mxGeometry x="425" y="515" width="44" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="l_6" edge="1" parent="1" source="c_otpsvc" target="c_treq" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;strokeWidth=1.4;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_l6" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="verifies (5p / 15p)" vertex="1">
-          <mxGeometry x="1090" y="345" width="118" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="l_7" edge="1" parent="1" source="c_otpsvc" target="c_thist" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;dashed=1;strokeWidth=1.4;exitX=0;exitY=0.7;entryX=0.75;entryY=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="745" y="238" />
-              <mxPoint x="745" y="390" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_l7" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="reads timeline" vertex="1">
-          <mxGeometry x="755" y="295" width="95" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="a_1" edge="1" parent="1" source="c_retsvc" target="c_retreq" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;strokeWidth=1.4;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_a1" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="manages (CS 2.5)" vertex="1">
-          <mxGeometry x="1680" y="345" width="110" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="a_2" edge="1" parent="1" source="c_retreq" target="c_evid" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;startArrow=diamondThin;startFill=1;startSize=10;endArrow=open;endSize=9;strokeWidth=1.5;exitX=0.45;exitY=1;entryX=0.5;entryY=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_a2" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="1..* (bắt buộc)" vertex="1">
-          <mxGeometry x="1660" y="705" width="95" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="a_3" edge="1" parent="1" source="c_retreq" target="c_refund" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;strokeWidth=1.4;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_a3" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="1 : 0..1" vertex="1">
-          <mxGeometry x="1910" y="520" width="62" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="a_4" edge="1" parent="1" source="c_retsvc" target="c_refsvc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;strokeWidth=1.4;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_a4" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="triggers refund" vertex="1">
-          <mxGeometry x="1895" y="190" width="95" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="a_5" edge="1" parent="1" source="c_refsvc" target="c_refund" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;strokeWidth=1.4;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_a5" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="manages" vertex="1">
-          <mxGeometry x="2215" y="345" width="70" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="a_6" edge="1" parent="1" source="c_retsvc" target="c_revport" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;dashed=1;strokeWidth=1.4;exitX=0.8;exitY=1;entryX=0.5;entryY=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1778" y="315" />
-              <mxPoint x="1950" y="315" />
-              <mxPoint x="1950" y="745" />
-              <mxPoint x="2125" y="745" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_a6" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="calls P3 Revoke" vertex="1">
-          <mxGeometry x="1955" y="690" width="105" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="a_7" edge="1" parent="1" source="c_refsvc" target="c_payport" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;dashed=1;strokeWidth=1.4;exitX=0.8;exitY=1;entryX=0.5;entryY=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="2304" y="315" />
-              <mxPoint x="2470" y="315" />
-              <mxPoint x="2470" y="745" />
-              <mxPoint x="2640" y="745" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_a7" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="calls P2 Refund" vertex="1">
-          <mxGeometry x="2480" y="690" width="105" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="a_8" edge="1" parent="1" source="c_refsvc" target="c_notif" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;strokeWidth=1.4;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="2730" y="212" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_a8" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="emits audit" vertex="1">
-          <mxGeometry x="2560" y="190" width="82" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="f_1" edge="1" parent="1" source="c_ledgersvc" target="c_ledger" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;strokeWidth=1.4;exitX=1;exitY=0.5;entryX=0;entryY=0.38;" value="">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="lbl_f1" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="appends (T+7)" vertex="1">
-          <mxGeometry x="580" y="1352" width="110" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="f_2" edge="1" parent="1" source="c_ledgersvc" target="c_payout" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;strokeWidth=1.4;exitX=0.92;exitY=0;entryX=0.5;entryY=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="522" y="1265" />
-              <mxPoint x="1795" y="1265" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_f2" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="generates 15th/mo (200k)" vertex="1">
-          <mxGeometry x="1060" y="1240" width="175" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="f_3" edge="1" parent="1" source="c_ledgersvc" target="c_settle" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;strokeWidth=1.4;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="320" y="1590" />
-              <mxPoint x="2605" y="1590" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_f3" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="reconciles FACTORY Debit / CARRIER Claim" vertex="1">
-          <mxGeometry x="1320" y="1564" width="280" height="18" as="geometry" />
-        </mxCell>
-        <mxCell id="f_4" edge="1" parent="1" source="c_retreq" target="c_ledgersvc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=open;endSize=9;dashed=1;strokeWidth=1.4;exitX=0;exitY=0.8;entryX=1;entryY=0.22;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1400" y="606" />
-              <mxPoint x="1400" y="1185" />
-              <mxPoint x="625" y="1185" />
-              <mxPoint x="625" y="1339" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lbl_f4" parent="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="triggers fault_party Ledger" vertex="1">
-          <mxGeometry x="1080" y="1162" width="180" height="18" as="geometry" />
+        <mxCell id="v_25" value="Ghi chú: Tên lớp và phương thức khớp với mã nguồn phân hệ P4 (p4.routes.ts, p4.service.ts)." style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#222222;strokeWidth=0.85;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=8.5;spacing=6;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="30" y="560" width="970" height="28" as="geometry"/>
         </mxCell>
       </root>
     </mxGraphModel>

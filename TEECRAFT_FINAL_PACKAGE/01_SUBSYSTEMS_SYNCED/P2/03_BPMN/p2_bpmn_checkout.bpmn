@@ -38,26 +38,26 @@
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:startEvent id="Start_Checkout" name="Bắt đầu" />
-    <bpmn:userTask id="Task_SelectVariant" name="Chọn biến thể &amp; thêm giỏ" />
-    <bpmn:userTask id="Task_ConfirmPolicy" name="Chọn địa chỉ &amp; xác nhận CS đổi trả" />
-    <bpmn:userTask id="Task_UpdateCart" name="Cập nhật lại giỏ hàng" />
-    <bpmn:userTask id="Task_RetryPay" name="Thanh toán lại (cùng đơn)" />
-    <bpmn:serviceTask id="Task_ValidateCart" name="Kiểm tra mẫu còn bán &amp; tồn phôi" />
+    <bpmn:task id="Task_SelectVariant" name="[UC-C03b] Chọn biến thể &amp; thêm giỏ" />
+    <bpmn:task id="Task_ConfirmPolicy" name="[UC-C05] Chọn địa chỉ &amp; xác nhận CS đổi trả" />
+    <bpmn:task id="Task_UpdateCart" name="[UC-C04] Cập nhật lại giỏ hàng" />
+    <bpmn:task id="Task_RetryPay" name="[UC-C05c] Thanh toán lại (cùng đơn)" />
+    <bpmn:task id="Task_ValidateCart" name="[UC-C04b] Kiểm tra mẫu còn bán &amp; tồn phôi" />
     <bpmn:exclusiveGateway id="GW_CartValid" name="Giỏ hợp lệ?" />
-    <bpmn:serviceTask id="Task_CreateOrderPay" name="Tạo đơn hàng (Chờ thanh toán)" />
-    <bpmn:serviceTask id="Task_VerifyIPN" name="Xác thực giao dịch &amp; chống trùng lặp" />
+    <bpmn:task id="Task_CreateOrderPay" name="[UC-C05] Tạo đơn hàng (Chờ thanh toán)" />
+    <bpmn:task id="Task_VerifyIPN" name="[UC-C05b] Xác thực giao dịch &amp; chống trùng lặp" />
     <bpmn:exclusiveGateway id="GW_IpnValid" name="Giao dịch hợp lệ?" />
     <bpmn:endEvent id="End_IpnIgnore" name="Bỏ qua giao dịch lỗi / trùng" />
     <bpmn:exclusiveGateway id="GW_PayResult" name="Kết quả TT?" />
     <bpmn:exclusiveGateway id="GW_AllPublished" name="Mẫu có sẵn trên sàn?" />
-    <bpmn:serviceTask id="Task_AutoApprove" name="Tự động duyệt đơn hàng" />
-    <bpmn:serviceTask id="Task_SetPendingApproval" name="Chờ duyệt ảnh cá nhân [PHASE 2]" />
-    <bpmn:serviceTask id="Task_P2ApproveReject" name="Xác nhận duyệt đơn sau kiểm tra" />
-    <bpmn:sendTask id="Task_SendToP3" name="Chuyển đơn sang khâu sản xuất" />
+    <bpmn:task id="Task_AutoApprove" name="[UC-C05b] Tự động duyệt đơn hàng" />
+    <bpmn:task id="Task_SetPendingApproval" name="[UC-C09] Chờ duyệt ảnh cá nhân [PHASE 2]" />
+    <bpmn:task id="Task_P2ApproveReject" name="[UC-C05b] Xác nhận duyệt đơn sau kiểm tra" />
+    <bpmn:task id="Task_SendToP3" name="[UC-F02] Chuyển đơn sang khâu sản xuất" />
     <bpmn:endEvent id="End_CheckoutOK" name="Hoàn tất Checkout" />
-    <bpmn:serviceTask id="Task_ProcessGateway" name="Xử lý thanh toán &amp; Gửi xác nhận" />
-    <bpmn:serviceTask id="Task_ReconcileTimeout" name="Giữ đơn chờ đối soát thanh toán" />
-    <bpmn:userTask id="Task_P3ReviewOrder" name="Kiểm duyệt ảnh cá nhân [PHASE 2]" />
+    <bpmn:task id="Task_ProcessGateway" name="[UC-C05b] Xử lý thanh toán &amp; Gửi xác nhận" />
+    <bpmn:task id="Task_ReconcileTimeout" name="[UC-C05b] Giữ đơn chờ đối soát thanh toán" />
+    <bpmn:task id="Task_P3ReviewOrder" name="[UC-C09] Kiểm duyệt ảnh cá nhân [PHASE 2]" />
     <bpmn:exclusiveGateway id="GW_P3Approve" name="Ảnh đạt chuẩn?" />
     <bpmn:endEvent id="End_Rejected" name="Từ chối &amp; Hoàn tiền khách" />
     <bpmn:sequenceFlow id="sf1" sourceRef="Start_Checkout" targetRef="Task_SelectVariant" />
