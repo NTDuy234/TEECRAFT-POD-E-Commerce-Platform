@@ -389,7 +389,7 @@ export function mapApiFinanceToUi(overview: ApiFinanceOverview): {
   }));
 
   const payouts: DesignerPayout[] = (overview.payouts || []).map((row) => ({
-    id: row.payout_id.slice(0, 12),
+    id: row.payout_id,
     designerName: row.display_name,
     designerHandle: row.email,
     periodMonth: row.period_month,
@@ -404,7 +404,7 @@ export function mapApiFinanceToUi(overview: ApiFinanceOverview): {
   }));
 
   const settlements: PartnerSettlement[] = (overview.settlements || []).map((row) => ({
-    id: row.settlement_id.slice(0, 12),
+    id: row.settlement_id,
     partnerType: row.partner_type,
     partnerCode: row.partner_code,
     partnerName: row.partner_code,
