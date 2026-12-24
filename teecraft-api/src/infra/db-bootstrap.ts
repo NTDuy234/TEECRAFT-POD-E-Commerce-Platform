@@ -29,11 +29,13 @@ function resolveRepoPath(relPath: string): string {
 export async function ensureDatabaseInitialized(): Promise<{
   seededFreshSchema: boolean;
   appliedMigrations: string[];
+  importedTeeFuryCatalog: boolean;
   upgradedDemoAccounts: number;
 }> {
   const client = await pool.connect();
   let seededFreshSchema = false;
   const appliedMigrations: string[] = [];
+  let importedTeeFuryCatalog = false;
   let upgradedDemoAccounts = 0;
 
   try {
@@ -88,9 +90,63 @@ export async function ensureDatabaseInitialized(): Promise<{
       appliedMigrations.push(file);
     }
 
+    // Auto-import 500 real TeeFury products when the database only contains blank placeholder seed rows
+    const teefuryFlag = await client.query<{ filename: string }>(
+      `SELECT filename FROM schema_migrations WHERE filename = 'auto_import_500_teefury_v1'`,
+    );
+    if (teefuryFlag.rows.length === 0) {
+      const realImgRes = await client.query<{ cnt: number }>(
+        `SELECT COUNT(*)::int AS cnt FROM mockups WHERE image_key LIKE 'https://%'`,
+      );
+      if ((realImgRes.rows[0]?.cnt ?? 0) === 0) {
+        const teefuryPath = resolveRepoPath("crawler/output/import_500_teefury.sql");
+        console.log("[DB Bootstrap] Importing 500 real TeeFury products in batches...");
+        const rawSql = fs.readFileSync(teefuryPath, "utf8");
+        const statements = rawSql
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(
+            (line) =>
+              line.length > 0 &&
+              !line.startsWith("--") &&
+              !/^(BEGIN|COMMIT);$/i.test(line),
+          );
+
+        await client.query("BEGIN");
+        try {
+          const BATCH_SIZE = 300;
+          for (let i = 0; i < statements.length; i += BATCH_SIZE) {
+            await client.query(statements.slice(i, i + BATCH_SIZE).join("\n"));
+          }
+          await client.query(
+            `INSERT INTO schema_migrations (filename) VALUES ('auto_import_500_teefury_v1') ON CONFLICT (filename) DO NOTHING`,
+          );
+          await client.query("COMMIT");
+          importedTeeFuryCatalog = true;
+          console.log(`[DB Bootstrap] Imported 500 TeeFury products (${statements.length} SQL statements).`);
+        } catch (err) {
+          await client.query("ROLLBACK").catch(() => {});
+          throw err;
+        }
+      } else {
+        await client.query(
+          `INSERT INTO schema_migrations (filename) VALUES ('auto_import_500_teefury_v1') ON CONFLICT (filename) DO NOTHING`,
+        );
+      }
+    }
+
     if (env.allowDemoAccounts) {
       const placeholderUsers = await client.query<{ user_id: string }>(
-        `SELECT user_id FROM users WHERE password_hash LIKE '$2b$10$teecraftdemoplaceholderhash%'`,
+        `SELECT user_id FROM users
+         WHERE password_hash LIKE '$2b$10$teecraftdemoplaceholderhash%'
+           AND email IN (
+             'minhanh@example.com',
+             'hamy@example.com',
+             'linh.nguyen@studio.vn',
+             'reviewer@teecraft.vn',
+             'ops@teecraft.vn',
+             'admin@teecraft.vn'
+           )`,
       );
       if (placeholderUsers.rows.length > 0) {
         const demoPassword = process.env.DEMO_DEFAULT_PASSWORD || "teecraft123";
@@ -104,7 +160,7 @@ export async function ensureDatabaseInitialized(): Promise<{
       }
     }
 
-    return { seededFreshSchema, appliedMigrations, upgradedDemoAccounts };
+    return { seededFreshSchema, appliedMigrations, importedTeeFuryCatalog, upgradedDemoAccounts };
   } finally {
     await client.query(`SELECT pg_advisory_unlock(31204000)`).catch(() => {});
     client.release();
