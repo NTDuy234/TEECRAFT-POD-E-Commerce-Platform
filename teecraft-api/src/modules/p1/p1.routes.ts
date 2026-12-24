@@ -161,6 +161,25 @@ export function createP1Router(p1Service: P1DesignerService) {
     },
   );
 
+  router.delete(
+    "/designer/designs/:id",
+    authenticate,
+    requireRoles("DESIGNER", "ADMIN"),
+    async (req: AuthenticatedRequest, res, next) => {
+      try {
+        res.json(
+          await p1Service.deleteDraftDesign(
+            req.user!.userId,
+            req.user!.role,
+            String(req.params.id),
+          ),
+        );
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
   router.post(
     "/admin/catalog/scrape-preview",
     authenticate,

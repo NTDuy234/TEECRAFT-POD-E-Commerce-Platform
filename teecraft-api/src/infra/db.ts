@@ -23,6 +23,10 @@ export const pool = new Pool({
   ...(requiresSsl ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 
+pool.on("error", (err) => {
+  console.error("[TeeCraft API] Unexpected idle PostgreSQL client error:", err.message);
+});
+
 export async function query<T extends QueryResultRow = QueryResultRow>(
   text: string,
   params?: unknown[],

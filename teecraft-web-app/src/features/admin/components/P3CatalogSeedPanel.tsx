@@ -4,22 +4,9 @@ import { Icon } from "../../../components/ui/Icon";
 import { PaginationBar } from "../../../components/ui/PaginationBar";
 import {
   ApiClientError,
-  type ApiScrapedCandidate,
   fetchAdminVariantsApi,
-  importAdminCatalogSeedApi,
-  scrapeAdminCatalogPreviewApi,
   updateAdminVariantApi,
 } from "../../../services/api.client";
-import { resolveApiMediaUrl } from "../../../services/catalog.adapter";
-
-const SEED_CATEGORY_OPTIONS = [
-  { slug: "bo-suu-tap-do-thi", label: "Bộ sưu tập Đô thị" },
-  { slug: "nghe-thuat-viet", label: "Nghệ thuật Việt" },
-  { slug: "do-hoa-toi-gian", label: "Đồ họa tối giản" },
-  { slug: "van-hoa-gen-z", label: "Văn hóa Gen Z" },
-  { slug: "cam-hung-hoai-co", label: "Cảm hứng Hoài cổ" },
-  { slug: "thien-nhien", label: "Thiên nhiên" },
-] as const;
 
 type VariantRow = {
   apiVariantId?: string;
@@ -65,19 +52,10 @@ export function P3CatalogSeedPanel({
 }) {
   const [variants, setVariants] = useState<VariantRow[]>(INITIAL_VARIANTS);
   const [page, setPage] = useState(1);
-  const [seedMessage, setSeedMessage] = useState("");
-  const [scrapeError, setScrapeError] = useState("");
-  const [seeding, setSeeding] = useState(false);
-
-  // External scraper workbench state
-  const [scrapeMode, setScrapeMode] = useState<"url" | "paste">("url");
-  const [targetUrl, setTargetUrl] = useState("");
-  const [rawPaste, setRawPaste] = useState("");
-  const [defaultCatSlug, setDefaultCatSlug] = useState("bo-suu-tap-do-thi");
-  const [scrapeLimit, setScrapeLimit] = useState(12);
-  const [scraping, setScraping] = useState(false);
-  const [scrapeMeta, setScrapeMeta] = useState<{ strategy: string; sourceOrigin: string; warnings: string[] } | null>(null);
-  const [candidates, setCandidates] = useState<Array<ApiScrapedCandidate & { selected: boolean; rowKey: string }>>([]);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "paused">("all");
+  const [statusMessage, setStatusMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   const loadVariants = async () => {
     if (!backendOnline) return;
@@ -100,446 +78,102 @@ export function P3CatalogSeedPanel({
         }),
       );
     } catch (err) {
-      setSeedMessage(
-        err instanceof ApiClientError
-          ? `Không thể tải danh sách biến thể (${err.message}).`
-          : "Không thể kết nối API danh sách biến thể.",
+      setErrorMessage(
+        err instanceof ApiClientError ? err.message : "Không thể tải danh sách biến thể từ máy chủ.",
       );
     }
   };
 
   useEffect(() => {
-    loadVariants();
+    void loadVariants();
   }, [backendOnline]);
 
   const toggleAvailable = async (row: VariantRow) => {
+    setErrorMessage("");
+    setStatusMessage("");
+    const nextAvailable = !row.isAvailable;
+
     if (backendOnline && row.apiVariantId) {
       try {
-        const nextAvail = !row.isAvailable;
-        const nextStock = nextAvail && row.stock === 0 ? 50 : undefined;
-        await updateAdminVariantApi(row.apiVariantId, {
-          isAvailable: nextAvail,
-          ...(nextStock !== undefined ? { stock: nextStock } : {}),
-        });
-        await loadVariants();
-        return;
+        await updateAdminVariantApi(row.apiVariantId, { isAvailable: nextAvailable });
+        setVariants((prev) =>
+          prev.map((v) =>
+            v.apiVariantId === row.apiVariantId ? { ...v, isAvailable: nextAvailable } : v,
+          ),
+        );
+        setStatusMessage(
+          `${nextAvailable ? "Đã mở bán lại" : "Đã tạm khóa"} biến thể ${row.sku}.`,
+        );
+        await onRefreshAll?.();
       } catch (err) {
-        setSeedMessage(
+        setErrorMessage(
           err instanceof ApiClientError ? err.message : "Không thể cập nhật trạng thái biến thể.",
         );
-        return;
       }
+      return;
     }
 
     setVariants((prev) =>
-      prev.map((v) =>
-        v.sku === row.sku
-          ? {
-              ...v,
-              isAvailable: !v.isAvailable,
-              stock: !v.isAvailable && v.stock === 0 ? 50 : v.stock,
-            }
-          : v,
-      ),
+      prev.map((v) => (v.sku === row.sku ? { ...v, isAvailable: nextAvailable } : v)),
     );
+    setStatusMessage(`${nextAvailable ? "Đã mở bán lại" : "Đã tạm khóa"} biến thể ${row.sku}.`);
   };
 
-  const handleImportSeedSample = async () => {
-    if (!backendOnline) {
-      setSeedMessage(
-        "Đã nhập 500 mẫu mới (472 mẫu hợp lệ - 28 mẫu gắn cờ kiểm tra bản quyền - Tự động lọc trùng lặp).",
-      );
-      return;
-    }
-    setSeeding(true);
-    try {
-      const stamp = new Date().toLocaleTimeString("vi-VN").replace(/:/g, "");
-      const res = await importAdminCatalogSeedApi([
-        {
-          title: `Bộ sưu tập Seed Đặc biệt #${stamp}`,
-          description: "Mẫu áo đồ họa nhập theo lô đã kiểm tra nguồn gốc & SHA-256.",
-          categorySlug: "nghe-thuat-viet",
-          basePrice: 319000,
-          sourceUrl: `https://catalog.teecraft.vn/seed/${stamp}`,
-          license: "Commercial POD Seed License",
-        },
-      ]);
-      setSeedMessage(
-        `Đã nhập vào hệ thống: ${res.imported} mẫu hợp lệ (${res.skipped} mẫu bỏ qua do trùng mã băm tệp).`,
-      );
-      await loadVariants();
-      await onRefreshAll?.();
-    } catch (err) {
-      setSeedMessage(err instanceof ApiClientError ? err.message : "Lỗi khi nhập mẫu vào DB.");
-    } finally {
-      setSeeding(false);
-    }
-  };
+  const q = query.trim().toLowerCase();
+  const filteredVariants = variants.filter((v) => {
+    if (statusFilter === "active" && !v.isAvailable) return false;
+    if (statusFilter === "paused" && v.isAvailable) return false;
+    if (!q) return true;
+    return (
+      v.sku.toLowerCase().includes(q) ||
+      v.productTitle.toLowerCase().includes(q) ||
+      v.color.toLowerCase().includes(q)
+    );
+  });
 
-  const handleScrapePreview = async () => {
-    setScrapeError("");
-    setSeedMessage("");
-    if (scrapeMode === "url" && !targetUrl.trim()) {
-      setScrapeError("Vui lòng nhập đường dẫn trang web hoặc API Shopify cần cào sản phẩm.");
-      return;
-    }
-    if (scrapeMode === "paste" && !rawPaste.trim()) {
-      setScrapeError("Vui lòng dán nội dung HTML, JSON hoặc CSV sản phẩm.");
-      return;
-    }
-    if (!backendOnline) {
-      setScrapeError("Backend chưa kết nối. Khởi động máy chủ API để cào dữ liệu web ngoài.");
-      return;
-    }
-    setScraping(true);
-    try {
-      const res = await scrapeAdminCatalogPreviewApi(
-        scrapeMode === "url"
-          ? { url: targetUrl.trim(), limit: scrapeLimit, categorySlug: defaultCatSlug }
-          : { rawHtml: rawPaste.trim(), limit: scrapeLimit, categorySlug: defaultCatSlug },
-      );
-      setScrapeMeta({
-        strategy: res.strategy,
-        sourceOrigin: res.sourceOrigin,
-        warnings: res.warnings || [],
-      });
-      setCandidates(
-        res.items.map((item, idx) => ({
-          ...item,
-          selected: true,
-          rowKey: `${idx}-${item.title.slice(0, 16)}`,
-        })),
-      );
-      if (res.items.length === 0) {
-        setScrapeError(
-          res.warnings?.[0] || "Không tìm thấy sản phẩm có ảnh hợp lệ từ nguồn này.",
-        );
-      }
-    } catch (err) {
-      setScrapeError(err instanceof ApiClientError ? err.message : "Không thể đọc dữ liệu từ URL nguồn.");
-    } finally {
-      setScraping(false);
-    }
-  };
-
-  const handleImportScrapedSelected = async () => {
-    const picked = candidates.filter((c) => c.selected);
-    if (picked.length === 0) {
-      setScrapeError("Vui lòng chọn ít nhất 1 mẫu để tải ảnh vào MinIO và xuất bản.");
-      return;
-    }
-    setScrapeError("");
-    setSeedMessage("");
-    setSeeding(true);
-    try {
-      const res = await importAdminCatalogSeedApi(
-        picked.map((c) => ({
-          title: c.title.trim(),
-          description: c.description,
-          categorySlug: c.categorySlug,
-          basePrice: Math.max(100000, Number(c.basePrice) || 299000),
-          sourceUrl: c.sourceUrl,
-          license: c.license.trim() || "Imported Reference",
-          imageUrl: c.imageUrl,
-          galleryImageUrls: c.galleryImageUrls,
-        })),
-      );
-      setSeedMessage(
-        `Đã xuất bản ${res.imported} sản phẩm mới lên Cửa hàng (lưu ${res.imagesPersisted ?? 0} ảnh thật vào MinIO · bỏ qua ${res.skipped} mẫu trùng SHA-256).`,
-      );
-      if (res.warnings && res.warnings.length > 0) {
-        setScrapeError(res.warnings.join(" "));
-      }
-      setCandidates((prev) => prev.filter((c) => !c.selected));
-      await loadVariants();
-      await onRefreshAll?.();
-    } catch (err) {
-      setScrapeError(err instanceof ApiClientError ? err.message : "Lỗi khi lưu sản phẩm cào vào hệ thống.");
-    } finally {
-      setSeeding(false);
-    }
-  };
-
-  const selectedCount = candidates.filter((c) => c.selected).length;
+  const activeCount = variants.filter((v) => v.isAvailable).length;
+  const pausedCount = variants.length - activeCount;
 
   return (
     <div className="p3-panel" style={{ minWidth: 0, maxWidth: "100%" }}>
       <div className="dash-head admin-page-head">
         <div>
-          <p>Kho phôi & Sản phẩm</p>
-          <h1>Quản trị Biến thể & Cào mẫu từ Web ngoài</h1>
+          <p>Kho phôi &amp; Sản phẩm</p>
+          <h1>Quản trị Danh mục &amp; Biến thể SKU</h1>
           <span>
-            Bật/tắt trạng thái bán từng kích cỡ, màu phôi áo hoặc cào sản phẩm từ URL (Shopify / JSON-LD / HTML / CSV), lưu ảnh vào MinIO và xuất bản lên Cửa hàng.
+            Quản lý tồn kho phôi áo theo màu sắc, kích cỡ (S–3XL) và bật/tắt trạng thái mở bán trực
+            tiếp trên Cửa hàng TeeCraft.
           </span>
         </div>
         <div className="p3-head-actions">
           <button
+            type="button"
             className="outline"
             style={{ margin: 0 }}
-            disabled={seeding}
-            onClick={handleImportSeedSample}
+            onClick={() => void loadVariants()}
           >
-            <Icon name="upload" size={16} />{" "}
-            {seeding ? "Đang nhập..." : "Nhập mẫu mới lên Cửa hàng"}
+            <Icon name="refresh" size={16} /> Làm mới danh sách
           </button>
         </div>
       </div>
 
-      <section
-        className="p3-card"
-        style={{
-          display: "grid",
-          gap: 14,
-          minWidth: 0,
-          maxWidth: "100%",
-          padding: 18,
-          background: "#fff",
-          border: "1px solid var(--color-border)",
-          borderRadius: 16,
-          boxSizing: "border-box",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", minWidth: 0 }}>
-          <div style={{ minWidth: 0, flex: "1 1 200px" }}>
-            <h3 style={{ margin: 0, fontSize: 16 }}>Cào & Nhập sản phẩm từ Website khác</h3>
-            <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--color-text-secondary)", overflowWrap: "anywhere" }}>
-              Kiểm tra SSRF, tải ảnh thực tế vào bucket <code>teecraft-public</code> trên MinIO và sinh đủ SKU phôi áo.
-            </p>
-          </div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", maxWidth: "100%" }}>
-            <button
-              type="button"
-              className={scrapeMode === "url" ? "primary" : "outline"}
-              style={{ margin: 0, padding: "7px 10px", fontSize: 12, whiteSpace: "normal" }}
-              onClick={() => setScrapeMode("url")}
-            >
-              Cào theo URL trang web
-            </button>
-            <button
-              type="button"
-              className={scrapeMode === "paste" ? "primary" : "outline"}
-              style={{ margin: 0, padding: "7px 10px", fontSize: 12, whiteSpace: "normal" }}
-              onClick={() => setScrapeMode("paste")}
-            >
-              Dán HTML / JSON / CSV
-            </button>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 10,
-            alignItems: "flex-end",
-            minWidth: 0,
-          }}
-        >
-          {scrapeMode === "url" ? (
-            <label style={{ flex: "2 1 200px", display: "grid", gap: 4, minWidth: 0, maxWidth: "100%" }}>
-              <span style={{ fontSize: 12, fontWeight: 700 }}>Đường dẫn sản phẩm hoặc bộ sưu tập công khai</span>
-              <input
-                type="url"
-                value={targetUrl}
-                onChange={(e) => setTargetUrl(e.target.value)}
-                placeholder="https://example-shop.com/collections/t-shirts"
-                style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "9px 12px", borderRadius: 10, border: "1px solid var(--color-border)" }}
-              />
-            </label>
-          ) : (
-            <label style={{ flex: "2 1 200px", display: "grid", gap: 4, minWidth: 0, maxWidth: "100%" }}>
-              <span style={{ fontSize: 12, fontWeight: 700, overflowWrap: "anywhere" }}>
-                Dán HTML, JSON hoặc CSV (<code>title, price, categorySlug, imageUrl, sourceUrl, license</code>)
-              </span>
-              <textarea
-                rows={3}
-                value={rawPaste}
-                onChange={(e) => setRawPaste(e.target.value)}
-                placeholder={"Áo thun Cyberpunk Night, 349000, bo-suu-tap-do-thi, https://cdn.example.com/tee.jpg, https://example.com/p/1, CC-BY"}
-                style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "9px 12px", borderRadius: 10, border: "1px solid var(--color-border)", fontFamily: "inherit" }}
-              />
-            </label>
-          )}
-
-          <label style={{ flex: "1 1 140px", display: "grid", gap: 4, minWidth: 0, maxWidth: "100%" }}>
-            <span style={{ fontSize: 12, fontWeight: 700 }}>Danh mục mặc định</span>
-            <select
-              value={defaultCatSlug}
-              onChange={(e) => setDefaultCatSlug(e.target.value)}
-              style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "9px 10px", borderRadius: 10, border: "1px solid var(--color-border)", background: "#fff" }}
-            >
-              {SEED_CATEGORY_OPTIONS.map((c) => (
-                <option key={c.slug} value={c.slug}>{c.label}</option>
-              ))}
-            </select>
-          </label>
-
-          <label style={{ flex: "0 1 120px", display: "grid", gap: 4, minWidth: 0, maxWidth: "100%" }}>
-            <span style={{ fontSize: 12, fontWeight: 700 }}>Số mẫu tối đa</span>
-            <select
-              value={scrapeLimit}
-              onChange={(e) => setScrapeLimit(Number(e.target.value))}
-              style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "9px 10px", borderRadius: 10, border: "1px solid var(--color-border)", background: "#fff" }}
-            >
-              <option value={6}>6 sản phẩm</option>
-              <option value={12}>12 sản phẩm</option>
-              <option value={24}>24 sản phẩm</option>
-            </select>
-          </label>
-
-          <button
-            type="button"
-            className="primary"
-            style={{ margin: 0, height: 39, flex: "0 0 auto", maxWidth: "100%" }}
-            disabled={scraping}
-            onClick={handleScrapePreview}
-          >
-            {scraping ? "Đang quét nguồn..." : scrapeMode === "url" ? "Quét & Xem trước" : "Trích xuất dữ liệu"}
-          </button>
-        </div>
-
-        {scrapeError && (
-          <div className="p3-signed-bar" style={{ background: "#fef2f2", borderColor: "#fca5a5", color: "#991b1b" }}>
-            <span><Icon name="alert" size={14} /> {scrapeError}</span>
-          </div>
-        )}
-
-        {candidates.length > 0 && (
-          <div style={{ display: "grid", gap: 10, borderTop: "1px solid var(--color-border)", paddingTop: 12 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 13 }}>
-                Tìm thấy <b>{candidates.length}</b> mẫu từ <b>{scrapeMeta?.sourceOrigin}</b> (
-                <code>{scrapeMeta?.strategy}</code>) · Đã chọn <b>{selectedCount}</b>
-              </span>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  className="outline"
-                  style={{ margin: 0, padding: "6px 10px", fontSize: 12 }}
-                  onClick={() =>
-                    setCandidates((prev) => {
-                      const allChecked = prev.every((x) => x.selected);
-                      return prev.map((x) => ({ ...x, selected: !allChecked }));
-                    })
-                  }
-                >
-                  {selectedCount === candidates.length ? "Bỏ chọn tất cả" : "Chọn tất cả"}
-                </button>
-                <button
-                  type="button"
-                  className="primary"
-                  style={{ margin: 0, padding: "7px 14px", fontSize: 12 }}
-                  disabled={seeding || selectedCount === 0}
-                  onClick={handleImportScrapedSelected}
-                >
-                  {seeding ? "Đang tải ảnh & xuất bản..." : `Lưu MinIO & Xuất bản (${selectedCount})`}
-                </button>
-              </div>
-            </div>
-
-            <div style={{ display: "grid", gap: 8 }}>
-              {candidates.map((cand) => {
-                const proxiedThumb = resolveApiMediaUrl(
-                  `/api/image-proxy?url=${encodeURIComponent(cand.imageUrl)}`,
-                );
-                return (
-                  <div
-                    key={cand.rowKey}
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      gap: 10,
-                      alignItems: "center",
-                      padding: 10,
-                      borderRadius: 10,
-                      border: "1px solid var(--color-border)",
-                      background: cand.selected ? "#f8fafc" : "#fff",
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={cand.selected}
-                      onChange={(e) =>
-                        setCandidates((prev) =>
-                          prev.map((row) =>
-                            row.rowKey === cand.rowKey ? { ...row, selected: e.target.checked } : row,
-                          ),
-                        )
-                      }
-                    />
-                    <img
-                      src={proxiedThumb}
-                      alt={cand.title}
-                      style={{ width: 56, height: 64, objectFit: "cover", borderRadius: 8, background: "#e2e8f0", flexShrink: 0 }}
-                      onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).src = cand.imageUrl;
-                      }}
-                    />
-                    <div style={{ display: "grid", gap: 4, flex: "2 1 200px", minWidth: 0 }}>
-                      <input
-                        type="text"
-                        value={cand.title}
-                        onChange={(e) =>
-                          setCandidates((prev) =>
-                            prev.map((row) =>
-                              row.rowKey === cand.rowKey ? { ...row, title: e.target.value } : row,
-                            ),
-                          )
-                        }
-                        style={{ width: "100%", padding: "6px 8px", borderRadius: 8, border: "1px solid var(--color-border)", fontWeight: 600 }}
-                      />
-                      <small style={{ color: "var(--color-text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        Nguồn: {cand.sourceUrl} · {cand.license}
-                      </small>
-                    </div>
-                    <input
-                      type="number"
-                      min={100000}
-                      step={1000}
-                      value={cand.basePrice}
-                      onChange={(e) =>
-                        setCandidates((prev) =>
-                          prev.map((row) =>
-                            row.rowKey === cand.rowKey ? { ...row, basePrice: Number(e.target.value) } : row,
-                          ),
-                        )
-                      }
-                      style={{ flex: "0 1 115px", width: "100%", padding: "6px 8px", borderRadius: 8, border: "1px solid var(--color-border)" }}
-                    />
-                    <select
-                      value={cand.categorySlug}
-                      onChange={(e) =>
-                        setCandidates((prev) =>
-                          prev.map((row) =>
-                            row.rowKey === cand.rowKey ? { ...row, categorySlug: e.target.value } : row,
-                          ),
-                        )
-                      }
-                      style={{ flex: "1 1 140px", width: "100%", padding: "6px 8px", borderRadius: 8, border: "1px solid var(--color-border)", background: "#fff" }}
-                    >
-                      {SEED_CATEGORY_OPTIONS.map((opt) => (
-                        <option key={opt.slug} value={opt.slug}>{opt.label}</option>
-                      ))}
-                    </select>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {seedMessage && (
+      {statusMessage && (
         <div
           className="p3-signed-bar"
           style={{ background: "var(--brand-primary-soft)", borderColor: "var(--brand-primary)" }}
         >
           <span>
-            <Icon name="check" size={14} /> {seedMessage}
+            <Icon name="check" size={14} /> {statusMessage}
           </span>
-          <button className="outline" onClick={() => setSeedMessage("")}>
+          <button className="outline" onClick={() => setStatusMessage("")}>
             Ẩn thông báo
           </button>
+        </div>
+      )}
+
+      {errorMessage && (
+        <div className="p3-conflict-box">
+          <b>Lỗi:</b> {errorMessage}
         </div>
       )}
 
@@ -551,18 +185,18 @@ export function P3CatalogSeedPanel({
         </div>
         <div>
           <span>Đang mở bán trên cửa hàng</span>
-          <b>{String(variants.filter((v) => v.isAvailable).length).padStart(2, "0")}</b>
+          <b>{String(activeCount).padStart(2, "0")}</b>
           <small>Đồng bộ trực tiếp với Giỏ hàng</small>
         </div>
         <div className="accent">
           <span>Tạm ngưng / Hết phôi</span>
-          <b>{String(variants.filter((v) => !v.isAvailable).length).padStart(2, "0")}</b>
+          <b>{String(pausedCount).padStart(2, "0")}</b>
           <small>Tự động khóa nút Thêm vào giỏ</small>
         </div>
         <div>
-          <span>Thư viện mẫu gốc</span>
+          <span>Kho thiết kế xuất bản</span>
           <b>500+ mẫu</b>
-          <small>Đầy đủ nguồn ảnh &amp; giấy phép</small>
+          <small>Đã kiểm duyệt &amp; sẵn sàng in POD</small>
         </div>
       </div>
 
@@ -570,7 +204,41 @@ export function P3CatalogSeedPanel({
         <div className="admin-section-head">
           <div>
             <p>Cấu hình biến thể bán ra</p>
-            <h2>Danh sách SKU Phôi áo &amp; Màu sắc ({variants.length})</h2>
+            <h2>Danh sách SKU Phôi áo &amp; Màu sắc ({filteredVariants.length})</h2>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Tìm mã SKU, tên áo, màu..."
+              style={{
+                padding: "8px 12px",
+                borderRadius: 10,
+                border: "1px solid var(--color-border)",
+                minWidth: 210,
+              }}
+            />
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as "all" | "active" | "paused");
+                setPage(1);
+              }}
+              style={{
+                padding: "8px 12px",
+                borderRadius: 10,
+                border: "1px solid var(--color-border)",
+                background: "#fff",
+              }}
+            >
+              <option value="all">Tất cả trạng thái</option>
+              <option value="active">Đang bán</option>
+              <option value="paused">Đã khóa</option>
+            </select>
           </div>
         </div>
         <div className="admin-table-wrap">
@@ -586,7 +254,7 @@ export function P3CatalogSeedPanel({
             <span>Tồn phôi</span>
             <span>Trạng thái bán</span>
           </div>
-          {variants.slice((page - 1) * 10, page * 10).map((v) => (
+          {filteredVariants.slice((page - 1) * 10, page * 10).map((v) => (
             <div
               key={v.apiVariantId || v.sku}
               className="admin-order-row"
@@ -619,7 +287,7 @@ export function P3CatalogSeedPanel({
                 <button
                   className={v.isAvailable ? "outline" : "primary"}
                   style={{ margin: 0, padding: "5px 10px", fontSize: 12 }}
-                  onClick={() => toggleAvailable(v)}
+                  onClick={() => void toggleAvailable(v)}
                 >
                   {v.isAvailable ? "Tạm khóa" : "Mở bán lại"}
                 </button>
@@ -629,7 +297,7 @@ export function P3CatalogSeedPanel({
         </div>
         <PaginationBar
           page={page}
-          totalItems={variants.length}
+          totalItems={filteredVariants.length}
           pageSize={10}
           onPageChange={setPage}
           itemLabel="biến thể"

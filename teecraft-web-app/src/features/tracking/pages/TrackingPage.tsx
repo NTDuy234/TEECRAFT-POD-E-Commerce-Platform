@@ -21,6 +21,7 @@ export function Tracking({
   returnRequests,
   demoMode = false,
   backendOnline = false,
+  loggedIn = false,
   prefill,
   onConsumePrefill,
 }: {
@@ -29,6 +30,7 @@ export function Tracking({
   returnRequests: ReturnRequest[];
   demoMode?: boolean;
   backendOnline?: boolean;
+  loggedIn?: boolean;
   prefill?: { orderCode?: string; email?: string } | null;
   onConsumePrefill?: () => void;
 }) {
@@ -86,6 +88,12 @@ export function Tracking({
       }
     }
   }, [prefill, onConsumePrefill, orders, backendOnline]);
+
+  useEffect(() => {
+    if (loggedIn && step === "lookup" && !prefill && orders.length > 0 && !lookupError) {
+      void openOwnerTimeline(orders[0]);
+    }
+  }, [loggedIn, step, prefill, orders, lookupError]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -269,58 +277,47 @@ export function Tracking({
 
   return (
     <ShopeeBuyerShell activeView="tracking" setView={setView}>
-      {step !== "timeline" && (
+      {!loggedIn && step !== "timeline" && (
         <div className="tc-sh-card-intro">
           <h1>Theo dõi hành trình đơn hàng</h1>
           <span>
-            Khách đã đăng nhập có thể chọn trực tiếp đơn hàng bên dưới để xem hành trình ngay
-            (không cần OTP). Khách chưa đăng nhập vui lòng xác thực OTP 6 số để bảo vệ thông tin
-            cá nhân.
+            Nhập mã đơn hàng và email đặt hàng, sau đó xác thực OTP 6 số để xem chi tiết hành trình
+            đơn hàng.
           </span>
         </div>
       )}
 
-      {step === "lookup" && orders.length > 0 && (
-        <section className="lookup-card" style={{ marginBottom: 16 }}>
-          <h2>Đơn hàng của bạn (Xem trực tiếp không cần OTP)</h2>
-          <div style={{ display: "grid", gap: 10 }}>
-            {orders.slice(0, 5).map((o) => (
-              <div
-                key={o.id}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 12,
-                  flexWrap: "wrap",
-                  padding: "10px 12px",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: "var(--radius-sm)",
-                }}
-              >
-                <div style={{ display: "grid", gap: 2 }}>
-                  <b>{o.id}</b>
-                  <small style={{ color: "var(--color-text-secondary)" }}>
-                    {o.date} - {cleanTimelineNote(o.status)} - {formatPrice(o.total)}
-                  </small>
-                </div>
-                <button
-                  type="button"
-                  className="outline"
-                  style={{ height: 36, padding: "0 14px", whiteSpace: "nowrap" }}
-                  onClick={() => openOwnerTimeline(o)}
-                >
-                  Xem hành trình →
-                </button>
-              </div>
-            ))}
-          </div>
+      {loggedIn && step === "lookup" && orders.length === 0 && (
+        <section className="tc-sh-empty-card">
+          <Icon name="orders" size={40} />
+          <b>Chưa có đơn hàng nào để theo dõi</b>
+          <span>Hãy đặt sản phẩm đầu tiên để theo dõi hành trình sản xuất và giao vận tại đây.</span>
+          <button
+            type="button"
+            className="add-main"
+            style={{ marginTop: 8 }}
+            onClick={() => setView("products")}
+          >
+            Khám phá sản phẩm
+          </button>
         </section>
       )}
 
-      {step === "lookup" && (
+      {loggedIn && step === "lookup" && orders.length > 0 && (
         <section className="lookup-card">
-          <h2>Tra cứu bằng mã đơn &amp; OTP (Khách vãng lai / Đơn khác)</h2>
+          {lookupError ? (
+            <div className="checkout-error">{lookupError}</div>
+          ) : (
+            <p style={{ margin: 0, color: "var(--color-text-secondary)" }}>
+              Đang tải hành trình đơn hàng gần nhất...
+            </p>
+          )}
+        </section>
+      )}
+
+      {!loggedIn && step === "lookup" && (
+        <section className="lookup-card">
+          <h2>Tra cứu bằng mã đơn &amp; OTP</h2>
           <label>
             Mã đơn hàng
             <Input
@@ -456,7 +453,11 @@ export function Tracking({
       {step === "timeline" && (trackedOrder || liveData) && (
         <section className="tc-sh-tracking-wrap">
           <div className="tc-sh-track-topbar">
-            <button type="button" className="tc-sh-back-link" onClick={() => setStep("lookup")}>
+            <button
+              type="button"
+              className="tc-sh-back-link"
+              onClick={() => (loggedIn ? setView("my-orders") : setStep("lookup"))}
+            >
               ← TRỞ LẠI
             </button>
             <div className="tc-sh-track-meta">
@@ -468,13 +469,60 @@ export function Tracking({
             </div>
           </div>
 
+          {loggedIn && orders.length > 1 && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                flexWrap: "wrap",
+                padding: "10px 14px",
+                marginBottom: 14,
+                background: "#f8fafc",
+                border: "1px solid var(--color-border)",
+                borderRadius: "var(--radius-sm)",
+              }}
+            >
+              <label
+                htmlFor="tracking-order-switcher"
+                style={{ fontWeight: 600, fontSize: 13, margin: 0 }}
+              >
+                Chọn đơn hàng khác:
+              </label>
+              <select
+                id="tracking-order-switcher"
+                value={liveData?.order.orderCode || trackedOrder?.id || orders[0].id}
+                onChange={(e) => {
+                  const picked = orders.find((o) => o.id === e.target.value);
+                  if (picked) void openOwnerTimeline(picked);
+                }}
+                style={{
+                  minWidth: 260,
+                  height: 36,
+                  padding: "0 10px",
+                  borderRadius: 6,
+                  border: "1px solid var(--color-border)",
+                  background: "#fff",
+                }}
+              >
+                {orders.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.id} — {cleanTimelineNote(o.status)} — {formatPrice(o.total)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="tc-sh-stepper">
             {trackingSteps.slice(0, 5).map((st, index) => {
               const isDone = index <= Math.min(mappedIdx, 4);
+              const stepIcon = (["orders", "check", "factory", "bag", "truck"] as const)[index] || "check";
               return (
                 <div key={st[0]} className={`tc-sh-step ${isDone ? "done" : ""}`}>
                   <div className="tc-sh-step-circle">
-                    <Icon name={isDone ? "check" : "truck"} size={22} />
+                    <Icon name={stepIcon} size={22} />
                   </div>
                   <b>{st[0]}</b>
                   <small>{isDone ? displayDate : "Đang chờ"}</small>
@@ -574,18 +622,45 @@ export function Tracking({
           </div>
 
           {liveData
-            ? liveData.order.items.map((item) => (
-                <div className="tracking-product" key={item.order_item_id}>
-                  <span>
-                    <b>{item.title_snapshot}</b>
-                    <small>
-                      {item.color_snapshot} / {item.size_snapshot} - Mã mẫu{" "}
-                      {String(item.sku_snapshot || "").replace(/^TF-/i, "TC-")} - SL {item.quantity}
-                    </small>
-                  </span>
-                  <strong>{formatPrice(Number(item.unit_price) * item.quantity)}</strong>
-                </div>
-              ))
+            ? liveData.order.items.map((item) => {
+                const matchedLine = trackedOrder?.lines.find(
+                  (l) =>
+                    l.name.trim().toLowerCase() === item.title_snapshot.trim().toLowerCase() ||
+                    (l.color === item.color_snapshot && l.size === item.size_snapshot),
+                );
+                const thumbSrc = matchedLine?.image || "";
+                return (
+                  <div className="tracking-product" key={item.order_item_id}>
+                    {thumbSrc ? (
+                      <img src={thumbSrc} alt={item.title_snapshot} />
+                    ) : (
+                      <div
+                        style={{
+                          width: 62,
+                          height: 72,
+                          background: "#f1f5f9",
+                          display: "grid",
+                          placeItems: "center",
+                          color: "#64748b",
+                          borderRadius: 4,
+                        }}
+                      >
+                        <Icon name="bag" size={20} />
+                      </div>
+                    )}
+                    <span style={{ minWidth: 0 }}>
+                      <b>{item.title_snapshot}</b>
+                      <small>
+                        {item.color_snapshot} / {item.size_snapshot} - Mã mẫu{" "}
+                        {String(item.sku_snapshot || "").replace(/^TF-/i, "TC-")} - SL {item.quantity}
+                      </small>
+                    </span>
+                    <strong style={{ whiteSpace: "nowrap" }}>
+                      {formatPrice(Number(item.unit_price) * item.quantity)}
+                    </strong>
+                  </div>
+                );
+              })
             : trackedOrder?.lines.map((line) => (
                 <div
                   className="tracking-product"

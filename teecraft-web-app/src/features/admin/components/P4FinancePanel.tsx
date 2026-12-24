@@ -104,6 +104,39 @@ export function P4FinancePanel({
     .reduce((s, p) => s + p.netAmount, 0);
   const partnerPayableTotal = settlements.reduce((s, x) => s + x.netPayable, 0);
 
+  const sumByTypes = (types: LedgerEntryType[], subtractDebit = false) =>
+    ledgerEntries
+      .filter((e) => types.includes(e.entryType))
+      .reduce(
+        (sum, e) => sum + (subtractDebit && e.direction === "DEBIT" ? -e.amount : e.amount),
+        0,
+      );
+
+  const orderRevenueTotal = Math.max(0, sumByTypes(["ORDER_REVENUE"]));
+  const factoryCostTotal = Math.max(
+    0,
+    sumByTypes(["FACTORY_COST"]) - sumByTypes(["FACTORY_CLAWBACK"]),
+  );
+  const designerRoyaltyTotal = Math.max(
+    0,
+    sumByTypes(["DESIGNER_ROYALTY"]) - sumByTypes(["DESIGNER_CLAWBACK"]),
+  );
+  const carrierAndGatewayTotal = Math.max(0, sumByTypes(["CARRIER_FEE", "GATEWAY_FEE"]));
+  const explicitPlatformMargin = Math.max(0, sumByTypes(["PLATFORM_MARGIN"]));
+  const platformMarginTotal =
+    explicitPlatformMargin > 0
+      ? explicitPlatformMargin
+      : Math.max(
+          0,
+          orderRevenueTotal - factoryCostTotal - designerRoyaltyTotal - carrierAndGatewayTotal,
+        );
+  const splitBase =
+    orderRevenueTotal > 0
+      ? orderRevenueTotal
+      : factoryCostTotal + platformMarginTotal + designerRoyaltyTotal + carrierAndGatewayTotal;
+  const pct = (val: number, fallback: string) =>
+    splitBase > 0 ? `${((val / splitBase) * 100).toFixed(1)}%` : fallback;
+
   const filteredLedger =
     statusFilter === "Tất cả"
       ? ledgerEntries
@@ -176,7 +209,7 @@ export function P4FinancePanel({
       });
       await onRefreshAll?.();
       setJobMessage(
-        `Đã tổng hợp bảng kê đối soát ${partnerType === "FACTORY" ? "Xưởng in CoolXPrint" : "Giao vận 3PL"} kỳ ${month}.`,
+        `Đã tổng hợp bảng kê đối soát ${partnerType === "FACTORY" ? "Xưởng in Sài Gòn Print" : "Giao vận 3PL"} kỳ ${month}.`,
       );
     } catch (err) {
       setJobMessage(err instanceof ApiClientError ? err.message : "Không thể tạo bảng kê đối soát.");
@@ -324,6 +357,162 @@ export function P4FinancePanel({
         </div>
       </section>
 
+      <section
+        className="admin-surface"
+        style={{ marginBottom: 18, padding: "18px 20px" }}
+        aria-label="Cơ cấu phân bổ doanh thu giữa các bên"
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "baseline",
+            gap: 12,
+            flexWrap: "wrap",
+            marginBottom: 12,
+          }}
+        >
+          <div>
+            <h2 style={{ margin: 0, fontSize: 16 }}>
+              Cơ cấu phân bổ doanh thu (Sàn – Xưởng in – Nhà thiết kế – Vận chuyển)
+            </h2>
+            <small style={{ color: "var(--color-text-secondary)" }}>
+              {splitBase > 0
+                ? `Tổng doanh thu đã hạch toán từ đơn giao thành công: ${formatPrice(splitBase)}`
+                : "Chưa có đơn giao thành công nào hạch toán — hiển thị tỷ lệ chuẩn theo cấu hình hệ thống"}
+            </small>
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            height: 10,
+            borderRadius: 999,
+            overflow: "hidden",
+            background: "#eef2f6",
+            marginBottom: 14,
+          }}
+        >
+          <div
+            style={{
+              width: splitBase > 0 ? `${(platformMarginTotal / splitBase) * 100}%` : "33%",
+              background: "#00B9BD",
+            }}
+            title={`Sàn TeeCraft: ${pct(platformMarginTotal, "~33%")}`}
+          />
+          <div
+            style={{
+              width: splitBase > 0 ? `${(factoryCostTotal / splitBase) * 100}%` : "45%",
+              background: "#1E293B",
+            }}
+            title={`Xưởng in: ${pct(factoryCostTotal, "~45%")}`}
+          />
+          <div
+            style={{
+              width: splitBase > 0 ? `${(designerRoyaltyTotal / splitBase) * 100}%` : "15%",
+              background: "#6366F1",
+            }}
+            title={`Nhà thiết kế: ${pct(designerRoyaltyTotal, "15%")}`}
+          />
+          <div
+            style={{
+              width: splitBase > 0 ? `${(carrierAndGatewayTotal / splitBase) * 100}%` : "7%",
+              background: "#F59E0B",
+            }}
+            title={`Vận chuyển & Cổng TT: ${pct(carrierAndGatewayTotal, "~7%")}`}
+          />
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+            gap: 12,
+          }}
+        >
+          <div
+            style={{
+              padding: "12px 14px",
+              borderRadius: 8,
+              border: "1px solid var(--color-border)",
+              background: "#f0fdfa",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
+              <span style={{ fontWeight: 600, color: "#0f766e" }}>● Sàn TeeCraft (Lợi nhuận)</span>
+              <strong>{pct(platformMarginTotal, "~33%")}</strong>
+            </div>
+            <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>
+              {formatPrice(platformMarginTotal)}
+            </div>
+            <small style={{ color: "var(--color-text-secondary)" }}>
+              Biên lợi nhuận ròng sau giá vốn &amp; phí
+            </small>
+          </div>
+
+          <div
+            style={{
+              padding: "12px 14px",
+              borderRadius: 8,
+              border: "1px solid var(--color-border)",
+              background: "#f8fafc",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
+              <span style={{ fontWeight: 600, color: "#1e293b" }}>● Xưởng in đối tác</span>
+              <strong>{pct(factoryCostTotal, "~45%")}</strong>
+            </div>
+            <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>
+              {formatPrice(factoryCostTotal)}
+            </div>
+            <small style={{ color: "var(--color-text-secondary)" }}>
+              Giá vốn phôi áo &amp; gia công in ấn
+            </small>
+          </div>
+
+          <div
+            style={{
+              padding: "12px 14px",
+              borderRadius: 8,
+              border: "1px solid var(--color-border)",
+              background: "#eef2ff",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
+              <span style={{ fontWeight: 600, color: "#4338ca" }}>● Nhà thiết kế</span>
+              <strong>{pct(designerRoyaltyTotal, "15%")}</strong>
+            </div>
+            <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>
+              {formatPrice(designerRoyaltyTotal)}
+            </div>
+            <small style={{ color: "var(--color-text-secondary)" }}>
+              15% giá áo (giữ đối soát T+7)
+            </small>
+          </div>
+
+          <div
+            style={{
+              padding: "12px 14px",
+              borderRadius: 8,
+              border: "1px solid var(--color-border)",
+              background: "#fffbeb",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
+              <span style={{ fontWeight: 600, color: "#b45309" }}>● Vận chuyển &amp; Cổng TT</span>
+              <strong>{pct(carrierAndGatewayTotal, "~7%")}</strong>
+            </div>
+            <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>
+              {formatPrice(carrierAndGatewayTotal)}
+            </div>
+            <small style={{ color: "var(--color-text-secondary)" }}>
+              Phí 3PL &amp; 1,5% cổng thanh toán
+            </small>
+          </div>
+        </div>
+      </section>
+
       <div className="tc-shopee-tabs" style={{ marginBottom: "18px" }}>
         <button
           type="button"
@@ -403,7 +592,7 @@ export function P4FinancePanel({
                 style={{ gridTemplateColumns: "120px 1.2fr 150px 115px 135px 1.4fr" }}
               >
                 <b>{e.orderId}</b>
-                <b>{e.partyLabel}</b>
+                <b>{cleanPartnerName(e.partyLabel)}</b>
                 <span>{ENTRY_TYPE_LABEL[e.entryType]}</span>
                 <b style={{ color: e.direction === "DEBIT" ? "var(--color-danger)" : "var(--color-success)" }}>
                   {e.direction === "DEBIT" ? "−" : "+"}{formatPrice(e.amount)}
@@ -412,9 +601,9 @@ export function P4FinancePanel({
                   {LEDGER_STATUS_LABEL[e.settlementStatus]}
                 </i>
                 <span style={{ fontSize: 12 }}>
-                  {(e.note || "")
-                    .replace(/Hoa hồng Designer giữ Escrow T\+7/gi, "Hoa hồng thiết kế (18%) - Chờ đối soát 7 ngày")
-                    .replace(/Escrow T\+7/gi, "Chờ đối soát 7 ngày")}
+                  {cleanPartnerName(e.note || "")
+                    .replace(/Hoa hồng (?:Designer|thiết kế) giữ Escrow T\+7(?:\s*ngày)?/gi, "Hoa hồng thiết kế (15%) - Chờ đối soát 7 ngày")
+                    .replace(/Escrow T\+7(?:\s*ngày)?/gi, "Chờ đối soát 7 ngày")}
                   {e.holdUntil && (
                     <small style={{ display: "block", color: "var(--color-warning)" }}>
                       Giữ đến: {e.holdUntil}
@@ -560,7 +749,7 @@ export function P4FinancePanel({
               };
               const displayPartner =
                 s.partnerName === "COOLXPRINT"
-                  ? "Xưởng in CoolXPrint"
+                  ? "Xưởng in Sài Gòn Print"
                   : cleanPartnerName(s.partnerName);
               return (
                 <div

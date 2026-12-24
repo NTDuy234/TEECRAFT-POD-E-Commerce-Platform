@@ -1,6 +1,7 @@
 import { COLOR_SWATCHES, formatPrice } from "../../data/products.mock";
 import type { Product } from "../../data/products.mock";
 import { Icon } from "../ui/Icon";
+import { MockupCanvas } from "./MockupCanvas";
 
 export function ProductCard({
   product,
@@ -17,10 +18,24 @@ export function ProductCard({
   liked?: boolean;
   onToggleWishlist?: () => void;
 }) {
+  const isRawDesignerUpload = Boolean(product.image && product.image.includes("/api/media/"));
   return (
     <article className="product-card">
       <div className="product-image" onClick={onSelect}>
-        <img src={product.image} alt={`Áo thun ${product.name}`} />
+        {isRawDesignerUpload ? (
+          <div className="tc-card-mockup-wrap">
+            <MockupCanvas
+              shirtColor={product.swatches?.[0] || COLOR_SWATCHES[0].hex}
+              artworkSrc={product.image}
+              artworkAlt={`Áo thun ${product.name}`}
+              printSide="Mặt trước"
+              garment="crew-tee"
+              showSafeZone={false}
+            />
+          </div>
+        ) : (
+          <img src={product.image} alt={`Áo thun ${product.name}`} />
+        )}
         {product.tag && <span className="product-tag">{product.tag}</span>}
         <button
           type="button"
@@ -83,12 +98,11 @@ export function ProductCard({
           {((product.soldCount ?? product.sold ?? 0) > 0 || (product.reviewCount ?? 0) > 0) && (
             <span>
               ★ {product.rating}
-              {typeof product.reviewCount === "number" && product.reviewCount > 0
-                ? ` (${product.reviewCount})`
-                : ""}
               {(product.soldCount ?? product.sold ?? 0) > 0
-                ? ` - Đã bán ${product.soldCount ?? product.sold}`
-                : ""}
+                ? ` · ${product.soldCount ?? product.sold} đã bán`
+                : typeof product.reviewCount === "number" && product.reviewCount > 0
+                  ? ` (${product.reviewCount})`
+                  : ""}
             </span>
           )}
         </div>

@@ -32,7 +32,14 @@ import type {
   ApiReturnRecord,
   ApiShipmentRow,
 } from "./api.client";
-import { buildCatalogArtworkSvg, hashUuidToNumericId } from "./catalog.adapter";
+import { buildCatalogArtworkSvg, hashUuidToNumericId, resolveApiMediaUrl } from "./catalog.adapter";
+
+function resolveDesignThumb(key?: string | null): string | null {
+  if (!key) return null;
+  if (/^https?:\/\//i.test(key)) return key;
+  if (key.startsWith("public:")) return resolveApiMediaUrl(`/api/media/${key.slice(7)}`);
+  return null;
+}
 
 export function mapDbDesignStatusToUi(status: string): DesignStatus {
   switch (status) {
@@ -73,9 +80,8 @@ export function mapApiDesignToUi(row: ApiDesignerDesign, idx = 0): DesignItem {
       note: v.versionNo === row.version_no ? "Phiên bản hiện tại" : "Phiên bản lưu trữ bất biến",
     })),
     image:
-      row.mockup_image_key && /^https?:\/\//i.test(row.mockup_image_key)
-        ? row.mockup_image_key
-        : buildCatalogArtworkSvg(row.title, row.category_name, row.designer_name, numId + idx),
+      resolveDesignThumb(row.mockup_image_key) ||
+      buildCatalogArtworkSvg(row.title, row.category_name, row.designer_name, numId + idx),
     visible: row.status === "Published",
     sales: Number(row.sold_count || 0),
     reason: row.reason_detail || undefined,
@@ -125,9 +131,8 @@ export function mapApiApprovalToUiDesign(row: ApiApprovalQueueItem, idx = 0): De
     status: mappedStatus,
     versionNo: row.version_no || 1,
     image:
-      row.mockup_image_key && /^https?:\/\//i.test(row.mockup_image_key)
-        ? row.mockup_image_key
-        : buildCatalogArtworkSvg(row.title, "SHTT Review", row.designer_name, numId + idx),
+      resolveDesignThumb(row.mockup_image_key) ||
+      buildCatalogArtworkSvg(row.title, "SHTT Review", row.designer_name, numId + idx),
     visible: mappedStatus === "Đang bán",
     reason: row.reason_detail || undefined,
     reasonCode: (row.reason_code as ApprovalReasonCode) || undefined,

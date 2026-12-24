@@ -763,6 +763,12 @@ export class P2StorefrontService
     garment?: string;
     minPrice?: number;
     maxPrice?: number;
+    minRating?: number;
+    colorTone?: string;
+    placement?: string;
+    fabric?: string;
+    printTech?: string;
+    bestseller?: boolean;
     sort?: string;
     page?: number;
     pageSize?: number;
@@ -791,7 +797,7 @@ export class P2StorefrontService
     if (filters.color && filters.color !== "Tất cả") {
       params.push(filters.color);
       where.push(
-        `EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = p.product_id AND pv.color = $${params.length} AND pv.is_available = TRUE AND pv.stock > 0)`,
+        `EXISTS (SELECT 1 FROM mockups m2 WHERE m2.version_id = p.design_version_id AND m2.color = $${params.length})`,
       );
     }
     if (filters.size && filters.size !== "Tất cả") {
@@ -802,7 +808,9 @@ export class P2StorefrontService
     }
     if (filters.garment && filters.garment !== "Tất cả phôi") {
       params.push(filters.garment);
-      where.push(`(bp.garment_key = $${params.length} OR bp.name = $${params.length})`);
+      where.push(
+        `(bp.garment_key = $${params.length} OR bp.name = $${params.length} OR (bp.garment_key = 'crew-tee' AND $${params.length} IN ('crew-tee', 'oversize-tee', 'long-sleeve', 'heavy-boxy')))`,
+      );
     }
     if (typeof filters.minPrice === "number") {
       params.push(filters.minPrice);
@@ -811,6 +819,55 @@ export class P2StorefrontService
     if (typeof filters.maxPrice === "number") {
       params.push(filters.maxPrice);
       where.push(`p.base_price <= $${params.length}`);
+    }
+    if (typeof filters.minRating === "number" && Number.isFinite(filters.minRating) && filters.minRating > 0) {
+      params.push(filters.minRating);
+      where.push(
+        `COALESCE((SELECT AVG(pr.rating) FROM product_reviews pr WHERE pr.product_id = p.product_id), 4.9) >= $${params.length}`,
+      );
+    }
+    if (filters.colorTone === "dark") {
+      where.push(
+        `(EXISTS (SELECT 1 FROM mockups m2 WHERE m2.version_id = p.design_version_id AND m2.color IN ('Đen Classic', 'Xanh Navy', 'Xanh Rừng', 'Đen', 'Xanh Đen', 'Black', 'Navy')) OR EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = p.product_id AND pv.is_available = TRUE AND pv.stock > 0 AND pv.color IN ('Đen Classic', 'Xanh Navy', 'Xanh Rừng', 'Đen', 'Xanh Đen', 'Black', 'Navy')))`,
+      );
+    } else if (filters.colorTone === "light") {
+      where.push(
+        `(EXISTS (SELECT 1 FROM mockups m2 WHERE m2.version_id = p.design_version_id AND m2.color IN ('Trắng Tinh', 'Xám Heather', 'Kem', 'Be', 'Trắng', 'Xám', 'White', 'Gray')) OR EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = p.product_id AND pv.is_available = TRUE AND pv.stock > 0 AND pv.color IN ('Trắng Tinh', 'Xám Heather', 'Kem', 'Be', 'Trắng', 'Xám', 'White', 'Gray')))`,
+      );
+    } else if (filters.colorTone === "multi") {
+      where.push(
+        `(SELECT COUNT(DISTINCT m2.color) FROM mockups m2 WHERE m2.version_id = p.design_version_id AND m2.image_key LIKE 'https://%') >= 3`,
+      );
+    }
+    if (filters.placement && filters.placement !== "Tất cả") {
+      params.push(filters.placement);
+      where.push(`EXISTS (SELECT 1 FROM mockups m2 WHERE m2.version_id = p.design_version_id AND UPPER(m2.placement) = UPPER($${params.length}))`);
+    }
+    if (filters.fabric && filters.fabric !== "Tất cả") {
+      if (filters.fabric === "heavy-320") {
+        where.push(`(bp.default_fabric = 'heavy-320' OR p.base_price >= 320000)`);
+      } else if (filters.fabric === "basic-180") {
+        where.push(`(bp.default_fabric = 'basic-180' OR p.base_price <= 319000)`);
+      } else {
+        params.push(filters.fabric);
+        where.push(`bp.default_fabric = $${params.length}`);
+      }
+    }
+    if (filters.printTech && filters.printTech !== "Tất cả") {
+      if (filters.printTech.toUpperCase() === "DTG") {
+        where.push(
+          `EXISTS (SELECT 1 FROM mockups m2 WHERE m2.version_id = p.design_version_id AND m2.color IN ('Trắng Tinh', 'Xám Heather'))`,
+        );
+      } else if (filters.printTech.toUpperCase() === "DTF") {
+        where.push(
+          `EXISTS (SELECT 1 FROM mockups m2 WHERE m2.version_id = p.design_version_id AND m2.color IN ('Đen Classic', 'Xanh Navy', 'Xanh Rừng'))`,
+        );
+      }
+    }
+    if (filters.bestseller) {
+      where.push(
+        `COALESCE((SELECT SUM(oi.quantity) FROM order_items oi JOIN product_variants pv ON pv.variant_id = oi.variant_id JOIN orders o ON o.order_id = oi.order_id WHERE pv.product_id = p.product_id AND o.status NOT IN ('Canceled', 'Refunded')), 0) >= 20`,
+      );
     }
 
     const whereSql = where.join(" AND ");
@@ -821,11 +878,13 @@ export class P2StorefrontService
           ? `p.base_price DESC`
           : filters.sort === "new"
             ? `p.published_at DESC`
-            : filters.sort === "az"
-              ? `LOWER(p.title) ASC`
-              : filters.sort === "za"
-                ? `LOWER(p.title) DESC`
-                : `CASE WHEN d.source_type = 'DESIGNER_UPLOAD' THEN 0 WHEN m.image_key LIKE 'public:%' THEN 1 ELSE 2 END ASC, COALESCE(sstat.sold_count, 0) DESC, COALESCE(rstat.rating_avg, 5.0) DESC, p.published_at DESC`;
+            : filters.sort === "rating"
+              ? `COALESCE(rstat.rating_avg, 4.9) DESC, COALESCE(rstat.review_count, 0) DESC, p.published_at DESC`
+              : filters.sort === "az"
+                ? `LOWER(p.title) ASC`
+                : filters.sort === "za"
+                  ? `LOWER(p.title) DESC`
+                  : `CASE WHEN d.source_type = 'DESIGNER_UPLOAD' THEN 0 WHEN m.image_key LIKE 'public:%' THEN 1 ELSE 2 END ASC, COALESCE(sstat.sold_count, 0) DESC, COALESCE(rstat.rating_avg, 5.0) DESC, p.published_at DESC`;
 
     const countRes = await query<{ total: number }>(
       `SELECT COUNT(*)::int AS total
@@ -1316,11 +1375,27 @@ export class P2StorefrontService
       price_delta: string;
       is_available: boolean;
       stock: number;
+      mockup_image_key: string | null;
+      public_image_url: string | null;
     }>(
       `SELECT ci.cart_item_id, ci.product_id, ci.variant_id, ci.design_version_id,
               ci.garment_key, ci.fabric_key, ci.gender_fit, ci.print_side, ci.blank_style,
               ci.quantity, p.title, p.base_price, p.status AS product_status,
-              pv.sku, pv.size, pv.color, pv.price_delta, pv.is_available, pv.stock
+              pv.sku, pv.size, pv.color, pv.price_delta, pv.is_available, pv.stock,
+              (
+                SELECT m.image_key
+                FROM mockups m
+                WHERE m.version_id = p.design_version_id
+                ORDER BY (m.color = pv.color) DESC, m.is_primary DESC, m.created_at ASC
+                LIMIT 1
+              ) AS mockup_image_key,
+              (
+                SELECT CASE WHEN m.image_key LIKE 'public:%' THEN '/api/media/' || SUBSTRING(m.image_key FROM 8) ELSE NULL END
+                FROM mockups m
+                WHERE m.version_id = p.design_version_id
+                ORDER BY (m.color = pv.color) DESC, m.is_primary DESC, m.created_at ASC
+                LIMIT 1
+              ) AS public_image_url
        FROM cart_items ci
        JOIN products p ON p.product_id = ci.product_id
        JOIN product_variants pv ON pv.variant_id = ci.variant_id
@@ -2023,7 +2098,18 @@ export class P2StorefrontService
                   'printSide', oi.print_side,
                   'blankStyle', oi.blank_style_snapshot,
                   'unitPrice', oi.unit_price,
-                  'quantity', oi.quantity
+                  'quantity', oi.quantity,
+                  'imageUrl', (
+                    SELECT CASE
+                      WHEN m.image_key LIKE 'http%' THEN m.image_key
+                      WHEN m.image_key LIKE 'public:%' THEN '/api/media/' || SUBSTRING(m.image_key FROM 8)
+                      ELSE NULL
+                    END
+                    FROM mockups m
+                    WHERE m.version_id = oi.design_version_id
+                    ORDER BY (m.color = oi.color_snapshot) DESC, m.is_primary DESC, m.created_at ASC
+                    LIMIT 1
+                  )
                 ))
                 FROM order_items oi WHERE oi.order_id = o.order_id
               ), '[]'::json) AS items

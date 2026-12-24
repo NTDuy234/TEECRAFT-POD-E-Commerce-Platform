@@ -16,7 +16,7 @@ import { Icon } from "../../../components/ui/Icon";
 export function Checkout({
   items,
   customerSession,
-  catalogProducts = baseProducts,
+  catalogProducts = [],
   designItems = [],
   appliedCoupon = "",
   onApplyCoupon,
@@ -79,10 +79,23 @@ export function Checkout({
         !isProductTakenDownByDesign(entry.productId, designItems),
     )
     .map((entry) => {
-      const product =
-        catalogProducts.find((p) => p.id === entry.productId) ||
-        baseProducts.find((p) => p.id === entry.productId) ||
-        baseProducts[0];
+      const product: Product =
+        (entry.apiProductId
+          ? catalogProducts.find((p) => p.apiProductId === entry.apiProductId)
+          : undefined) ||
+        catalogProducts.find((p) => p.id === entry.productId) || {
+          id: entry.productId,
+          apiProductId: entry.apiProductId,
+          name: entry.productName || entry.blankStyle || `Sản phẩm #${entry.productId}`,
+          category: "Áo thun POD",
+          price: entry.unitPrice ?? 299000,
+          designer: "TeeCraft",
+          image: entry.productImage || "",
+          rating: "4.9",
+          sold: 0,
+          swatches: [entry.colorHex || "#22252A"],
+          tag: "",
+        };
       return {
         productId: product.id,
         name: product.name,

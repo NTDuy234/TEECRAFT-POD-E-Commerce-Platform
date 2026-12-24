@@ -103,6 +103,8 @@ export type ApiCartItem = {
   is_available: boolean;
   stock: number;
   unit_price: string;
+  mockup_image_key?: string | null;
+  public_image_url?: string | null;
 };
 
 export type ApiOrderRecord = {
@@ -136,6 +138,7 @@ export type ApiOrderRecord = {
     blankStyle?: string;
     unitPrice: number;
     quantity: number;
+    imageUrl?: string | null;
   }>;
 };
 
@@ -442,6 +445,12 @@ export async function fetchShopProductsApi(filters: {
   garment?: string;
   minPrice?: number;
   maxPrice?: number;
+  minRating?: number;
+  colorTone?: string;
+  placement?: string;
+  fabric?: string;
+  printTech?: string;
+  bestseller?: boolean;
   sort?: string;
   page?: number;
   pageSize?: number;
@@ -455,6 +464,12 @@ export async function fetchShopProductsApi(filters: {
   if (filters.garment && filters.garment !== "Tất cả phôi") qs.set("garment", filters.garment);
   if (typeof filters.minPrice === "number") qs.set("minPrice", String(filters.minPrice));
   if (typeof filters.maxPrice === "number") qs.set("maxPrice", String(filters.maxPrice));
+  if (typeof filters.minRating === "number" && filters.minRating > 0) qs.set("minRating", String(filters.minRating));
+  if (filters.colorTone && filters.colorTone !== "Tất cả") qs.set("colorTone", filters.colorTone);
+  if (filters.placement && filters.placement !== "Tất cả") qs.set("placement", filters.placement);
+  if (filters.fabric && filters.fabric !== "Tất cả") qs.set("fabric", filters.fabric);
+  if (filters.printTech && filters.printTech !== "Tất cả") qs.set("printTech", filters.printTech);
+  if (filters.bestseller) qs.set("bestseller", "true");
   if (filters.sort) qs.set("sort", filters.sort);
   qs.set("page", String(filters.page || 1));
   qs.set("pageSize", String(filters.pageSize || 12));
@@ -1127,6 +1142,13 @@ export async function submitDesignerDesignApi(
   return requestJson<{ designId: string; status: string; approvalId: string }>(
     `/api/designer/designs/${designId}/submit`,
     { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export async function deleteDesignerDesignApi(designId: string) {
+  return requestJson<{ deleted: boolean; designId: string }>(
+    `/api/designer/designs/${designId}`,
+    { method: "DELETE" },
   );
 }
 

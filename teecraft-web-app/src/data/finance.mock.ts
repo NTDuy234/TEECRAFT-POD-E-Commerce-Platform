@@ -22,7 +22,7 @@ export const initialLedgerEntries: FinancialLedgerEntry[] = [
     id: "LED-2612-02",
     orderId: "#TC-2026-1842",
     partyType: "FACTORY",
-    partyLabel: "Xưởng in CoolXPrint HCM",
+    partyLabel: "Xưởng in Sài Gòn Print",
     entryType: "FACTORY_COST",
     direction: "DEBIT",
     amount: 140000,
@@ -52,7 +52,7 @@ export const initialLedgerEntries: FinancialLedgerEntry[] = [
     amount: 45000,
     holdUntil: "29/11/2026 (Đã đủ T+7 ngày)",
     settlementStatus: "ON_HOLD",
-    note: "Hoa hồng 18% doanh thu áo — Đang giữ Escrow T+7 ngày sau giao",
+    note: "Hoa hồng 15% doanh thu áo — Đang giữ đối soát 7 ngày sau giao",
     createdAt: "06/12/2026 09:18",
   },
   {

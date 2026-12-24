@@ -1,4 +1,3 @@
-<?xml version='1.0' encoding='utf-8'?>
 <mxfile host="Electron" agent="TeeCraft-P4-Builder">
   <diagram id="p4-uc-diagram" name="P4 Use Case Diagram">
     <mxGraphModel dx="1900" dy="1400" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1820" pageHeight="1355" background="#FFFFFF" math="0" shadow="0">
@@ -53,22 +52,22 @@
         <mxCell id="uc_f09" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.4;fontColor=#000000;fontSize=11.5;fontFamily=Arial;fontStyle=1;" value="UC-F09: Sổ cái 4 bên &amp; Đối soát&#10;(/admin/finance: Escrow T+7, Payout &amp; Debit)" vertex="1">
           <mxGeometry x="430" y="1095" width="360" height="82" as="geometry" />
         </mxCell>
-        <mxCell id="uc_otp" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Sinh &amp; Xác thực OTP Email&#10;(Hiệu lực 5p; otp_hash)" vertex="1">
+        <mxCell id="uc_otp" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="UC-A01-01: Sinh &amp; Xác thực OTP Email&#10;(Hiệu lực 5p; otp_hash)" vertex="1">
           <mxGeometry x="930" y="114" width="340" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="uc_lock" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.5;double=1;fontColor=#000000;fontSize=11;fontFamily=Arial;fontStyle=1;" value="[CANH BAO] Khóa tra cứu 15p&#10;(Nhập sai OTP &gt;= 5 lần)" vertex="1">
+        <mxCell id="uc_lock" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.5;double=1;fontColor=#000000;fontSize=11;fontFamily=Arial;fontStyle=1;" value="UC-A01-02: [CANH BAO] Khóa tra cứu 15p&#10;(Nhập sai OTP &gt;= 5 lần)" vertex="1">
           <mxGeometry x="930" y="212" width="340" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="uc_rev" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Gọi API REVOKE_ORDER (P3)&#10;(Chỉ P2 ghi Order.Canceled)" vertex="1">
+        <mxCell id="uc_rev" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="UC-A02-01: Gọi API REVOKE_ORDER (P3)&#10;(Chỉ P2 ghi Order.Canceled)" vertex="1">
           <mxGeometry x="930" y="324" width="340" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="uc_evid" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Đính kèm bằng chứng ảnh/video&#10;(Bắt buộc ReturnEvidence)" vertex="1">
+        <mxCell id="uc_evid" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="UC-A03-01: Đính kèm bằng chứng ảnh/video&#10;(Bắt buộc ReturnEvidence)" vertex="1">
           <mxGeometry x="930" y="514" width="340" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="uc_fail3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.5;double=1;fontColor=#000000;fontSize=11;fontFamily=Arial;fontStyle=1;" value="[CANH BAO] Giao thất bại 3 lần&#10;(G4: Cảnh báo Ops, phân định lỗi)" vertex="1">
+        <mxCell id="uc_fail3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.5;double=1;fontColor=#000000;fontSize=11;fontFamily=Arial;fontStyle=1;" value="UC-A03-02: [CANH BAO] Giao thất bại 3 lần&#10;(G4: Cảnh báo Ops, phân định lỗi)" vertex="1">
           <mxGeometry x="930" y="714" width="340" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="uc_ref" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="Thực thi Hoàn tiền qua P2&#10;(VNPay Refund + Idempotency)" vertex="1">
+        <mxCell id="uc_ref" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Arial;" value="UC-A04-01: Thực thi Hoàn tiền qua P2&#10;(VNPay Refund + Idempotency)" vertex="1">
           <mxGeometry x="930" y="944" width="340" height="74" as="geometry" />
         </mxCell>
         <mxCell id="legend" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;fontColor=#000000;fontSize=11;fontFamily=Arial;align=center;" value="&lt;b&gt;Chú giải (Trắng Đen Chuẩn):&lt;/b&gt;  [Viền đậm] Use Case chính P4  |  [Viền mảnh] Use Case phụ («include»)  |  [Viền đôi đậm] Ngoại lệ / Cảnh báo («extend»)&#10;&lt;b&gt;Tham chiếu thực tế:&lt;/b&gt; Coolmate (/order-tracking OTP &amp; /return) • Printway (Cancel &lt; InProd &amp; Proof) • BurgerPrints (Fault Party &amp; RTS) • Redbubble (Where's my order &amp; 2h/30d)" vertex="1">

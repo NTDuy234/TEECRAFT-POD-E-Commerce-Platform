@@ -99,7 +99,7 @@ export function Sidebar({
   const userName = resolvedName;
   const userDesc =
     role === "designer"
-      ? "Hoa hồng 18% doanh thu áo"
+      ? "Hoa hồng 15% doanh thu áo"
       : role === "factory"
         ? profileLabel
         : "Vận hành & Tài chính";

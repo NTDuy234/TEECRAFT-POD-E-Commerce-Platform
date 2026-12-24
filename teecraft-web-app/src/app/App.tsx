@@ -139,11 +139,15 @@ function AppContent() {
     payload: Parameters<typeof addToCart>[0],
     originEl?: HTMLElement | null,
   ): Promise<{ ok: boolean; error?: string }> => {
-    const matchedProd = catalogProducts.find((p) => p.id === payload.productId);
+    const matchedProd =
+      (payload.apiProductId
+        ? catalogProducts.find((p) => p.apiProductId === payload.apiProductId)
+        : undefined) || catalogProducts.find((p) => p.id === payload.productId);
     const res = await addToCart(payload);
     if (!res || res.ok) {
-      if (matchedProd?.image) {
-        flyToCart(matchedProd.image, originEl);
+      const flyImg = payload.productImage || matchedProd?.image;
+      if (flyImg) {
+        flyToCart(flyImg, originEl);
       }
     }
     return res || { ok: true };
@@ -152,11 +156,14 @@ function AppContent() {
   const quickAdd = (id: number, prodObj?: Product, originEl?: HTMLElement | null) => {
     const targetProd = prodObj || catalogProducts.find((p) => p.id === id);
     if (targetProd && !catalogProducts.some((p) => p.id === targetProd.id)) {
-      openProduct(targetProd.id, targetProd);
+      openProduct(targetProd.apiProductId || targetProd.id, targetProd);
     }
     return handleAddWithEffect(
       {
         productId: id,
+        apiProductId: targetProd?.apiProductId,
+        productName: targetProd?.name,
+        productImage: targetProd?.image,
         color: COLOR_SWATCHES[0].name,
         colorHex: COLOR_SWATCHES[0].hex,
         size: "L",
@@ -367,6 +374,7 @@ function AppContent() {
           returnRequests={returnRequests}
           demoMode={demoMode}
           backendOnline={backendOnline}
+          loggedIn={customerSession.loggedIn}
           prefill={trackingPrefill}
           onConsumePrefill={() => setTrackingPrefill(null)}
         />

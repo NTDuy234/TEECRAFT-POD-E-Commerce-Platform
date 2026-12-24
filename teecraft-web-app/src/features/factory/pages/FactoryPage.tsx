@@ -23,6 +23,7 @@ import {
   mapApiReturnRecordToAdminUi,
 } from "../../../services/staff.adapter";
 import { formatNowTimestamp, mapProductionStatusToStoreStatus } from "../../fulfillment";
+import { cleanPartnerName } from "../../../utils/display";
 
 const FACTORY_STAGE_LABEL: Record<ProductionOrderStatus, string> = {
   Pending: "Chờ xưởng xác nhận",
@@ -93,6 +94,8 @@ export function Factory({
   };
 
   useEffect(() => {
+    setPrintFileBar(null);
+    setNotice("");
     refreshFactoryData();
   }, [backendOnline, active]);
 
@@ -171,7 +174,7 @@ export function Factory({
                   id: `PSH-FAC-${Date.now()}`,
                   fromStatus: item.status,
                   toStatus: nextStatus,
-                  actor: item.partnerName || "Xưởng in",
+                  actor: cleanPartnerName(item.partnerName) || "Xưởng in",
                   source: "Inbound Callback",
                   note:
                     nextStatus === "Acknowledged"
@@ -343,7 +346,7 @@ export function Factory({
                     <b>{po.id}</b>
                     <small style={{ display: "block", color: "var(--color-text-tertiary)" }}>{po.orderId}</small>
                     {po.partnerName && (
-                      <small style={{ display: "block", overflowWrap: "anywhere" }}>{po.partnerName}</small>
+                      <small style={{ display: "block", overflowWrap: "anywhere" }}>{cleanPartnerName(po.partnerName)}</small>
                     )}
                   </div>
                   <div className="p3-po-item-cell">
@@ -461,7 +464,7 @@ export function Factory({
                     <b>{po.id}</b>
                     <small style={{ display: "block", color: "var(--color-text-tertiary)" }}>{po.orderId}</small>
                     {po.partnerName && (
-                      <small style={{ display: "block", overflowWrap: "anywhere" }}>{po.partnerName}</small>
+                      <small style={{ display: "block", overflowWrap: "anywhere" }}>{cleanPartnerName(po.partnerName)}</small>
                     )}
                   </div>
                   <div className="p3-po-item-cell">
@@ -550,7 +553,7 @@ export function Factory({
               {revokeCandidates.length === 0 && !loadError && <p>Không có yêu cầu hủy đang chờ xử lý.</p>}
               {revokeCandidates.slice((currentCancelPage - 1) * 8, currentCancelPage * 8).map((po) => (
                 <div key={po.apiProductionOrderId} className="p3-preflight-card">
-                  <b>{po.id} · {po.partnerName}</b>
+                  <b>{po.id} · {cleanPartnerName(po.partnerName)}</b>
                   <p style={{ overflowWrap: "anywhere" }}>Lý do hủy: {po.revokeReason}</p>
                   <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                     <button className="outline" disabled={!!busyPoId || !backendOnline}

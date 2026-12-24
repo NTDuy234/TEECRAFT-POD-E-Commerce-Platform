@@ -84,7 +84,7 @@ function getGarmentCacheKey(productId: string, g: GarmentSilhouette, gen: FitGen
 
 export function Detail({
   product,
-  catalogProducts = baseProducts,
+  catalogProducts = [],
   backendOnline = false,
   loggedIn = false,
   liked = false,
@@ -106,6 +106,9 @@ export function Detail({
   onRequireLogin?: () => void;
   onAdd: (payload: {
     productId: number;
+    apiProductId?: string;
+    productName?: string;
+    productImage?: string;
     color: string;
     colorHex: string;
     size: string;
@@ -304,8 +307,8 @@ export function Detail({
         setColorMockupMap(map);
         preloadImageUrls(Object.values(map));
         const initialColor =
-          primaryColor ||
           Object.entries(map).find(([, u]) => u === product.image)?.[0] ||
+          primaryColor ||
           Object.keys(map)[0];
         if (initialColor) {
           const sw = COLOR_SWATCHES.find((s) => s.name === initialColor);
@@ -416,12 +419,7 @@ export function Detail({
 
   const gallery = realColorUrls.length > 0
     ? realColorUrls
-    : [
-        activeArtworkUrl,
-        photos[(product.id + 1) % photos.length],
-        photos[(product.id + 2) % photos.length],
-        flatlayUrl,
-      ];
+    : [activeArtworkUrl];
 
   const mainDisplaySrc =
     thumbOverrideSrc ||
@@ -502,7 +500,7 @@ export function Detail({
             </div>
 
             <div ref={mainPhotoRef} className="main-photo tf-main-photo tc-pdp-mockup-stage">
-              {previewMode === "2d" ? (
+              {previewMode === "2d" || (realColorUrls.length === 0 && !thumbOverrideSrc) ? (
                 <div
                   style={{
                     display: "grid",
@@ -510,8 +508,8 @@ export function Detail({
                     width: "100%",
                     height: "100%",
                     minHeight: 360,
-                    background: "#f7f9fa",
-                    padding: 24,
+                    background: "#ffffff",
+                    padding: 16,
                   }}
                 >
                   <MockupCanvas
@@ -531,13 +529,9 @@ export function Detail({
                 <span>
                   {loadingGarmentPhoto
                     ? "Đang tải ảnh phôi áo..."
-                    : previewMode === "2d"
+                    : previewMode === "2d" || (realColorUrls.length === 0 && !thumbOverrideSrc)
                       ? "Mô phỏng phôi 2D"
-                      : realColorUrls.length > 0
-                        ? "Ảnh mẫu"
-                        : activeThumb === gallery.length - 1
-                          ? "Bản vẽ 2D"
-                          : "Ảnh mẫu"}{" "}
+                      : "Ảnh mẫu"}{" "}
                   | {garmentSpec.label} | {color} | {printSide}
                 </span>
               </div>
@@ -732,8 +726,10 @@ export function Detail({
                     if (matchedUrl) {
                       const idx = gallery.indexOf(matchedUrl);
                       if (idx >= 0) setActiveThumb(idx);
+                      setPreviewMode("photo");
+                    } else {
+                      setPreviewMode(realColorUrls.length === 0 ? "2d" : "photo");
                     }
-                    setPreviewMode("photo");
                   }}
                   key={c.name}
                   style={{ background: c.hex }}
@@ -778,6 +774,7 @@ export function Detail({
               <button onClick={() => setQuantity(Math.min(99, quantity + 1))}>+</button>
             </div>
             <button
+              type="button"
               className="add-main"
               onClick={async (e) => {
                 const triggerEl = e.currentTarget;
@@ -785,6 +782,53 @@ export function Detail({
                 const result = await onAdd(
                   {
                     productId: product.id,
+                    apiProductId: product.apiProductId,
+                    productName: product.name,
+                    productImage: mainDisplaySrc || product.image,
+                    color,
+                    colorHex,
+                    size,
+                    printSide,
+                    blankStyle: `${garmentSpec.label} (${gender}) - ${fabricSpec.label}`,
+                    garmentKey: garment,
+                    fabricKey: fabricId,
+                    genderFit: gender,
+                    unitPrice: computedUnitPrice,
+                    quantity,
+                  },
+                  triggerEl,
+                );
+                if (result && !result.ok) {
+                  setAddError(result.error || "Không thể thêm vào giỏ hàng.");
+                  return;
+                }
+                window.location.href = "/checkout";
+              }}
+            >
+              Mua ngay
+            </button>
+            <button
+              type="button"
+              className="outline"
+              style={{
+                height: 48,
+                padding: "0 18px",
+                margin: 0,
+                whiteSpace: "nowrap",
+                fontWeight: 700,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+              onClick={async (e) => {
+                const triggerEl = e.currentTarget;
+                setAddError("");
+                const result = await onAdd(
+                  {
+                    productId: product.id,
+                    apiProductId: product.apiProductId,
+                    productName: product.name,
+                    productImage: mainDisplaySrc || product.image,
                     color,
                     colorHex,
                     size,
@@ -808,7 +852,7 @@ export function Detail({
             >
               {added ? (
                 <>
-                  <Icon name="check" /> Đã thêm vào giỏ hàng
+                  <Icon name="check" /> Đã thêm
                 </>
               ) : (
                 <>

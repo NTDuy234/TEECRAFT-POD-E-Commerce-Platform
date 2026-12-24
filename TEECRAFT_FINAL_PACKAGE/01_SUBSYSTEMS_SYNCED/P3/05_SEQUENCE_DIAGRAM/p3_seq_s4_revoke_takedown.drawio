@@ -1,4 +1,3 @@
-<?xml version='1.0' encoding='utf-8'?>
 <mxfile host="Electron" agent="TeeCraft-P3-Builder">
   <diagram id="seq-di" name="Sequence Diagram">
     <mxGraphModel dx="2146" dy="1304" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1920" pageHeight="1840" background="#FFFFFF" math="0" shadow="0">
@@ -32,10 +31,10 @@
             <mxPoint x="596" y="1772" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="c_18" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;P3 Approval &amp;&#10;ProductionSvc&lt;/b&gt;" vertex="1">
+        <mxCell id="c_18" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;P3 Approval &amp; ProductionSvc&#10;(p3.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry height="54" width="215" x="853" y="72" as="geometry" />
         </mxCell>
-        <mxCell id="c_19" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;P3 Approval &amp;&#10;ProductionSvc&lt;/b&gt;" vertex="1">
+        <mxCell id="c_19" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;P3 Approval &amp; ProductionSvc&#10;(p3.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry height="48" width="215" x="853" y="1772" as="geometry" />
         </mxCell>
         <mxCell id="c_20" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">
@@ -56,10 +55,10 @@
             <mxPoint x="1324" y="1772" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="c_24" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;Print Factory&#10;(Mock Factory)&lt;/b&gt;" vertex="1">
+        <mxCell id="c_24" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;Print Factory&#10;(partner-adapter.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry height="54" width="215" x="1581" y="72" as="geometry" />
         </mxCell>
-        <mxCell id="c_25" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;Print Factory&#10;(Mock Factory)&lt;/b&gt;" vertex="1">
+        <mxCell id="c_25" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Segoe UI;align=center;" value="&lt;b&gt;Print Factory&#10;(partner-adapter.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry height="48" width="215" x="1581" y="1772" as="geometry" />
         </mxCell>
         <mxCell id="c_26" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;" value="">

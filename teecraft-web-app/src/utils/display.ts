@@ -65,8 +65,11 @@ export function cleanTimelineNote(raw?: string | null): string {
   if (!raw) return "";
   return raw
     .replace(/^\[(SHIPMENT|PRODUCTION|SYSTEM|CALLBACK|3PL_WEBHOOK)\]\s*/i, "")
-    .replace(/MOCK_3PL|Mock 3PL|3PL/gi, "đơn vị vận chuyển")
-    .replace(/Mock Factory|CoolXPrint \(Mock Factory\)|COOLXPRINT/gi, "Xưởng in TeeCraft TP.HCM")
+    .replace(/MOCK_3PL|Mock 3PL|\b3PL\b/gi, "đơn vị vận chuyển")
+    .replace(/Mock Factory|CoolXPrint \(Mock Factory\)|COOLXPRINT|Xưởng in TeeCraft TP\.HCM/gi, "Xưởng in Sài Gòn Print")
+    .replace(/\bXưởng\s+(?=Xưởng\b)/gi, "")
+    .replace(/\b(?:tới\s+)?xưởng\s+Xưởng\b/gi, "tới Xưởng")
+    .replace(/Xưởng in Dự phòng InNhanhSG|INNHANHSG/gi, "Xưởng in Thủ Đức")
     .replace(/\(HMAC-SHA256 hợp lệ\)|HMAC-SHA256|HMAC/gi, "đã xác thực")
     .replace(/\bPendingPayment\b/g, "Chờ thanh toán")
     .replace(/\bCreated\b/g, "Đã tạo đơn hàng")
@@ -92,7 +95,8 @@ export function cleanTimelineNote(raw?: string | null): string {
 export function cleanPartnerName(raw?: string | null): string {
   return (raw || "")
     .replace(/\s*\(Mock Factory\)/gi, "")
-    .replace(/Xưởng in\s+(?:COOLXPRINT|CoolXPrint)/gi, "Xưởng in TeeCraft TP.HCM")
-    .replace(/Mock Factory|COOLXPRINT|CoolXPrint/gi, "Xưởng in TeeCraft TP.HCM")
+    .replace(/Xưởng in\s+(?:COOLXPRINT|CoolXPrint|TeeCraft TP\.HCM)/gi, "Xưởng in Sài Gòn Print")
+    .replace(/Mock Factory|COOLXPRINT|CoolXPrint|TeeCraft TP\.HCM/gi, "Xưởng in Sài Gòn Print")
+    .replace(/Xưởng in Dự phòng InNhanhSG|InNhanhSG/gi, "Xưởng in Thủ Đức")
     .trim();
 }

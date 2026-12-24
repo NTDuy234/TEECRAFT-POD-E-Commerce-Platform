@@ -1,4 +1,3 @@
-<?xml version='1.0' encoding='utf-8'?>
 <mxfile host="Electron" agent="TeeCraft-P4-Builder">
   <diagram id="seq-p4_seq_s7_shipment_cancel" name="SEQUENCE S7: SHIPMENT 3PL (GIAO THẤT BẠI 3 LẦN G4) &amp; HỦY ĐƠN GỌI P3 REVOKE_ORDER">
     <mxGraphModel dx="1920" dy="1600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1920" pageHeight="1600" background="#FFFFFF" math="0" shadow="0">
@@ -14,22 +13,22 @@
         <mxCell id="ll_bot_0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;Customer&#10;(/my-orders)&lt;/b&gt;" vertex="1">
           <mxGeometry x="70" y="2089.2" width="220" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="ll_top_1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P3 Fulfillment&#10;(Packed &amp; REVOKE)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_top_1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P3 Fulfillment&#10;(p3.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="350" y="75" width="220" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="ll_bot_1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P3 Fulfillment&#10;(Packed &amp; REVOKE)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_bot_1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P3 Fulfillment&#10;(p3.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="350" y="2089.2" width="220" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="ll_top_2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P4 ShipmentService&#10;(shipments &amp; history)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_top_2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P4 ShipmentService&#10;(p4.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="630" y="75" width="220" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="ll_bot_2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P4 ShipmentService&#10;(shipments &amp; history)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_bot_2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P4 ShipmentService&#10;(p4.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="630" y="2089.2" width="220" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="ll_top_3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;3PL Partner&#10;(Mock 3PL / GHN)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_top_3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;3PL Partner&#10;(threepl-adapter.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="910" y="75" width="220" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="ll_bot_3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;3PL Partner&#10;(Mock 3PL / GHN)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_bot_3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;3PL Partner&#10;(threepl-adapter.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="910" y="2089.2" width="220" height="48" as="geometry" />
         </mxCell>
         <mxCell id="ll_top_4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;Ops&#10;(/admin/shipments)&lt;/b&gt;" vertex="1">
@@ -38,10 +37,10 @@
         <mxCell id="ll_bot_4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;Ops&#10;(/admin/shipments)&lt;/b&gt;" vertex="1">
           <mxGeometry x="1190" y="2089.2" width="220" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="ll_top_5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P2 OrderService&#10;(Order Status)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_top_5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P2 OrderService&#10;(p2.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="1470" y="75" width="220" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="ll_bot_5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P2 OrderService&#10;(Order Status)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_bot_5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P2 OrderService&#10;(p2.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="1470" y="2089.2" width="220" height="48" as="geometry" />
         </mxCell>
         <mxCell id="ev_0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;dashed=1;fontColor=#000000;fontSize=10.5;fontFamily=Arial;align=center;" value="Tham chiếu: GHN/GHTK (tối đa 3 lần giao thất bại, webhook 200 OK) • BurgerPrints (RTS fault_party) • Printway (chặn hủy sau InProduction) • Status Dictionary A3" vertex="1">

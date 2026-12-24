@@ -68,7 +68,11 @@ import {
   updateProfileApi,
   verifyEmailOtpApi,
 } from "../services/api.client";
-import { mapApiProductToUiProduct } from "../services/catalog.adapter";
+import {
+  hashUuidToNumericId,
+  mapApiProductToUiProduct,
+  resolveApiMediaUrl,
+} from "../services/catalog.adapter";
 import { deriveStoreCatalog } from "../services/catalog.service";
 import {
   createProductionOrderFromStoreOrder,
@@ -204,8 +208,8 @@ function findMatchingProduct(title: string, catalog: Product[]): Product | undef
   );
 }
 
-function findMatchingPhoto(title: string, fallbackIdx: number, catalog: Product[]): string {
-  return findMatchingProduct(title, catalog)?.image || photos[fallbackIdx % photos.length];
+function findMatchingPhoto(title: string, _fallbackIdx: number, catalog: Product[]): string {
+  return findMatchingProduct(title, catalog)?.image || "";
 }
 
 function mapDbOrders(
@@ -223,7 +227,9 @@ function mapDbOrders(
       return {
         productId: matched?.id ?? 1 + ((idx + li) % 24),
         name: it.title,
-        image: findMatchingPhoto(it.title, idx + li, catalog),
+        image:
+          (it.imageUrl ? resolveApiMediaUrl(it.imageUrl) : "") ||
+          findMatchingPhoto(it.title, idx + li, catalog),
         color: it.color,
         size: it.size,
         printSide: (it.printSide === "Mặt sau" ? "Mặt sau" : "Mặt trước") as "Mặt trước" | "Mặt sau",
@@ -279,20 +285,28 @@ function mapDbOrders(
 }
 
 function mapDbCartItems(dbItems: ApiCartItem[], catalog: Product[]): CartSelectionItem[] {
-  return dbItems.map((ci, idx) => {
+  return dbItems.map((ci) => {
     const matched =
       catalog.find((p) => p.apiProductId === ci.product_id) ||
-      catalog.find((p) => p.name.toLowerCase() === ci.title.toLowerCase()) ||
-      catalog[idx % catalog.length];
+      catalog.find((p) => p.name.trim().toLowerCase() === ci.title.trim().toLowerCase());
     const swatch = COLOR_SWATCHES.find((c) => c.name === ci.color) || COLOR_SWATCHES[0];
     const printSide: "Mặt trước" | "Mặt sau" = ci.print_side === "Mặt sau" ? "Mặt sau" : "Mặt trước";
     const gKey = (ci.garment_key as GarmentSilhouette) || "crew-tee";
     const fKey = (ci.fabric_key as FabricLineId) || "compact-250";
     const fit = (ci.gender_fit as FitGender) || "Unisex";
+    const resolvedId = matched?.id ?? hashUuidToNumericId(ci.product_id);
+    const hasHttpMockup = Boolean(ci.mockup_image_key && /^https?:\/\//i.test(ci.mockup_image_key));
+    const resolvedImage =
+      matched?.image ||
+      (hasHttpMockup ? ci.mockup_image_key! : resolveApiMediaUrl(ci.public_image_url)) ||
+      "";
     return {
-      key: `${matched?.id || 1}-${gKey}-${fKey}-${fit}-${ci.color}-${ci.size}-${printSide}-${ci.cart_item_id.slice(0, 6)}`,
+      key: `${resolvedId}-${gKey}-${fKey}-${fit}-${ci.color}-${ci.size}-${printSide}-${ci.cart_item_id.slice(0, 6)}`,
       apiCartItemId: ci.cart_item_id,
-      productId: matched?.id || 1,
+      apiProductId: ci.product_id,
+      productId: resolvedId,
+      productName: ci.title,
+      productImage: resolvedImage,
       color: ci.color,
       colorHex: swatch.hex,
       size: ci.size,
@@ -390,6 +404,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     sort?: string;
     search?: string;
     price?: string;
+    minRating?: string;
+    colorTone?: string;
+    bestseller?: boolean;
     focusSearch?: boolean;
   }>({});
   const [trackingPrefill, setTrackingPrefill] = useState<{
@@ -400,18 +417,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [activeInvoiceCode, setActiveInvoiceCode] = useState("");
   const [activePolicySlug, setActivePolicySlug] = useState("privacy");
 
-  const [designItems, setDesignItems] = useState<DesignItem[]>(initialDesignerItems);
+  const [designItems, setDesignItems] = useState<DesignItem[]>([]);
   const [liveFeaturedProducts, setLiveFeaturedProducts] = useState<Product[]>([]);
   const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [extraProducts, setExtraProducts] = useState<Product[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>(() => loadGuestWishlist());
-  const [approvalLogs, setApprovalLogs] = useState<ApprovalLog[]>(initialApprovalLogs);
+  const [approvalLogs, setApprovalLogs] = useState<ApprovalLog[]>([]);
   const [orders, setOrders] = useState<StoreOrder[]>([]);
   const [lastOrder, setLastOrder] = useState<StoreOrder | null>(null);
-  const [partners, setPartners] = useState<PartnerConfig[]>(initialPartners);
-  const [productionOrders, setProductionOrders] = useState<ProductionOrder[]>(initialProductionOrders);
-  const [webhookLogs, setWebhookLogs] = useState<WebhookLog[]>(initialWebhookLogs);
-  const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>(initialReturnRequests);
+  const [partners, setPartners] = useState<PartnerConfig[]>([]);
+  const [productionOrders, setProductionOrders] = useState<ProductionOrder[]>([]);
+  const [webhookLogs, setWebhookLogs] = useState<WebhookLog[]>([]);
+  const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>([]);
   const [customerSession, setCustomerSession] = useState<CustomerSession>(GUEST_SESSION);
   const [cartItems, setCartItems] = useState<CartSelectionItem[]>(() => {
     const cached = loadGuestCart();
@@ -442,9 +459,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const sourceList =
       liveFeaturedProducts.length > 0
         ? [...liveFeaturedProducts, ...extraProducts]
-        : catalogLoaded
-          ? [...deriveStoreCatalog(designItems), ...extraProducts]
-          : extraProducts;
+        : extraProducts;
 
     const merged: Product[] = [];
     const seenKeys = new Set<string>();
@@ -548,7 +563,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const openProductsWithFilter = useCallback(
-    (preset?: { category?: string; sort?: string; search?: string; price?: string; focusSearch?: boolean }) => {
+    (preset?: {
+      category?: string;
+      sort?: string;
+      search?: string;
+      price?: string;
+      minRating?: string;
+      colorTone?: string;
+      bestseller?: boolean;
+      focusSearch?: boolean;
+    }) => {
       setCatalogPreset(preset || {});
       setViewState("products");
       if (location.pathname !== "/products") {
@@ -1207,7 +1231,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: false, message: "Vui lòng kết nối lại và đăng nhập trước khi yêu cầu hủy." };
       }
       try {
-        const result = await revokeOrderViaApi(matchedOrder.apiOrderId, reason, true);
+        const result = await revokeOrderViaApi(matchedOrder.apiOrderId, reason, false);
         const freshOrders = await fetchMyOrdersApi();
         setOrders(mapDbOrders(freshOrders, customerSession.email, catalogProducts));
         return { ok: true, pending: result.pending };
@@ -1252,17 +1276,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const gKey = item.garmentKey || "crew-tee";
     const fKey = item.fabricKey || "compact-250";
     const fit = item.genderFit || "Unisex";
-    const matchedProd = catalogProducts.find((p) => p.id === item.productId);
+    const matchedProd =
+      (item.apiProductId
+        ? catalogProducts.find((p) => p.apiProductId === item.apiProductId)
+        : undefined) || catalogProducts.find((p) => p.id === item.productId);
+    const resolvedName = item.productName || matchedProd?.name || "";
+    const resolvedApiProductId = item.apiProductId || matchedProd?.apiProductId;
+    const resolvedImage = item.productImage || matchedProd?.image || "";
     const resolvedPrice =
       item.unitPrice ?? computeGarmentUnitPrice(matchedProd?.price || 299000, gKey, fKey, item.size);
     const key = `${item.productId}-${gKey}-${fKey}-${fit}-${item.color}-${item.size}-${item.printSide}`;
 
     if (backendOnline && getStoredAuth()) {
       const resolved = await resolveVariantForUiProduct(
-        matchedProd?.name || "",
+        resolvedName,
         item.color,
         item.size,
-        matchedProd?.apiProductId,
+        resolvedApiProductId,
       );
       if (!resolved.ok) {
         return { ok: false, error: resolved.message };
@@ -1298,6 +1328,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
             ...current,
             {
               ...item,
+              apiProductId: resolvedApiProductId,
+              productName: resolvedName || undefined,
+              productImage: resolvedImage || undefined,
               garmentKey: gKey,
               fabricKey: fKey,
               genderFit: fit,

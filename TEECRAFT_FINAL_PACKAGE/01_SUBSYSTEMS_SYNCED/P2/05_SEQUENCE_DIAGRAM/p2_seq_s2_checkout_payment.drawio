@@ -1,4 +1,3 @@
-<?xml version='1.0' encoding='utf-8'?>
 <mxfile host="app.diagrams.net" agent="TeeCraft-Sync" version="24.7.17">
   <diagram id="P2_Seq_S2" name="P2_Seq_S2">
     <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1970" pageHeight="2757" math="0" shadow="0" background="#FFFFFF">
@@ -20,10 +19,10 @@
             <mxPoint x="110" y="2585.3" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="lh_t_1" value="Storefront &amp;amp; OrderSvc (P2 API)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="lh_t_1" value="OrderSvc (p2.routes.ts / p2.service.ts)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="300" y="85" width="210" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="lh_b_1" value="Storefront &amp;amp; OrderSvc (P2 API)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="lh_b_1" value="OrderSvc (p2.routes.ts / p2.service.ts)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="300" y="2585.3" width="210" height="52" as="geometry" />
         </mxCell>
         <mxCell id="ll_1" value="" style="endArrow=none;dashed=1;dashPattern=5 4;html=1;strokeColor=#000000;strokeWidth=1.2;" edge="1" parent="1">
@@ -44,10 +43,10 @@
             <mxPoint x="695" y="2585.3" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="lh_t_3" value="PaymentService (P2 + IPaymentGateway)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="lh_t_3" value="PaymentService (payment-gateways.ts)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="890" y="85" width="210" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="lh_b_3" value="PaymentService (P2 + IPaymentGateway)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="lh_b_3" value="PaymentService (payment-gateways.ts)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="890" y="2585.3" width="210" height="52" as="geometry" />
         </mxCell>
         <mxCell id="ll_3" value="" style="endArrow=none;dashed=1;dashPattern=5 4;html=1;strokeColor=#000000;strokeWidth=1.2;" edge="1" parent="1">
@@ -56,10 +55,10 @@
             <mxPoint x="995" y="2585.3" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="lh_t_4" value="Payment Gateway (VNPay / MoMo Sandbox)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="lh_t_4" value="Payment Gateway (VNPay / VietQR)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="1195" y="85" width="210" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="lh_b_4" value="Payment Gateway (VNPay / MoMo Sandbox)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="lh_b_4" value="Payment Gateway (VNPay / VietQR)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="1195" y="2585.3" width="210" height="52" as="geometry" />
         </mxCell>
         <mxCell id="ll_4" value="" style="endArrow=none;dashed=1;dashPattern=5 4;html=1;strokeColor=#000000;strokeWidth=1.2;" edge="1" parent="1">
@@ -68,10 +67,10 @@
             <mxPoint x="1300" y="2585.3" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="lh_t_5" value="Phân hệ P3 (Fulfillment / Mod)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="lh_t_5" value="Phân hệ P3 (p3.service.ts)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="1500" y="85" width="210" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="lh_b_5" value="Phân hệ P3 (Fulfillment / Mod)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="lh_b_5" value="Phân hệ P3 (p3.service.ts)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;fontSize=11;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="1500" y="2585.3" width="210" height="52" as="geometry" />
         </mxCell>
         <mxCell id="ll_5" value="" style="endArrow=none;dashed=1;dashPattern=5 4;html=1;strokeColor=#000000;strokeWidth=1.2;" edge="1" parent="1">

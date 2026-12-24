@@ -425,7 +425,13 @@ export class P4AfterSalesService {
        FROM order_items oi
        LEFT JOIN product_variants pv ON pv.variant_id = oi.variant_id
        LEFT JOIN blank_products bp ON bp.blank_product_id = pv.blank_product_id
-       LEFT JOIN blank_products bp_g ON bp_g.garment_key = oi.garment_key
+       LEFT JOIN LATERAL (
+         SELECT base_cost
+         FROM blank_products
+         WHERE garment_key = oi.garment_key
+         ORDER BY base_cost DESC
+         LIMIT 1
+       ) bp_g ON TRUE
        LEFT JOIN design_versions dv ON dv.version_id = oi.design_version_id
        LEFT JOIN designs d ON d.design_id = dv.design_id
        WHERE oi.order_id = $1`,

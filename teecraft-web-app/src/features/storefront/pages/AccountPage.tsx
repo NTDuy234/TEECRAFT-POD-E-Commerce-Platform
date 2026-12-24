@@ -423,28 +423,34 @@ export function Account({
   const staffPortal = authUser ? roleToPortal(authUser.role) : "store";
   const isStaff = staffPortal !== "store" && canRoleAccessPortal(staffPortal, authUser?.role);
 
-  return (
-    <ShopeeBuyerShell activeView="account" setView={setView}>
-      <div className="tc-sh-card-intro">
-        <h1>{session.loggedIn ? "Tài khoản & Sổ địa chỉ" : "Đăng nhập / Tạo tài khoản TeeCraft"}</h1>
-        <span>
-          {session.loggedIn
-            ? "Quản lý thông tin tài khoản, bảo mật OTP, đồng thuận NĐ 13/2023 và địa chỉ giao hàng."
-            : "Đăng nhập để mua hàng, lưu giỏ hàng, quản lý đơn mua hoặc mở Studio thiết kế."}
-        </span>
-      </div>
-
-      {authPromptMessage && !session.loggedIn && (
-        <div className="tc-alert-banner info" style={{ marginBottom: 16 }}>
-          <Icon name="lock" size={16} />
-          <span>{authPromptMessage}</span>
+  if (!session.loggedIn) {
+    return (
+      <div style={{ maxWidth: 560, margin: "40px auto 64px", padding: "0 20px" }}>
+        <div className="tc-sh-card-intro" style={{ textAlign: "center", marginBottom: 20 }}>
+          <h1>Đăng nhập / Tạo tài khoản TeeCraft</h1>
+          <span>
+            Đăng nhập để mua hàng, lưu giỏ hàng, quản lý đơn mua hoặc mở Studio thiết kế.
+          </span>
         </div>
-      )}
 
-      {!session.loggedIn ? (
-        <section className="admin-surface tc-account-card" style={{ maxWidth: 540, margin: "0 auto" }}>
+        {authPromptMessage && (
+          <div className="tc-alert-banner info" style={{ marginBottom: 16 }}>
+            <Icon name="lock" size={16} />
+            <span>{authPromptMessage}</span>
+          </div>
+        )}
+
+        <form
+          className="admin-surface tc-account-card"
+          style={{ width: "100%", margin: "0 auto", boxSizing: "border-box" }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleAuthSubmit();
+          }}
+        >
           <div className="tc-auth-tabs">
             <button
+              type="button"
               className={authTab === "login" ? "active" : ""}
               onClick={() => {
                 setAuthTab("login");
@@ -454,6 +460,7 @@ export function Account({
               Đăng nhập
             </button>
             <button
+              type="button"
               className={authTab === "register" ? "active" : ""}
               onClick={() => {
                 setAuthTab("register");
@@ -463,6 +470,7 @@ export function Account({
               Đăng ký thành viên
             </button>
             <button
+              type="button"
               className={authTab === "forgot" ? "active" : ""}
               onClick={() => {
                 setAuthTab("forgot");
@@ -590,9 +598,9 @@ export function Account({
 
           <div className="tc-account-actions" style={{ flexDirection: "column", gap: 8 }}>
             <button
+              type="submit"
               className="add-main"
               disabled={loading || (authTab === "register" && !consentNd13)}
-              onClick={handleAuthSubmit}
               style={{ width: "100%" }}
             >
               {loading
@@ -618,8 +626,20 @@ export function Account({
               </button>
             )}
           </div>
-        </section>
-      ) : (
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <ShopeeBuyerShell activeView="account" setView={setView}>
+      <div className="tc-sh-card-intro">
+        <h1>Tài khoản &amp; Sổ địa chỉ</h1>
+        <span>
+          Quản lý thông tin tài khoản, bảo mật OTP, đồng thuận NĐ 13/2023 và địa chỉ giao hàng.
+        </span>
+      </div>
+
         <div className="tc-account-grid">
           <section className="admin-surface tc-account-card">
             <div className="panel-head" style={{ marginBottom: 14 }}>
@@ -1015,7 +1035,6 @@ export function Account({
             </div>
           </section>
         </div>
-      )}
     </ShopeeBuyerShell>
   );
 }

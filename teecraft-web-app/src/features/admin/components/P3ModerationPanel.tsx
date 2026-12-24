@@ -183,6 +183,13 @@ export function P3ModerationPanel({
           note: "Đạt 5/5 tiêu chí sở hữu trí tuệ & kỹ thuật in.",
         });
         setChecks(MANUAL_IP_CHECKS.map(() => false));
+        setItems((prev) =>
+          prev.map((d) =>
+            d.id === design.id
+              ? { ...d, status: "Đang bán", visible: true, reason: undefined, reasonCode: undefined }
+              : d,
+          ),
+        );
         setActionNotice(`Đã phê duyệt và xuất bản "${design.name}" lên cửa hàng.`);
         await onRefreshReview?.();
       } catch (err) {

@@ -24,7 +24,10 @@ export type StoreOrderLine = {
 export type CartSelectionItem = {
   key: string;
   apiCartItemId?: string;
+  apiProductId?: string;
   productId: number;
+  productName?: string;
+  productImage?: string;
   color: string;
   colorHex: string;
   size: string;

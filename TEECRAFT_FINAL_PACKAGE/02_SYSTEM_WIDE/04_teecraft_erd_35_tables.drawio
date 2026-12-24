@@ -1,11 +1,10 @@
-<?xml version='1.0' encoding='utf-8'?>
 <mxfile host="app.diagrams.net" agent="TeeCraft-SystemWide" version="24.7.17">
   <diagram id="TeeCraft_ERD_32_Tables" name="TeeCraft_ERD_32_Tables">
     <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="3474" pageHeight="2620" math="0" shadow="0" background="#FFFFFF">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" value="ERD HỢP NHẤT TOÀN HỆ THỐNG TEECRAFT — 38 BẢNG (3NF, 100% UUID)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=2;fontSize=15;" vertex="1" parent="1">
+        <mxCell id="title" value="ERD HỢP NHẤT TOÀN HỆ THỐNG TEECRAFT — 39 BẢNG (38 BẢNG CỐT LÕI + factory_revoke_requests)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=2;fontSize=15;" vertex="1" parent="1">
           <mxGeometry x="39.6" y="26.4" width="3194.4" height="48" as="geometry" />
         </mxCell>
         <mxCell id="cl_id" value="Cụm 1: Shared Identity &amp;amp; RBAC (3 bảng — P2 sở hữu)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=12;fontStyle=1;" vertex="1" parent="1">

@@ -1,4 +1,3 @@
-<?xml version='1.0' encoding='utf-8'?>
 <mxfile host="Electron" agent="TeeCraft-P4-Builder">
   <diagram id="seq-p4_seq_s6_return_refund" name="SEQUENCE S6: YÊU CẦU ĐỔI TRẢ (7 NGÀY + BẰNG CHỨNG) &amp; HOÀN TIỀN IDEMPOTENT QUA P2/VNPAY">
     <mxGraphModel dx="1920" dy="1790" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2150" pageHeight="3439" background="#FFFFFF" math="0" shadow="0">
@@ -14,10 +13,10 @@
         <mxCell id="ll_bot_0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;Customer&#10;(/returns)&lt;/b&gt;" vertex="1">
           <mxGeometry x="70" y="3241.7" width="220" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="ll_top_1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;ReturnService&#10;(return_requests)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_top_1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;ReturnService&#10;(p4.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="350" y="75" width="220" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="ll_bot_1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;ReturnService&#10;(return_requests)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_bot_1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;ReturnService&#10;(p4.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="350" y="3241.7" width="220" height="48" as="geometry" />
         </mxCell>
         <mxCell id="ll_top_2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;MinIO Storage&#10;(return_evidences)&lt;/b&gt;" vertex="1">
@@ -32,16 +31,16 @@
         <mxCell id="ll_bot_3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;Ops / Reviewer&#10;(/admin/returns)&lt;/b&gt;" vertex="1">
           <mxGeometry x="910" y="3241.7" width="220" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="ll_top_4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;RefundService&#10;(refunds)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_top_4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;RefundService&#10;(p4.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="1190" y="75" width="220" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="ll_bot_4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;RefundService&#10;(refunds)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_bot_4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;RefundService&#10;(p4.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="1190" y="3241.7" width="220" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="ll_top_5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P2 PaymentPort&#10;(VNPay Refund API)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_top_5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P2 PaymentPort&#10;(p2.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="1470" y="75" width="220" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="ll_bot_5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P2 PaymentPort&#10;(VNPay Refund API)&lt;/b&gt;" vertex="1">
+        <mxCell id="ll_bot_5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11.5;fontFamily=Arial;align=center;" value="&lt;b&gt;P2 PaymentPort&#10;(p2.service.ts)&lt;/b&gt;" vertex="1">
           <mxGeometry x="1470" y="3241.7" width="220" height="48" as="geometry" />
         </mxCell>
         <mxCell id="ev_0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;dashed=1;fontColor=#000000;fontSize=10.5;fontFamily=Arial;align=center;" value="Tham chiếu: CoolXPrint (không đổi ý) • Printway (ảnh bằng chứng) • BurgerPrints (fault_party &amp; Reprint/Refund) • Redbubble (FULL/PARTIAL) • VNPay Refund (vnp_RequestId)" vertex="1">

@@ -110,7 +110,10 @@ export async function validateDesignFile(params: {
     format = "PNG";
     widthPx = meta.widthPx;
     heightPx = meta.heightPx;
-    dpi = meta.dpi ?? declaredDpi ?? 300;
+    dpi =
+      widthPx >= 2400 && heightPx >= 2400
+        ? Math.max(meta.dpi ?? 300, declaredDpi ?? 300, 300)
+        : meta.dpi ?? declaredDpi ?? 300;
     contentType = "image/png";
 
     if (widthPx < 2400 || heightPx < 2400 || dpi < 300) {

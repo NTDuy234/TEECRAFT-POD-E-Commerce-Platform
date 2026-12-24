@@ -23,7 +23,7 @@ const BUYER_TABS: Array<{ label: string; match: (status: string) => boolean }> =
 
 export function MyOrders({
   orders,
-  catalogProducts = baseProducts,
+  catalogProducts = [],
   setOrders,
   setView,
   onCancelOrder,
@@ -73,7 +73,11 @@ export function MyOrders({
 
     const res = await onCancelOrder?.(cancelTarget.id, cancelReason);
     if (res && res.pending) {
-      setCancelFeedback(null);
+      setCancelFeedback({
+        orderId: cancelTarget.id,
+        ok: true,
+        message: "Đã gửi yêu cầu hủy đơn đến xưởng in — chờ xưởng xác nhận thu hồi.",
+      });
       setCancelTarget(null);
       return;
     }
@@ -196,7 +200,6 @@ export function MyOrders({
             const isCanceled = order.status === "Đã hủy" || order.status === "Đã hoàn tiền";
             const canRequestCancel =
               !isCanceled &&
-              order.status !== "Chờ thanh toán" &&
               order.status !== "Đang giao" &&
               order.status !== "Hoàn tất";
 
@@ -311,7 +314,7 @@ export function MyOrders({
                           className="tc-sh-btn-outline"
                           onClick={() => setCancelTarget(order)}
                         >
-                          {order.canRevoke ? "Hủy đơn hàng" : "Thử hủy (Đang in)"}
+                          Hủy đơn hàng
                         </button>
                       )}
                     </div>

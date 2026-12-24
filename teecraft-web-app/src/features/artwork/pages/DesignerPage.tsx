@@ -44,6 +44,7 @@ import {
   fetchDesignerDesignsApi,
   fetchDesignerEarningsApi,
   fetchDesignerMetaApi,
+  deleteDesignerDesignApi,
   fetchDesignerSignedUrlApi,
   saveDesignerMockupApi,
   submitDesignerDesignApi,
@@ -361,6 +362,76 @@ export function Designer({
     }
   };
 
+  const preparePrintReadyArtworkFile = async (
+    file: File,
+  ): Promise<{ file: File; normalized: boolean }> => {
+    const isSvg =
+      file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg");
+    if (isSvg) return { file, normalized: false };
+
+    const imgUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("Không thể đọc dữ liệu hình ảnh."));
+        el.src = imgUrl;
+      });
+      const w = img.naturalWidth || 2400;
+      const h = img.naturalHeight || 2400;
+      const isPng =
+        file.type === "image/png" || file.name.toLowerCase().endsWith(".png");
+
+      if (isPng && w >= 2400 && h >= 2400 && file.size <= 19 * 1024 * 1024) {
+        return { file, normalized: false };
+      }
+
+      const scale = Math.max(2400 / w, 2400 / h, 1);
+      let targetW = Math.max(2400, Math.round(w * scale));
+      let targetH = Math.max(2400, Math.round(h * scale));
+      if (Math.max(targetW, targetH) > 3600) {
+        const down = 3600 / Math.max(targetW, targetH);
+        targetW = Math.max(2400, Math.round(targetW * down));
+        targetH = Math.max(2400, Math.round(targetH * down));
+      }
+
+      const renderBlob = async (cw: number, ch: number, contain = false) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Trình duyệt không hỗ trợ xử lý ảnh Canvas.");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        if (contain) {
+          const fit = Math.min(cw / w, ch / h);
+          const dw = Math.round(w * fit);
+          const dh = Math.round(h * fit);
+          ctx.drawImage(img, Math.round((cw - dw) / 2), Math.round((ch - dh) / 2), dw, dh);
+        } else {
+          ctx.drawImage(img, 0, 0, cw, ch);
+        }
+        return new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob(
+            (b) => (b ? resolve(b) : reject(new Error("Không thể xuất tệp PNG chuẩn in."))),
+            "image/png",
+          );
+        });
+      };
+
+      let blob = await renderBlob(targetW, targetH, false);
+      if (blob.size > 19 * 1024 * 1024) {
+        blob = await renderBlob(2400, 2400, true);
+      }
+
+      const baseName = file.name.replace(/\.[^.]+$/, "") || "artwork";
+      const pngFile = new File([blob], `${baseName}.png`, { type: "image/png" });
+      return { file: pngFile, normalized: true };
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+    }
+  };
+
   const uploadAndValidateStep1 = async () => {
     setUploadApiError("");
     setStepError("");
@@ -382,9 +453,11 @@ export function Designer({
 
     setUploadingFile(true);
     try {
+      const prepared = await preparePrintReadyArtworkFile(selectedRealFile);
       const fd = new FormData();
-      fd.append("file", selectedRealFile);
-      fd.append("title", designName.trim() || selectedRealFile.name.replace(/\.[^.]+$/, ""));
+      fd.append("file", prepared.file);
+      fd.append("declaredDpi", "300");
+      fd.append("title", designName.trim() || prepared.file.name.replace(/\.[^.]+$/, ""));
       fd.append("categoryId", catId);
       fd.append("license", designLicense);
       if (designDescription.trim()) fd.append("description", designDescription.trim());
@@ -395,8 +468,8 @@ export function Designer({
       setUploadedApiDesignId(res.designId);
       setEditingApiDesignId(res.designId);
       setUploadedFileStats({
-        fileName: selectedRealFile.name,
-        sizeMb: (selectedRealFile.size / (1024 * 1024)).toFixed(2),
+        fileName: prepared.file.name,
+        sizeMb: (prepared.file.size / (1024 * 1024)).toFixed(2),
         format: res.format,
         widthPx: res.widthPx,
         heightPx: res.heightPx,
@@ -789,6 +862,30 @@ export function Designer({
                       {item.status === "Từ chối"
                         ? "Chỉnh sửa & Gửi phiên bản mới"
                         : "Tiếp tục hoàn thiện"}
+                    </button>
+                  )}
+                  {item.status === "Bản nháp" && (
+                    <button
+                      type="button"
+                      className="outline"
+                      style={{ color: "#b91c1c", borderColor: "#fca5a5" }}
+                      onClick={async () => {
+                        if (!window.confirm(`Bạn có chắc muốn xóa bản nháp "${item.name}"?`)) return;
+                        if (backendOnline && item.apiDesignId) {
+                          try {
+                            await deleteDesignerDesignApi(item.apiDesignId);
+                            await refreshDesignerData();
+                          } catch (err) {
+                            window.alert(
+                              err instanceof ApiClientError ? err.message : "Không thể xóa bản nháp.",
+                            );
+                          }
+                        } else {
+                          setItems((prev) => prev.filter((x) => x.id !== item.id));
+                        }
+                      }}
+                    >
+                      Xóa bản nháp
                     </button>
                   )}
                 </div>
@@ -1257,6 +1354,10 @@ export function Designer({
                       scale={scale}
                       rotationDeg={rotationDeg}
                       showSafeZone
+                      onOffsetChange={(x, y) => {
+                        setOffsetX(x);
+                        setOffsetY(y);
+                      }}
                     />
                   )}
                 </div>
@@ -1583,12 +1684,12 @@ export function Designer({
                   <b>{formatPrice(basePrice || 0)}</b>
                 </div>
                 <div>
-                  <small style={{ display: "block", color: "#475569" }}>Hoa hồng tác giả (18%)</small>
-                  <b style={{ color: "#007d80" }}>{formatPrice(Math.round((basePrice || 0) * 0.18))} / áo</b>
+                  <small style={{ display: "block", color: "#475569" }}>Hoa hồng tác giả (15%)</small>
+                  <b style={{ color: "#007d80" }}>{formatPrice(Math.round((basePrice || 0) * 0.15))} / áo</b>
                 </div>
                 <div>
                   <small style={{ display: "block", color: "#475569" }}>Ước tính khi bán 10 áo</small>
-                  <b>{formatPrice(Math.round((basePrice || 0) * 0.18) * 10)}</b>
+                  <b>{formatPrice(Math.round((basePrice || 0) * 0.15) * 10)}</b>
                 </div>
               </div>
               <label className="full">
@@ -1778,8 +1879,8 @@ export function Designer({
     const formatLedgerNote = (rawNote?: string | null, entryType?: string) => {
       if (!rawNote) return humanizeStatusOrEnum(entryType);
       return rawNote
-        .replace(/Hoa hồng Designer giữ Escrow T\+7/gi, "Hoa hồng thiết kế (18%) - Chờ hết hạn đổi trả 7 ngày")
-        .replace(/Escrow T\+7/gi, "Chờ đối soát 7 ngày");
+        .replace(/Hoa hồng (?:Designer|thiết kế) giữ Escrow T\+7(?:\s*ngày)?/gi, "Hoa hồng thiết kế (15%) - Chờ hết hạn đổi trả 7 ngày")
+        .replace(/Escrow T\+7(?:\s*ngày)?/gi, "Chờ đối soát 7 ngày");
     };
     return (
       <DashboardShell
@@ -1794,14 +1895,14 @@ export function Designer({
         {pageHead(
           "Thu nhập tác giả (Đối soát sau 7 ngày)",
           "Thu nhập Tác giả & Lịch sử Chi trả",
-          "Hoa hồng 18% mỗi áo bán ra được tạm giữ 7 ngày sau khi giao thành công (tránh hoàn/đổi trả), sau đó mở khóa chi trả vào ngày 15 hàng tháng (tối thiểu 200.000 ₫).",
+          "Hoa hồng 15% mỗi áo bán ra được tạm giữ 7 ngày sau khi giao thành công (tránh hoàn/đổi trả), sau đó mở khóa chi trả vào ngày 15 hàng tháng (tối thiểu 200.000 ₫).",
         )}
 
         <div className="metric-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
           <div>
             <span>Tiền chờ đối soát (7 ngày)</span>
             <b>{formatPrice(sum?.onHoldAmount || 0)}</b>
-            <small>Hoa hồng 18% tạm giữ 7 ngày sau khi giao để đảm bảo không phát sinh đổi/trả.</small>
+            <small>Hoa hồng 15% tạm giữ 7 ngày sau khi giao để đảm bảo không phát sinh đổi/trả.</small>
           </div>
           <div className="accent">
             <span>Số dư có thể rút</span>

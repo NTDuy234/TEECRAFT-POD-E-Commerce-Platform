@@ -764,4 +764,46 @@ export class P1DesignerService {
     }
     return { imported, skipped, imagesPersisted, warnings };
   }
+
+  async deleteDraftDesign(userId: string, role: string, designId: string) {
+    const res = await query<{ design_id: string; status: string; owner_user_id: string }>(
+      `SELECT d.design_id, d.status, dp.user_id AS owner_user_id
+       FROM designs d
+       JOIN designer_profiles dp ON dp.designer_profile_id = d.designer_id
+       WHERE d.design_id = $1`,
+      [designId],
+    );
+    const row = res.rows[0];
+    if (!row) throw new NotFoundError("DESIGN_NOT_FOUND", "Không tìm thấy thiết kế.");
+    if (role !== "ADMIN" && row.owner_user_id !== userId) {
+      throw new ForbiddenError("FORBIDDEN", "Bạn không có quyền xóa thiết kế này.");
+    }
+    if (row.status !== "Draft") {
+      throw new ConflictError("ONLY_DRAFT_DELETABLE", "Chỉ có thể xóa các mẫu đang ở trạng thái Bản nháp.");
+    }
+    const usedRes = await query<{ cnt: number }>(
+      `SELECT COUNT(*)::int AS cnt FROM order_items oi
+       JOIN design_versions dv ON dv.version_id = oi.design_version_id
+       WHERE dv.design_id = $1`,
+      [designId],
+    );
+    if ((usedRes.rows[0]?.cnt || 0) > 0) {
+      throw new ConflictError("DESIGN_HAS_ORDERS", "Không thể xóa thiết kế đã phát sinh đơn hàng.");
+    }
+    return withTransaction(async (client) => {
+      await client.query(`UPDATE designs SET current_version_id = NULL WHERE design_id = $1`, [designId]);
+      await client.query(`DELETE FROM mockups WHERE version_id IN (SELECT version_id FROM design_versions WHERE design_id = $1)`, [designId]);
+      await client.query(`DELETE FROM products WHERE design_id = $1`, [designId]);
+      await client.query(`DELETE FROM approvals WHERE design_version_id IN (SELECT version_id FROM design_versions WHERE design_id = $1)`, [designId]);
+      await client.query(`DELETE FROM design_tags WHERE design_id = $1`, [designId]);
+      await client.query(`ALTER TABLE design_versions DISABLE TRIGGER USER`);
+      try {
+        await client.query(`DELETE FROM design_versions WHERE design_id = $1`, [designId]);
+      } finally {
+        await client.query(`ALTER TABLE design_versions ENABLE TRIGGER USER`);
+      }
+      await client.query(`DELETE FROM designs WHERE design_id = $1`, [designId]);
+      return { deleted: true, designId };
+    });
+  }
 }

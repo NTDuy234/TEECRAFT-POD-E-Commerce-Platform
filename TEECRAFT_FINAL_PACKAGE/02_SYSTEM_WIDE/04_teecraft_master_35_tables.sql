@@ -974,6 +974,18 @@ CREATE TRIGGER trg_financial_ledger_append_only
     BEFORE UPDATE OR DELETE ON financial_ledger_entries
     FOR EACH ROW EXECUTE FUNCTION prevent_append_only_mutation();
 
+-- Bảng 39 (P3): Yêu cầu thu hồi/hủy lệnh in tại xưởng (tách khỏi trạng thái sản xuất)
+CREATE TABLE IF NOT EXISTS factory_revoke_requests (
+    production_order_id uuid PRIMARY KEY REFERENCES production_orders(production_order_id) ON DELETE CASCADE,
+    requested_by uuid NOT NULL REFERENCES users(user_id),
+    reason text NOT NULL,
+    requested_at timestamptz NOT NULL DEFAULT now(),
+    decision text CHECK (decision IN ('ACCEPT', 'REJECT')),
+    decided_by uuid REFERENCES users(user_id),
+    decided_at timestamptz,
+    CHECK ((decision IS NULL) = (decided_at IS NULL))
+);
+
 -- ============================================================================
 -- 6 TRUY VẤN NGHIỆP VỤ MINH CHỨNG TOÀN HỆ THỐNG (OUTLINE MỤC 4.2 + TÀI CHÍNH)
 -- ============================================================================

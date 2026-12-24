@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import type { GarmentSilhouette } from "./shirtTypes";
 
 export function MockupCanvas({
@@ -11,6 +13,7 @@ export function MockupCanvas({
   scale = 100,
   rotationDeg = 0,
   showSafeZone = true,
+  onOffsetChange,
 }: {
   shirtColor: string;
   artworkSrc?: string | null;
@@ -22,7 +25,29 @@ export function MockupCanvas({
   scale?: number;
   rotationDeg?: number;
   showSafeZone?: boolean;
+  onOffsetChange?: (x: number, y: number) => void;
 }) {
+  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLImageElement>) => {
+    if (!onOffsetChange) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { startX: e.clientX, startY: e.clientY, origX: offsetX, origY: offsetY };
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLImageElement>) => {
+    if (!dragRef.current || !onOffsetChange) return;
+    const dx = Math.round(e.clientX - dragRef.current.startX);
+    const dy = Math.round(e.clientY - dragRef.current.startY);
+    const nextX = Math.max(-40, Math.min(40, dragRef.current.origX + dx));
+    const nextY = Math.max(-40, Math.min(40, dragRef.current.origY + dy));
+    onOffsetChange(nextX, nextY);
+  };
+
+  const handlePointerUp = () => {
+    dragRef.current = null;
+  };
   const isLightShirt = shirtColor.toLowerCase() === "#f8fafc" || shirtColor.toLowerCase() === "#ffffff";
   const bodyPath =
     garment === "long-sleeve"
@@ -88,8 +113,17 @@ export function MockupCanvas({
           <img
             src={artworkSrc}
             alt={artworkAlt}
+            draggable={false}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            title={onOffsetChange ? "Kéo thả bằng chuột để chỉnh vị trí hình in" : undefined}
             style={{
               transform: `translate(${offsetX}px, ${offsetY}px) scale(${scale / 100}) rotate(${rotationDeg}deg)`,
+              cursor: onOffsetChange ? "grab" : undefined,
+              touchAction: onOffsetChange ? "none" : undefined,
+              userSelect: "none",
             }}
           />
         ) : (

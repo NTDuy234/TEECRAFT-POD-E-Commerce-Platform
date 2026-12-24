@@ -1600,7 +1600,13 @@ export class P3FulfillmentService
 
     const files = await Promise.all(
       itemsRes.rows.map(async (it) => {
-        const signed = await getSignedPrivateUrl(it.print_file_key, 86400);
+        const isExternal = /^https?:\/\//i.test(it.print_file_key);
+        const signed = isExternal
+          ? {
+              url: it.print_file_key,
+              expiresAt: new Date(Date.now() + 86400 * 1000).toISOString(),
+            }
+          : await getSignedPrivateUrl(it.print_file_key, 86400);
         return {
           productionItemId: it.production_item_id,
           title: it.title_snapshot,

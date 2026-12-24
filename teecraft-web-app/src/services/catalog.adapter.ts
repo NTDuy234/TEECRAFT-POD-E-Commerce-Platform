@@ -89,6 +89,20 @@ export function mapApiProductToUiProduct(api: ApiShopProduct, index = 0): Produc
   const primarySwatchHex =
     COLOR_SWATCHES.find((sw) => sw.name === api.primary_color)?.hex || COLOR_SWATCHES[0].hex;
 
+  const blankColorsRaw = Array.isArray(api.available_colors_json)
+    ? api.available_colors_json
+        .map((c) => (typeof c === "string" ? c : c && typeof c === "object" && "name" in c ? String((c as { name: string }).name) : ""))
+        .filter(Boolean)
+    : [];
+  const blankSwatches =
+    blankColorsRaw.length > 0
+      ? COLOR_SWATCHES.filter(
+          (sw) =>
+            blankColorsRaw.includes(sw.name) ||
+            blankColorsRaw.some((v) => v.toLowerCase() === sw.hex.toLowerCase()),
+        ).map((sw) => sw.hex)
+      : [];
+
   return {
     id: stableId,
     apiProductId: api.product_id,
@@ -106,9 +120,11 @@ export function mapApiProductToUiProduct(api: ApiShopProduct, index = 0): Produc
     description: api.description,
     license: api.license,
     swatches:
-      matchedSwatches.length > 0
-        ? matchedSwatches
-        : localMatch?.swatches || [primarySwatchHex],
+      api.source_type === "DESIGNER_UPLOAD" && blankSwatches.length > matchedSwatches.length
+        ? blankSwatches
+        : matchedSwatches.length > 0
+          ? matchedSwatches
+          : localMatch?.swatches || [primarySwatchHex],
     tag:
       soldCount >= 5
         ? "Bán chạy"

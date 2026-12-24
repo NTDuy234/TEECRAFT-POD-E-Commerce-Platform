@@ -12,7 +12,7 @@ export function Cart({
   items,
   setItems,
   setView,
-  catalogProducts = baseProducts,
+  catalogProducts = [],
   designItems = [],
   demoMode = false,
   onUpdateQty,
@@ -36,10 +36,23 @@ export function Cart({
   const [couponInput, setCouponInput] = useState(appliedCoupon);
   const [couponError, setCouponError] = useState("");
   const enriched = items.map((entry) => {
-    const product =
-      catalogProducts.find((p) => p.id === entry.productId) ||
-      baseProducts.find((p) => p.id === entry.productId) ||
-      baseProducts[0];
+    const product: Product =
+      (entry.apiProductId
+        ? catalogProducts.find((p) => p.apiProductId === entry.apiProductId)
+        : undefined) ||
+      catalogProducts.find((p) => p.id === entry.productId) || {
+        id: entry.productId,
+        apiProductId: entry.apiProductId,
+        name: entry.productName || entry.blankStyle || `Sản phẩm #${entry.productId}`,
+        category: "Áo thun POD",
+        price: entry.unitPrice ?? 299000,
+        designer: "TeeCraft",
+        image: entry.productImage || "",
+        rating: "4.9",
+        sold: 0,
+        swatches: [entry.colorHex || "#22252A"],
+        tag: "",
+      };
     const takenDown = Boolean(
       entry.isTakenDown || isProductTakenDownByDesign(entry.productId, designItems),
     );
