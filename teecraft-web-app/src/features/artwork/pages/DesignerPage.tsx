@@ -176,6 +176,17 @@ export function Designer({
     signedPreviewUrl: string;
   } | null>(null);
   const [uploadApiError, setUploadApiError] = useState("");
+  const [uploadApiErrorCode, setUploadApiErrorCode] = useState("");
+  const lastUploadErrorRef = useRef("");
+  const [localFileMeta, setLocalFileMeta] = useState<{
+    widthPx: number;
+    heightPx: number;
+    ext: string;
+    isSvg: boolean;
+    isPng: boolean;
+    isSupportedImage: boolean;
+    sizeBytes: number;
+  } | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [savingMockup, setSavingMockup] = useState(false);
   const [submittingDesign, setSubmittingDesign] = useState(false);
@@ -290,7 +301,10 @@ export function Designer({
       currentCheck.dupOk;
 
   const canProceedStep2 = Boolean(
-    isFileValid || (selectedRealFile && selectedRealFile.size <= 20 * 1024 * 1024),
+    isFileValid ||
+      (selectedRealFile &&
+        selectedRealFile.size <= 20 * 1024 * 1024 &&
+        (localFileMeta ? localFileMeta.isSupportedImage : true)),
   );
 
   const startNewUpload = (step: 1 | 2 | 3 = 1) => {
@@ -299,8 +313,10 @@ export function Designer({
     setUploadedApiDesignId(null);
     setUploadedFileStats(null);
     setSelectedRealFile(null);
+    setLocalFileMeta(null);
     setRealPreviewSrc(null);
     setUploadApiError("");
+    setUploadApiErrorCode("");
     setStepError("");
     setDesignName("");
     setDesignDescription("");
@@ -322,8 +338,10 @@ export function Designer({
     setUploadedApiDesignId(item.status === "Bản nháp" ? item.apiDesignId || null : null);
     setUploadedFileStats(null);
     setSelectedRealFile(null);
+    setLocalFileMeta(null);
     setRealPreviewSrc(item.image || null);
     setUploadApiError("");
+    setUploadApiErrorCode("");
     setStepError("");
     setDesignName(item.name);
     setDesignCategory(item.category);
@@ -345,20 +363,67 @@ export function Designer({
 
   const handleRealFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    const isSvg = file.type === "image/svg+xml" || ext === "svg";
+    const isPng = file.type === "image/png" || ext === "png";
+    const isSupportedImage =
+      isSvg ||
+      isPng ||
+      file.type.startsWith("image/") ||
+      ["jpg", "jpeg", "webp", "gif", "avif"].includes(ext);
+
     setSelectedRealFile(file);
     setUploadedApiDesignId(null);
     setFileUploaded(true);
     setUploadApiError("");
+    setUploadApiErrorCode("");
+    setStepError("");
     setUploadedFileStats(null);
+    setLocalFileMeta({
+      widthPx: isSvg ? 3000 : 0,
+      heightPx: isSvg ? 3000 : 0,
+      ext: ext ? ext.toUpperCase() : isSvg ? "SVG" : isPng ? "PNG" : "IMG",
+      isSvg,
+      isPng,
+      isSupportedImage,
+      sizeBytes: file.size,
+    });
+
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") setRealPreviewSrc(reader.result);
     };
     reader.readAsDataURL(file);
+
+    if (!isSvg && isSupportedImage) {
+      const probeUrl = URL.createObjectURL(file);
+      const probeImg = new Image();
+      probeImg.onload = () => {
+        setLocalFileMeta((prev) =>
+          prev && prev.sizeBytes === file.size
+            ? {
+                ...prev,
+                widthPx: probeImg.naturalWidth || 0,
+                heightPx: probeImg.naturalHeight || 0,
+              }
+            : prev,
+        );
+        URL.revokeObjectURL(probeUrl);
+      };
+      probeImg.onerror = () => {
+        setLocalFileMeta((prev) =>
+          prev && prev.sizeBytes === file.size ? { ...prev, isSupportedImage: false } : prev,
+        );
+        URL.revokeObjectURL(probeUrl);
+      };
+      probeImg.src = probeUrl;
+    }
+
     if (!designName.trim()) {
-      const cleanTitle = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
-      setDesignName(cleanTitle || "Thiết kế mới");
+      const cleanTitle = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+      setDesignName(cleanTitle.length >= 2 ? cleanTitle : "Thiết kế mới");
     }
   };
 
@@ -374,7 +439,7 @@ export function Designer({
       const img = await new Promise<HTMLImageElement>((resolve, reject) => {
         const el = new Image();
         el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error("Không thể đọc dữ liệu hình ảnh."));
+        el.onerror = () => reject(new Error("Không thể đọc dữ liệu hình ảnh từ tệp đã chọn."));
         el.src = imgUrl;
       });
       const w = img.naturalWidth || 2400;
@@ -382,7 +447,7 @@ export function Designer({
       const isPng =
         file.type === "image/png" || file.name.toLowerCase().endsWith(".png");
 
-      if (isPng && w >= 2400 && h >= 2400 && file.size <= 19 * 1024 * 1024) {
+      if (isPng && w >= 2400 && h >= 2400 && file.size <= 18.5 * 1024 * 1024) {
         return { file, normalized: false };
       }
 
@@ -395,7 +460,7 @@ export function Designer({
         targetH = Math.max(2400, Math.round(targetH * down));
       }
 
-      const renderBlob = async (cw: number, ch: number, contain = false) => {
+      const renderBlob = async (cw: number, ch: number, innerMax?: number) => {
         const canvas = document.createElement("canvas");
         canvas.width = cw;
         canvas.height = ch;
@@ -403,8 +468,8 @@ export function Designer({
         if (!ctx) throw new Error("Trình duyệt không hỗ trợ xử lý ảnh Canvas.");
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
-        if (contain) {
-          const fit = Math.min(cw / w, ch / h);
+        if (innerMax) {
+          const fit = Math.min(innerMax / w, innerMax / h);
           const dw = Math.round(w * fit);
           const dh = Math.round(h * fit);
           ctx.drawImage(img, Math.round((cw - dw) / 2), Math.round((ch - dh) / 2), dw, dh);
@@ -419,9 +484,13 @@ export function Designer({
         });
       };
 
-      let blob = await renderBlob(targetW, targetH, false);
-      if (blob.size > 19 * 1024 * 1024) {
-        blob = await renderBlob(2400, 2400, true);
+      let blob = await renderBlob(targetW, targetH);
+      const maxNormalizedBytes = 18.5 * 1024 * 1024;
+      if (blob.size > maxNormalizedBytes) {
+        for (const innerMax of [2400, 2048, 1720, 1440, 1200, 960]) {
+          blob = await renderBlob(2400, 2400, innerMax);
+          if (blob.size <= maxNormalizedBytes) break;
+        }
       }
 
       const baseName = file.name.replace(/\.[^.]+$/, "") || "artwork";
@@ -432,32 +501,66 @@ export function Designer({
     }
   };
 
-  const uploadAndValidateStep1 = async () => {
+  const ensureDesignerMetaLoaded = async () => {
+    if (meta && meta.categories.length > 0 && meta.blankProducts.length > 0) {
+      return meta;
+    }
+    const fetched = await fetchDesignerMetaApi();
+    setMeta(fetched);
+    if (fetched.categories.length > 0) {
+      setSelectedCategoryId((prev) => prev || fetched.categories[0].category_id);
+      setDesignCategory((prev) => prev || fetched.categories[0].name);
+    }
+    const teeBlanks = fetched.blankProducts.filter((b) => isTShirtBlank(b.name));
+    const usableBlanks = teeBlanks.length > 0 ? teeBlanks : fetched.blankProducts;
+    if (usableBlanks.length > 0) {
+      setSelectedBlankId((prev) =>
+        usableBlanks.some((b) => b.blank_product_id === prev)
+          ? prev
+          : usableBlanks[0].blank_product_id,
+      );
+    }
+    return fetched;
+  };
+
+  const uploadAndValidateStep1 = async (): Promise<string | undefined> => {
     setUploadApiError("");
+    setUploadApiErrorCode("");
+    lastUploadErrorRef.current = "";
     setStepError("");
     if (!backendOnline) {
       setActive("Tải mẫu mới");
       setWizardStep(2);
-      return;
+      return undefined;
     }
 
     if (!selectedRealFile) {
-      setUploadApiError("Vui lòng chọn tệp PNG hoặc SVG từ máy tính trước khi tải lên.");
-      return;
-    }
-    const catId = selectedCategoryId || meta?.categories[0]?.category_id;
-    if (!catId) {
-      setUploadApiError("Không tìm thấy danh mục hệ thống. Vui lòng tải lại trang.");
-      return;
+      const msg = "Vui lòng chọn tệp PNG, JPG, WebP hoặc SVG từ máy tính trước khi tải lên.";
+      lastUploadErrorRef.current = msg;
+      setUploadApiErrorCode("MISSING_FILE");
+      setUploadApiError(msg);
+      return undefined;
     }
 
     setUploadingFile(true);
     try {
+      const liveMeta = await ensureDesignerMetaLoaded();
+      const catId = selectedCategoryId || liveMeta.categories[0]?.category_id;
+      if (!catId) {
+        const msg = "Không tìm thấy danh mục hệ thống. Vui lòng tải lại trang.";
+        lastUploadErrorRef.current = msg;
+        setUploadApiErrorCode("MISSING_CATEGORY");
+        setUploadApiError(msg);
+        return undefined;
+      }
+
       const prepared = await preparePrintReadyArtworkFile(selectedRealFile);
+      const rawTitle = designName.trim() || prepared.file.name.replace(/\.[^.]+$/, "").trim();
+      const safeTitle = rawTitle.length >= 2 ? rawTitle : "Thiết kế mới";
       const fd = new FormData();
       fd.append("file", prepared.file);
       fd.append("declaredDpi", "300");
-      fd.append("title", designName.trim() || prepared.file.name.replace(/\.[^.]+$/, ""));
+      fd.append("title", safeTitle);
       fd.append("categoryId", catId);
       fd.append("license", designLicense);
       if (designDescription.trim()) fd.append("description", designDescription.trim());
@@ -480,14 +583,33 @@ export function Designer({
       return res.designId;
     } catch (err) {
       setUploadedFileStats(null);
-      setUploadApiError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Tệp thiết kế không đạt tiêu chuẩn kiểm tra kỹ thuật.",
-      );
+      if (err instanceof ApiClientError) {
+        lastUploadErrorRef.current = err.message;
+        setUploadApiErrorCode(err.code || "UPLOAD_FAILED");
+        setUploadApiError(err.message);
+      } else {
+        const msg =
+          err instanceof Error && err.message
+            ? `Không thể tải lên tệp: ${err.message}`
+            : "Không thể kết nối máy chủ khi kiểm tra tệp thiết kế. Vui lòng thử lại.";
+        lastUploadErrorRef.current = msg;
+        setUploadApiErrorCode("UPLOAD_FAILED");
+        setUploadApiError(msg);
+      }
+      return undefined;
     } finally {
       setUploadingFile(false);
     }
+  };
+
+  const handleProceedToStep2 = async () => {
+    setStepError("");
+    if (backendOnline && !uploadedApiDesignId) {
+      const designId = await uploadAndValidateStep1();
+      if (!designId) return;
+    }
+    setActive("Tải mẫu mới");
+    setWizardStep(2);
   };
 
   const handleBackFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
@@ -508,18 +630,34 @@ export function Designer({
     if (backendOnline) {
       setSavingMockup(true);
       try {
-        // A local preview can be opened before the artwork is validated.
         const designId = uploadedApiDesignId || (await uploadAndValidateStep1());
         if (!designId) {
-          setActive("Tải mẫu mới");
-          setWizardStep(1);
+          if (!selectedRealFile) {
+            setActive("Tải mẫu mới");
+            setWizardStep(1);
+            setStepError("Vui lòng chọn và tải lên tệp thiết kế ở Bước 1 trước khi lưu Mockup.");
+          } else {
+            // Giữ nguyên Bước 2 để không làm mất cấu hình mockup vừa chỉnh
+            setStepError(
+              lastUploadErrorRef.current
+                ? `Chưa thể lưu tệp thiết kế lên máy chủ (${lastUploadErrorRef.current}). Cấu hình mockup vẫn được giữ nguyên — bạn có thể thử lại hoặc quay lại Bước 1 để đổi tệp.`
+                : "Chưa thể lưu tệp thiết kế lên máy chủ nên chưa qua được Bước 3. Bạn có thể bấm Quay lại Bước 1 để đổi tệp hoặc thử lại.",
+            );
+          }
           return;
         }
+        const liveMeta = await ensureDesignerMetaLoaded();
+        const teeBlanks = liveMeta.blankProducts.filter((b) => isTShirtBlank(b.name));
+        const usableBlanks = teeBlanks.length > 0 ? teeBlanks : liveMeta.blankProducts;
+        const blankProductId = usableBlanks.some((b) => b.blank_product_id === selectedBlankId)
+          ? selectedBlankId
+          : usableBlanks[0]?.blank_product_id || selectedBlankId;
+
         const swatchName =
           COLOR_SWATCHES.find((c) => c.hex === activePreviewColor)?.name || "Đen Classic";
         if (frontEnabled) {
           await saveDesignerMockupApi(designId, {
-            blankProductId: selectedBlankId,
+            blankProductId,
             placement: "FRONT",
             color: swatchName,
             scale: Number((scale / 100).toFixed(2)),
@@ -531,7 +669,7 @@ export function Designer({
         }
         if (backEnabled) {
           await saveDesignerMockupApi(designId, {
-            blankProductId: selectedBlankId,
+            blankProductId,
             placement: "BACK",
             color: swatchName,
             scale: Number((scale / 100).toFixed(2)),
@@ -545,7 +683,6 @@ export function Designer({
         setStepError(
           err instanceof ApiClientError ? err.message : "Không thể lưu cấu hình mockup 2D.",
         );
-        setSavingMockup(false);
         return;
       } finally {
         setSavingMockup(false);
@@ -977,10 +1114,16 @@ export function Designer({
             <button
               key={num}
               className={activeStep === num ? "active" : activeStep > num ? "done" : ""}
-              disabled={uploadingFile || savingMockup || (num === 2 && !canProceedStep2 && !uploadedApiDesignId)
-                || (num === 3 && activeStep !== 2)}
+              disabled={
+                uploadingFile ||
+                savingMockup ||
+                (num === 2 && !canProceedStep2 && !uploadedApiDesignId) ||
+                (num === 3 && activeStep === 1)
+              }
               onClick={() => {
-                if (num === 3) return handleSaveMockupStep2();
+                if (num === 2 && activeStep === 1) return handleProceedToStep2();
+                if (num === 3 && activeStep === 2) return handleSaveMockupStep2();
+                if (num === 3 && activeStep === 3) return;
                 setActive("Tải mẫu mới");
                 setWizardStep(num);
               }}
@@ -1145,46 +1288,12 @@ export function Designer({
               </div>
             )}
 
-            <h3 style={{ marginTop: "20px", marginBottom: "10px", fontSize: "15px", fontWeight: 700 }}>
-              Kết quả kiểm tra kỹ thuật tự động (5 tiêu chí)
-            </h3>
-            <div className="tc-validator-table">
-              {(uploadedFileStats
-                ? [
-                    ["1. Định dạng tệp (PNG nền trong / SVG)", `${uploadedFileStats.format} đạt chuẩn`, true],
-                    ["2. Dung lượng tệp (≤ 20 MB)", `${uploadedFileStats.sizeMb} MB (≤ 20 MB)`, true],
-                    [
-                      "3. Kích thước vùng in (≥ 2400 × 2400 px)",
-                      `${uploadedFileStats.widthPx} × ${uploadedFileStats.heightPx} px`,
-                      true,
-                    ],
-                    ["4. Độ phân giải in ấn (≥ 300 DPI)", `${uploadedFileStats.dpi} DPI`, true],
-                    ["5. Kiểm tra trùng lặp tệp", "Không trùng lặp mẫu đã xuất bản", true],
-                  ]
-                : [
-                    ["1. Định dạng tệp (PNG nền trong / SVG)", backendOnline ? "Chờ kiểm tra máy chủ" : currentCheck.formatLabel, !backendOnline && currentCheck.formatOk],
-                    ["2. Dung lượng tệp (≤ 20 MB)", backendOnline ? "Chờ kiểm tra máy chủ" : currentCheck.sizeLabel, !backendOnline && currentCheck.sizeOk],
-                    ["3. Kích thước vùng in (≥ 2400 × 2400 px)", backendOnline ? "Chờ kiểm tra máy chủ" : currentCheck.dimLabel, !backendOnline && currentCheck.dimOk],
-                    ["4. Độ phân giải in ấn (≥ 300 DPI)", backendOnline ? "Chờ kiểm tra máy chủ" : currentCheck.dpiLabel, !backendOnline && currentCheck.dpiOk],
-                    ["5. Kiểm tra trùng lặp tác phẩm", backendOnline ? "Chờ kiểm tra máy chủ" : currentCheck.dupLabel, !backendOnline && currentCheck.dupOk],
-                  ]
-              ).map(([criterion, detailText, ok]) => (
-                <div className="tc-validator-row" key={criterion as string}>
-                  <b>{criterion}</b>
-                  <span>{detailText}</span>
-                  <i className={`tc-status-badge ${ok ? "status-ok" : uploadApiError ? "status-fail" : "neutral"}`}>
-                    {ok ? "Đạt chuẩn" : uploadApiError ? "Không đạt" : "Chưa kiểm tra"}
-                  </i>
-                </div>
-              ))}
-            </div>
-
             {(uploadApiError || (!backendOnline && currentCheck.summaryError)) && (
               <div
-                className={`tc-alert-banner ${canProceedStep2 ? "warning" : "danger"}`}
+                className={`tc-alert-banner ${uploadApiError ? "danger" : canProceedStep2 ? "warning" : "danger"}`}
                 style={{
                   marginTop: "14px",
-                  ...(canProceedStep2
+                  ...(!uploadApiError && canProceedStep2
                     ? { background: "#fffbeb", borderColor: "#f59e0b", color: "#92400e" }
                     : {}),
                 }}
@@ -1192,14 +1301,171 @@ export function Designer({
                 <Icon name="alert" size={18} />
                 <div>
                   <b>
-                    {canProceedStep2
-                      ? "Cảnh báo độ phân giải thấp (vẫn xem thử 2D & 3D ở Bước 2)"
-                      : "Không thể chuyển sang Bước 2"}
+                    {uploadApiErrorCode === "DUPLICATE_FILE_HASH"
+                      ? "Tệp thiết kế bị trùng lặp trên hệ thống"
+                      : uploadApiError
+                        ? "Không thể hoàn tất tải lên & kiểm tra"
+                        : canProceedStep2
+                          ? "Cảnh báo độ phân giải thấp (vẫn xem thử 2D & 3D ở Bước 2)"
+                          : "Không thể chuyển sang Bước 2"}
                   </b>
                   <p>{uploadApiError || currentCheck.summaryError}</p>
                 </div>
               </div>
             )}
+
+            <h3 style={{ marginTop: "20px", marginBottom: "10px", fontSize: "15px", fontWeight: 700 }}>
+              Kết quả kiểm tra kỹ thuật tự động (5 tiêu chí)
+            </h3>
+            <div className="tc-validator-table">
+              {(uploadedFileStats
+                ? ([
+                    ["1. Định dạng tệp (PNG nền trong / SVG)", `${uploadedFileStats.format} đạt chuẩn`, "ok", "Đạt chuẩn"],
+                    ["2. Dung lượng tệp (≤ 20 MB)", `${uploadedFileStats.sizeMb} MB (≤ 20 MB)`, "ok", "Đạt chuẩn"],
+                    [
+                      "3. Kích thước vùng in (≥ 2400 × 2400 px)",
+                      `${uploadedFileStats.widthPx} × ${uploadedFileStats.heightPx} px`,
+                      "ok",
+                      "Đạt chuẩn",
+                    ],
+                    ["4. Độ phân giải in ấn (≥ 300 DPI)", `${uploadedFileStats.dpi} DPI`, "ok", "Đạt chuẩn"],
+                    ["5. Kiểm tra trùng lặp tệp", "Không trùng lặp mẫu đã xuất bản", "ok", "Đạt chuẩn"],
+                  ] as const)
+                : backendOnline
+                  ? (() => {
+                      const errCode = uploadApiErrorCode;
+                      const sizeMb = selectedRealFile
+                        ? (selectedRealFile.size / (1024 * 1024)).toFixed(2)
+                        : null;
+                      const sizeOk = selectedRealFile ? selectedRealFile.size <= 20 * 1024 * 1024 : null;
+                      const fmtState: "ok" | "fail" | "pending" =
+                        errCode === "INVALID_FILE_FORMAT"
+                          ? "fail"
+                          : !localFileMeta
+                            ? "pending"
+                            : !localFileMeta.isSupportedImage
+                              ? "fail"
+                              : localFileMeta.isPng || localFileMeta.isSvg
+                                ? "ok"
+                                : "pending";
+                      const fmtText =
+                        errCode === "INVALID_FILE_FORMAT"
+                          ? "Định dạng không hợp lệ hoặc tệp ảnh bị hỏng"
+                          : !localFileMeta
+                            ? "Chờ chọn tệp thiết kế"
+                            : !localFileMeta.isSupportedImage
+                              ? `${localFileMeta.ext} (không phải tệp ảnh hợp lệ)`
+                              : localFileMeta.isPng || localFileMeta.isSvg
+                                ? `${localFileMeta.ext} đạt chuẩn`
+                                : `${localFileMeta.ext} (tự động chuyển sang PNG khi tải lên)`;
+                      const sizeState: "ok" | "fail" | "pending" =
+                        errCode === "FILE_TOO_LARGE" || errCode === "LIMIT_FILE_SIZE"
+                          ? "fail"
+                          : sizeOk === null
+                            ? "pending"
+                            : sizeOk
+                              ? "ok"
+                              : "fail";
+                      const sizeText =
+                        sizeMb !== null
+                          ? `${sizeMb} MB (${sizeOk ? "≤ 20 MB" : "> 20 MB"})`
+                          : "Chờ chọn tệp thiết kế";
+                      const dimState: "ok" | "fail" | "pending" =
+                        errCode === "LOW_PRINT_QUALITY"
+                          ? "fail"
+                          : !localFileMeta || (!localFileMeta.isSvg && localFileMeta.widthPx === 0)
+                            ? "pending"
+                            : localFileMeta.isSvg ||
+                                (localFileMeta.widthPx >= 2400 && localFileMeta.heightPx >= 2400)
+                              ? "ok"
+                              : "pending";
+                      const dimText = !localFileMeta
+                        ? "Chờ chọn tệp thiết kế"
+                        : localFileMeta.isSvg
+                          ? "Vector SVG (không giới hạn điểm ảnh)"
+                          : localFileMeta.widthPx > 0
+                            ? localFileMeta.widthPx >= 2400 && localFileMeta.heightPx >= 2400
+                              ? `${localFileMeta.widthPx} × ${localFileMeta.heightPx} px`
+                              : `${localFileMeta.widthPx} × ${localFileMeta.heightPx} px (tự nâng ≥ 2400×2400 px khi tải lên)`
+                            : "Đang đọc kích thước ảnh...";
+                      const dpiState: "ok" | "fail" | "pending" =
+                        errCode === "LOW_PRINT_QUALITY"
+                          ? "fail"
+                          : "pending";
+                      const dpiText =
+                        errCode === "LOW_PRINT_QUALITY"
+                          ? "Độ phân giải dưới chuẩn 300 DPI"
+                          : selectedRealFile
+                            ? "Tự chuẩn hóa 300 DPI khi tải lên"
+                            : "Chờ chọn tệp thiết kế";
+                      const dupState: "ok" | "fail" | "pending" =
+                        errCode === "DUPLICATE_FILE_HASH" ? "fail" : "pending";
+                      const dupText =
+                        errCode === "DUPLICATE_FILE_HASH"
+                          ? "Trùng lặp tệp thiết kế đã tồn tại trên hệ thống"
+                          : selectedRealFile
+                            ? "Kiểm tra trên máy chủ khi tải lên"
+                            : "Chờ chọn tệp thiết kế";
+                      return [
+                        [
+                          "1. Định dạng tệp (PNG nền trong / SVG)",
+                          fmtText,
+                          fmtState,
+                          fmtState === "ok" ? "Đạt chuẩn" : fmtState === "fail" ? "Không đạt" : localFileMeta && localFileMeta.isSupportedImage ? "Tự chuẩn hóa" : "Chưa kiểm tra",
+                        ],
+                        [
+                          "2. Dung lượng tệp (≤ 20 MB)",
+                          sizeText,
+                          sizeState,
+                          sizeState === "ok" ? "Đạt chuẩn" : sizeState === "fail" ? "Không đạt" : "Chưa kiểm tra",
+                        ],
+                        [
+                          "3. Kích thước vùng in (≥ 2400 × 2400 px)",
+                          dimText,
+                          dimState,
+                          dimState === "ok" ? "Đạt chuẩn" : dimState === "fail" ? "Không đạt" : localFileMeta && localFileMeta.widthPx > 0 ? "Tự nâng chuẩn" : "Chưa kiểm tra",
+                        ],
+                        [
+                          "4. Độ phân giải in ấn (≥ 300 DPI)",
+                          dpiText,
+                          dpiState,
+                          dpiState === "fail" ? "Không đạt" : selectedRealFile ? "Chờ tải lên" : "Chưa kiểm tra",
+                        ],
+                        [
+                          "5. Kiểm tra trùng lặp tác phẩm",
+                          dupText,
+                          dupState,
+                          dupState === "fail" ? "Không đạt" : selectedRealFile ? "Chờ tải lên" : "Chưa kiểm tra",
+                        ],
+                      ] as const;
+                    })()
+                  : ([
+                      ["1. Định dạng tệp (PNG nền trong / SVG)", currentCheck.formatLabel, currentCheck.formatOk ? "ok" : "fail", currentCheck.formatOk ? "Đạt chuẩn" : "Không đạt"],
+                      ["2. Dung lượng tệp (≤ 20 MB)", currentCheck.sizeLabel, currentCheck.sizeOk ? "ok" : "fail", currentCheck.sizeOk ? "Đạt chuẩn" : "Không đạt"],
+                      ["3. Kích thước vùng in (≥ 2400 × 2400 px)", currentCheck.dimLabel, currentCheck.dimOk ? "ok" : "fail", currentCheck.dimOk ? "Đạt chuẩn" : "Không đạt"],
+                      ["4. Độ phân giải in ấn (≥ 300 DPI)", currentCheck.dpiLabel, currentCheck.dpiOk ? "ok" : "fail", currentCheck.dpiOk ? "Đạt chuẩn" : "Không đạt"],
+                      ["5. Kiểm tra trùng lặp tác phẩm", currentCheck.dupLabel, currentCheck.dupOk ? "ok" : "fail", currentCheck.dupOk ? "Đạt chuẩn" : "Không đạt"],
+                    ] as const)
+              ).map(([criterion, detailText, state, badgeLabel]) => (
+                <div className="tc-validator-row" key={criterion}>
+                  <b>{criterion}</b>
+                  <span>{detailText}</span>
+                  <i
+                    className={`tc-status-badge ${
+                      state === "ok"
+                        ? "status-ok"
+                        : state === "fail"
+                          ? "status-fail"
+                          : badgeLabel === "Tự chuẩn hóa" || badgeLabel === "Tự nâng chuẩn"
+                            ? "info"
+                            : "neutral"
+                    }`}
+                  >
+                    {badgeLabel}
+                  </i>
+                </div>
+              ))}
+            </div>
 
             <div className="tc-wizard-footer">
               <button className="outline" onClick={() => setActive("Thư viện mẫu")}>
@@ -1208,12 +1474,15 @@ export function Designer({
               <button
                 className="add-main"
                 disabled={uploadingFile || (!canProceedStep2 && !uploadedApiDesignId)}
-                onClick={() => {
-                  setActive("Tải mẫu mới");
-                  setWizardStep(2);
-                }}
+                onClick={handleProceedToStep2}
               >
-                Tiếp tục: Ghép Mockup 2D &amp; 3D <Icon name="arrow" />
+                {uploadingFile ? (
+                  "Đang kiểm tra & tải lên..."
+                ) : (
+                  <>
+                    Tiếp tục: Ghép Mockup 2D &amp; 3D <Icon name="arrow" />
+                  </>
+                )}
               </button>
             </div>
           </section>
@@ -1641,7 +1910,15 @@ export function Designer({
               </label>
               <label>
                 Danh mục *
-                <select value={designCategory} onChange={(e) => setDesignCategory(e.target.value)}>
+                <select
+                  value={designCategory}
+                  onChange={(e) => {
+                    const nextName = e.target.value;
+                    setDesignCategory(nextName);
+                    const matched = meta?.categories.find((c) => c.name === nextName);
+                    if (matched) setSelectedCategoryId(matched.category_id);
+                  }}
+                >
                   {(meta?.categories.map((c) => c.name) || [
                     "Nghệ thuật Việt",
                     "Bộ sưu tập Đô thị",

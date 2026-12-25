@@ -98,10 +98,10 @@ export function P4FinancePanel({
   );
   const onHoldByOrder = new Map<string, { net: number; holdUntil?: string }>();
   for (const e of onHoldEntries) {
-    const prev = onHoldByOrder.get(e.orderCode) || { net: 0, holdUntil: undefined };
+    const prev = onHoldByOrder.get(e.orderId) || { net: 0, holdUntil: undefined };
     prev.net += e.direction === "DEBIT" ? -e.amount : e.amount;
     if (e.holdUntil) prev.holdUntil = e.holdUntil;
-    onHoldByOrder.set(e.orderCode, prev);
+    onHoldByOrder.set(e.orderId, prev);
   }
   const activeOnHoldOrders = Array.from(onHoldByOrder.values()).filter((v) => v.net > 0);
   const nowTs = Date.now();
@@ -142,9 +142,9 @@ export function P4FinancePanel({
   // Aggregate platform margin per order so orders with explicit PLATFORM_MARGIN and legacy orders without it both reconcile to 100%.
   const entriesByOrder = new Map<string, FinancialLedgerEntry[]>();
   for (const e of ledgerEntries) {
-    const arr = entriesByOrder.get(e.orderCode) || [];
+    const arr = entriesByOrder.get(e.orderId) || [];
     arr.push(e);
-    entriesByOrder.set(e.orderCode, arr);
+    entriesByOrder.set(e.orderId, arr);
   }
   const platformMarginTotal = Math.max(
     0,

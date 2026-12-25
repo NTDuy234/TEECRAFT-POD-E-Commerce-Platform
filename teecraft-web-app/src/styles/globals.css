@@ -424,6 +424,7 @@ input[type="checkbox"] {
   color: var(--color-info) !important;
 }
 .status-neutral,
+.tc-status-badge.neutral,
 .tc-status-badge.draft {
   background: var(--color-neutral-bg) !important;
   color: var(--color-neutral) !important;
