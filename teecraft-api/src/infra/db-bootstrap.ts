@@ -114,7 +114,7 @@ export async function ensureDatabaseInitialized(): Promise<{
     if (!rolesTable.rows[0]?.reg) {
       console.log("[DB Bootstrap] Fresh database detected — applying 35-table master schema & seed...");
       const schemaSql = fs.readFileSync(
-        resolveRepoPath("TEECRAFT_FINAL_PACKAGE/02_SYSTEM_WIDE/04_teecraft_master_35_tables.sql"),
+        resolveRepoPath("infra/postgres/init/01_schema.sql"),
         "utf8",
       );
       const seedSql = fs.readFileSync(

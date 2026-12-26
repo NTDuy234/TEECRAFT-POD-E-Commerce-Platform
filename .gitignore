@@ -18,24 +18,10 @@ __pycache__/
 *.m4a
 *.log
 ~$*.docx
+~$*.pptx
 .DS_Store
 Thumbs.db
 
-# Legacy individual drafts & local agent skills
-/P1_DELIVERABLES/
-/P2/
-/P3_DELIVERABLES/
-/P4/
-24520393_*.pdf
-TeeCraft - Nền tảng và Phân công công việc.docx
-TeeCraft_Outline_Bao_Cao_Do_An.docx
-TeeCraft_P3_Bang_FR_NFR.docx
-TEECRAFT_P3_IMPLEMENTATION_BLUEPRINT_v1.1_REVIEWED.docx
-TEECRAFT_P3_REAL_WORLD_BENCHMARK_AND_WORKFLOW_v1.2.docx
+# Local agent skills & IDE
 .agents/
-
-# IDE
 .vscode/
-
-# Course Lab 3 crawler archive & Visual Studio binaries
-Lab 3 - Web Crawler*/
