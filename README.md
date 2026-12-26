@@ -1,4 +1,4 @@
-# TeeCraft — Nền tảng TMĐT Print-on-Demand (EC312 · Nhóm 3 · 9.5/10)
+# TeeCraft — Nền tảng TMĐT Print-on-Demand 
 
 Hệ thống thương mại điện tử **Print-on-Demand (POD)** xây dựng từ đầu theo kiến trúc **Layered Architecture + Modular Monolith**, đồng bộ toàn diện 4 phân hệ **P1 – P2 – P3 – P4** cùng cơ sở dữ liệu PostgreSQL chuẩn hóa 3NF và triển khai thực tế trên Cloud.
 
