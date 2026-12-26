@@ -6,7 +6,7 @@ Hệ thống thương mại điện tử **Print-on-Demand (POD)** xây dựng t
 - **Backend API (Render + Neon PostgreSQL):** https://teecraft-api-kffm.onrender.com
 - **Figma Reference UI:** https://www.figma.com/make/HMFttvu8zX7BF1VB4BUDsY
 - **Báo cáo Final (PDF):** [EC312.R12_Nhom3_TEECRAFT_BaoCaoDoAn.pdf](docs/report/EC312.R12_Nhom3_TEECRAFT_BaoCaoDoAn.pdf)
-- **Slide Bảo vệ (PDF):** [TEECRAFT_BaoVe_DoAn_EC312_Nhom3.pdf](docs/report/TEECRAFT_BaoVe_DoAn_EC312_Nhom3.pdf)
+- **Slide Bảo vệ (PPTX):** [TEECRAFT_BaoVe_DoAn_EC312_Nhom3.pptx](docs/report/TEECRAFT_BaoVe_DoAn_EC312_Nhom3.pptx)
 
 ---
 
