@@ -224,6 +224,7 @@ export class P3FulfillmentService
   }
 
   /** UC-F01: Approve design after validating 5-criteria checklist. */
+  // [Sequence S3 - Bước 2] Dịch vụ P3 xử lý duyệt thiết kế (approveDesign)
   async approveDesign(params: {
     approvalId: string;
     reviewerUserId: string;
@@ -265,6 +266,7 @@ export class P3FulfillmentService
         throw new ConflictError("APPROVAL_ALREADY_PROCESSED", `Hồ sơ duyệt đang ở trạng thái ${row.status}.`);
       }
 
+      // [Sequence S3 - Bước 3 & 4] Lưu kết quả duyệt (approvals) & nhật ký kiểm duyệt (approval_logs) vào PostgreSQL
       await client.query(
         `UPDATE approvals
          SET status = 'Approved', reviewer_id = $2, checklist_json = $3, reviewed_at = NOW()
@@ -587,6 +589,7 @@ export class P3FulfillmentService
   }
 
   /** UC-F02: Create ProductionOrder for an Approved order and push into BullMQ queue. */
+  // [Sequence S3 - Bước 6] Tạo lệnh in trạng thái Pending trong PostgreSQL & đẩy vào hàng đợi gửi xưởng
   async createAndEnqueueProductionOrder(orderId: string) {
     const existing = await query<{ production_order_id: string; status: string }>(
       `SELECT production_order_id, status
@@ -802,6 +805,7 @@ export class P3FulfillmentService
   }
 
   /** Core BullMQ Worker step: dispatch to active partner with 24h Signed URL + idempotency + retry policy. */
+  // [Sequence S3 - Bước 7] Worker điều phối gửi lệnh in sang Cổng xưởng in (processDispatchJob -> adapter.sendOrder)
   async processDispatchJob(productionOrderId: string) {
     const poRes = await query<{
       production_order_id: string;
@@ -956,6 +960,7 @@ export class P3FulfillmentService
       items: itemsWithSignedUrls,
     };
 
+    // [Sequence S3 - Bước 7 -> 10] Gọi partner-adapter.ts -> Partner API gửi đơn kèm idempotencyKey và nhận phản hồi
     const result = await adapter.sendOrder(
       {
         partnerId: po.partner_id,
@@ -992,6 +997,7 @@ export class P3FulfillmentService
         ],
       );
 
+      // [Sequence S3 - Bước 11] Cập nhật trạng thái lệnh in sang Acknowledged & lưu lịch sử vào PostgreSQL
       await query(
         `UPDATE production_orders
          SET status = 'Acknowledged', partner_order_id = $2, last_error = NULL, next_retry_at = NULL, updated_at = NOW()
@@ -1089,6 +1095,7 @@ export class P3FulfillmentService
   }
 
   /** UC-F03: Secure Inbound Partner Callback (Timestamp <=300s, HMAC on rawBody, X-Event-Id Dedup, State Guard). */
+  // [Sequence S3 - Bước 13] Xử lý webhook phản hồi tiến độ in từ Xưởng (handlePartnerCallback)
   async handlePartnerCallback(params: {
     headers: {
       eventId?: string;
@@ -1102,6 +1109,7 @@ export class P3FulfillmentService
     const tsHeader = params.headers.timestamp?.trim();
     const sigHeader = params.headers.signature?.trim();
 
+    // [Sequence S3 - Nhánh alt 14b] Thiếu header / hết hạn ±300s -> từ chối 401
     if (!eventId || !tsHeader || !sigHeader) {
       throw new UnauthorizedError(
         "MISSING_WEBHOOK_HEADERS",
@@ -1152,11 +1160,13 @@ export class P3FulfillmentService
     const expectedSig = hmacSha256Hex(secret, `${tsHeader}.${params.rawBody}`);
     const cleanSig = sigHeader.replace(/^sha256=/i, "").toLowerCase();
 
+    // [Sequence S3 - Nhánh alt 14b] Sai chữ ký HMAC-SHA256 -> từ chối 401
     if (!safeCompareHex(cleanSig, expectedSig.toLowerCase())) {
       throw new UnauthorizedError("INVALID_WEBHOOK_SIGNATURE", "Chữ ký HMAC-SHA256 không hợp lệ.");
     }
 
     // Idempotency Check on X-Event-Id (partial unique index uq_webhook_logs_inbound_event_id)
+    // [Sequence S3 - Nhánh alt 14b] Sự kiện X-Event-Id bị lặp -> bỏ qua, trả 200 (duplicate: true)
     const dupRes = await query<{ webhook_log_id: string }>(
       `SELECT webhook_log_id FROM webhook_logs WHERE direction = 'INBOUND' AND event_id = $1 LIMIT 1`,
       [eventId],
@@ -1195,6 +1205,7 @@ export class P3FulfillmentService
       };
     }
 
+    // [Sequence S3 - Nhánh alt 14b] Trạng thái callback không hợp lệ -> từ chối 400
     if (!["Acknowledged", "InProduction", "Packed"].includes(nextStatus)) {
       throw new BadRequestError("INVALID_CALLBACK_STATUS", `Trạng thái callback ${nextStatus} không hợp lệ.`);
     }
@@ -1231,6 +1242,7 @@ export class P3FulfillmentService
 
     const packedAt = nextStatus === "Packed" ? new Date().toISOString() : null;
 
+    // [Sequence S3 - Nhánh alt 14a & 15a] Chữ ký hợp lệ & sự kiện mới -> ghi webhook_logs & cập nhật tiến độ in vào PostgreSQL
     await withTransaction(async (client) => {
       const current = await client.query(
         "SELECT status FROM production_orders WHERE production_order_id = $1 FOR UPDATE",
@@ -1630,6 +1642,7 @@ export class P3FulfillmentService
     nextStatus: "Acknowledged" | "InProduction" | "Packed",
     note?: string,
   ) {
+    // [Sequence S3 - Nhánh alt 14b] Trạng thái callback không hợp lệ -> từ chối 400
     if (!["Acknowledged", "InProduction", "Packed"].includes(nextStatus)) {
       throw new BadRequestError("INVALID_NEXT_STATUS", "Trạng thái chuyển tiếp không hợp lệ.");
     }

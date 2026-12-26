@@ -268,7 +268,7 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="B_StartTrack_di" bpmnElement="B_StartTrack">
         <dc:Bounds x="1600" y="162" width="36" height="36" />
-        <bpmndi:BPMNLabel><dc:Bounds x="1583" y="204" width="70" height="16" /></bpmndi:BPMNLabel>
+        <bpmndi:BPMNLabel><dc:Bounds x="1566" y="204" width="104" height="16" /></bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="B_InTrack_di" bpmnElement="B_InTrack">
         <dc:Bounds x="1690" y="140" width="150" height="80" />
@@ -631,7 +631,7 @@
       <bpmndi:BPMNEdge id="sf_c14_di" bpmnElement="sf_c14">
         <di:waypoint x="3730" y="485" />
         <di:waypoint x="3730" y="620" />
-        <bpmndi:BPMNLabel><dc:Bounds x="3738" y="545" width="80" height="16" /></bpmndi:BPMNLabel>
+        <bpmndi:BPMNLabel><dc:Bounds x="3738" y="545" width="124" height="16" /></bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="sf_c15_di" bpmnElement="sf_c15">
         <di:waypoint x="3730" y="694" />

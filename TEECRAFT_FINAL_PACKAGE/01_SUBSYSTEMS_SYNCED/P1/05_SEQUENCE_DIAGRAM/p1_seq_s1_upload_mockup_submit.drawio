@@ -149,7 +149,7 @@
         <mxCell id="m_14" value="" style="endArrow=block;endFill=1;endSize=6;html=0;strokeColor=#000000;strokeWidth=0.95;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="600" y="948" as="sourcePoint"/><mxPoint x="1100" y="948" as="targetPoint"/></mxGeometry>
         </mxCell>
-        <mxCell id="ml_14" value="14. Đổi trạng thái Chờ duyệt (PendingReview)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
+        <mxCell id="ml_14" value="14. Đổi trạng thái Chờ duyệt (Submitted)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;fontSize=8.3;fontColor=#000000;align=center;verticalAlign=bottom;spacing=1;" vertex="1" parent="1">
           <mxGeometry x="716" y="927" width="267" height="18" as="geometry"/>
         </mxCell>
         <mxCell id="m_15" value="" style="endArrow=open;endFill=0;endSize=6;dashed=1;dashPattern=4 3;html=0;strokeColor=#222222;strokeWidth=0.85;" edge="1" parent="1">

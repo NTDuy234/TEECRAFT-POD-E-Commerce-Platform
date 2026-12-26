@@ -24,6 +24,7 @@ async function safeParseJson(resp: Response): Promise<unknown> {
 export class TeeCraftCustomAdapter implements IPartnerAdapter {
   readonly code = "TEECRAFT_CUSTOM";
 
+  // [Sequence S3 - Bước 8] Chuyển đơn in sang Xưởng in đối tác (Partner API) kèm header Idempotency-Key chống trùng lặp
   async sendOrder(
     partner: {
       partnerId: string;
@@ -48,6 +49,7 @@ export class TeeCraftCustomAdapter implements IPartnerAdapter {
         signal: AbortSignal.timeout(timeoutMs),
       });
       const raw = (await safeParseJson(resp)) as Record<string, unknown>;
+      // [Sequence S3 - Bước 9 & 10] Nhận mã đơn sản xuất (partner_order_id) từ Xưởng in và trả kết quả tiếp nhận về p3.service.ts
       const partnerOrderId =
         typeof raw?.partner_order_id === "string"
           ? raw.partner_order_id

@@ -1,3 +1,4 @@
+<?xml version='1.0' encoding='utf-8'?>
 <mxfile host="Electron" agent="TeeCraft-SmartGearStyle">
   <diagram id="P3 Detail Use Case" name="P3 Detail Use Case">
     <mxGraphModel dx="1108" dy="673" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="940" pageHeight="680" background="#FFFFFF" math="0" shadow="0">
@@ -43,16 +44,16 @@
         <mxCell id="v_23" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9.3;spacing=4;" value="UC-F03 Tiếp nhận Webhook cập nhật tiến độ" vertex="1">
           <mxGeometry height="50" width="215" x="515" y="378" as="geometry" />
         </mxCell>
-        <mxCell id="v_24" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9.3;spacing=4;" value="UC-F05 Thử lại &amp; chuyển xưởng dự phòng (Failover)" vertex="1">
+        <mxCell id="v_24" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9.3;spacing=4;" value="UC-F08 Thử lại &amp; chuyển xưởng dự phòng (Failover)" vertex="1">
           <mxGeometry height="50" width="215" x="215" y="476" as="geometry" />
         </mxCell>
-        <mxCell id="v_25" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9.3;spacing=4;" value="UC-F08 Thu hồi / in lại lệnh sản xuất" vertex="1">
+        <mxCell id="v_25" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9.3;spacing=4;" value="UC-F05 Thu hồi / in lại lệnh sản xuất" vertex="1">
           <mxGeometry height="48" width="215" x="215" y="558" as="geometry" />
         </mxCell>
-        <mxCell id="v_26" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9.3;spacing=4;" value="UC-F08.1 Yêu cầu / duyệt thu hồi tại xưởng" vertex="1">
+        <mxCell id="v_26" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9.3;spacing=4;" value="UC-F05.1 Yêu cầu / duyệt thu hồi tại xưởng" vertex="1">
           <mxGeometry height="48" width="215" x="515" y="492" as="geometry" />
         </mxCell>
-        <mxCell id="v_27" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9.3;spacing=4;" value="UC-F08.2 Tạo lệnh in lại (Reprint)" vertex="1">
+        <mxCell id="v_27" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=0.95;fontFamily=Helvetica;fontSize=9.3;spacing=4;" value="UC-F05.2 Tạo lệnh in lại (Reprint)" vertex="1">
           <mxGeometry height="48" width="215" x="515" y="560" as="geometry" />
         </mxCell>
         <mxCell id="e_28" edge="1" parent="1" source="v_12" style="endArrow=none;html=1;strokeColor=#222222;strokeWidth=0.9;" target="v_16" value="">
@@ -76,8 +77,8 @@
         <mxCell id="e_34" edge="1" parent="1" source="v_22" style="endArrow=none;html=1;strokeColor=#222222;strokeWidth=0.9;" target="v_15" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="420" y="350" />
-              <mxPoint x="755" y="354" />
+              <mxPoint x="420" y="344" />
+              <mxPoint x="755" y="344" />
             </Array>
           </mxGeometry>
         </mxCell>

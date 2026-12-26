@@ -51,6 +51,7 @@ export function createP3Router(p3Service: P3FulfillmentService) {
     },
   );
 
+  // [Sequence S3 - Bước 1 & 2] Kiểm duyệt / Ops gửi yêu cầu duyệt thiết kế (/approve) -> gọi p3Service.approveDesign()
   router.post(
     "/admin/review/designs/:approvalId/approve",
     authenticate,
@@ -63,6 +64,7 @@ export function createP3Router(p3Service: P3FulfillmentService) {
           checklist: req.body?.checklist || {},
           note: req.body?.note,
         });
+        // [Sequence S3 - Bước 5] Trả kết quả duyệt thành công về Kiểm duyệt / Ops
         res.json(result);
       } catch (err) {
         next(err);
@@ -241,6 +243,7 @@ export function createP3Router(p3Service: P3FulfillmentService) {
   );
 
   // UC-F03: Inbound Print Factory Callback (HMAC + Anti-Replay + Idempotency + State Guard)
+  // [Sequence S3 - Bước 12 & 13] Xưởng in (Partner API) báo tiến độ qua /api/partner/callback -> gọi p3Service.handlePartnerCallback()
   router.post("/partner/callback", async (req: RequestWithRawBody, res, next) => {
     try {
       const rawBody = req.rawBody ?? JSON.stringify(req.body || {});
@@ -253,6 +256,7 @@ export function createP3Router(p3Service: P3FulfillmentService) {
         rawBody,
         payload: (req.body || {}) as Record<string, unknown>,
       });
+      // [Sequence S3 - Bước 15a] Xác nhận đã tiếp nhận callback thành công (HTTP 200)
       res.status(200).json(result);
     } catch (err) {
       next(err);

@@ -8,7 +8,7 @@
     <bpmn:messageFlow id="mf_w8" name="Báo đang in" sourceRef="F_Print" targetRef="W_CatchInProd" />
     <bpmn:messageFlow id="mf_w9" name="Báo đã đóng gói" sourceRef="F_Pack" targetRef="W_CatchPacked" />
     <bpmn:messageFlow id="mf_w10" name="Yêu cầu thu hồi" sourceRef="W_CallRev" targetRef="F_Rev" />
-  </bpmn:collaboration>
+  <bpmn:messageFlow id="mf_w11" name="Phản hồi kết quả hủy" sourceRef="F_Rev" targetRef="W_CallRev" /></bpmn:collaboration>
   <bpmn:process id="Proc_P3_Ful" isExecutable="false">
     <bpmn:laneSet id="Proc_P3_Ful_laneset">
       <bpmn:lane id="Lane_Ops" name="Quản trị vận hành">
@@ -133,7 +133,7 @@
     <bpmn:sequenceFlow id="sf_f1" sourceRef="F_Start" targetRef="F_Ack" />
     <bpmn:sequenceFlow id="sf_f2" sourceRef="F_Ack" targetRef="F_Print" />
     <bpmn:sequenceFlow id="sf_f3" sourceRef="F_Print" targetRef="F_Pack" />
-  </bpmn:process>
+  <bpmn:endEvent id="F_End" name="Hoàn tất đóng gói" /><bpmn:sequenceFlow id="sf_f4" sourceRef="F_Pack" targetRef="F_End" /><bpmn:endEvent id="F_EndRev" name="Đã phản hồi hủy" /><bpmn:sequenceFlow id="sf_f5" sourceRef="F_Rev" targetRef="F_EndRev" /></bpmn:process>
   <bpmndi:BPMNDiagram id="Def_P3_Webhook_di">
     <bpmndi:BPMNPlane id="Collab_P3_Webhook_plane" bpmnElement="Collab_P3_Webhook">
       <bpmndi:BPMNShape id="Pool_P3_Ful_di" bpmnElement="Pool_P3_Ful" isHorizontal="true">
@@ -160,7 +160,7 @@
       <bpmndi:BPMNShape id="W_GwRet_di" bpmnElement="W_GwRet" isMarkerVisible="true">
         <dc:Bounds x="1260" y="155" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1325" y="118" width="48" height="14" />
+          <dc:Bounds x="1325" y="118" width="88" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="W_FailedFinal_di" bpmnElement="W_FailedFinal">
@@ -217,7 +217,7 @@
       <bpmndi:BPMNShape id="W_EndOk_di" bpmnElement="W_EndOk">
         <dc:Bounds x="2720" y="382" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2693" y="433" width="89" height="14" />
+          <dc:Bounds x="2693" y="433" width="140" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="W_CatchCancel_di" bpmnElement="W_CatchCancel">
@@ -274,7 +274,7 @@
       <bpmndi:BPMNShape id="W_Timeout15_di" bpmnElement="W_Timeout15">
         <dc:Bounds x="1092" y="342" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1136.0" y="320.0" width="68.0" height="14.0" />
+          <dc:Bounds x="1136.0" y="320.0" width="92" height="14.0" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="sf_w1_di" bpmnElement="sf_w1">
@@ -297,7 +297,7 @@
         <di:waypoint x="1310" y="400" />
         <di:waypoint x="1420" y="400" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1306" y="350" width="41" height="14" />
+          <dc:Bounds x="1325" y="378" width="65" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="sf_w6_di" bpmnElement="sf_w6">
@@ -350,7 +350,7 @@
         <di:waypoint x="1515" y="275" />
         <di:waypoint x="1515" y="218" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1386" y="370" width="19" height="14" />
+          <dc:Bounds x="1375" y="253" width="70" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="sf_w22_di" bpmnElement="sf_w22">
@@ -398,7 +398,7 @@
         <di:waypoint x="2375" y="605" />
         <di:waypoint x="2450" y="605" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2403" y="579" width="19" height="14" />
+          <dc:Bounds x="2370" y="579" width="88" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="sf_w16_di" bpmnElement="sf_w16">
@@ -406,7 +406,7 @@
         <di:waypoint x="2350" y="721" />
         <di:waypoint x="2450" y="721" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2391" y="695" width="19" height="14" />
+          <dc:Bounds x="2356" y="695" width="96" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="sf_w17_di" bpmnElement="sf_w17">
@@ -437,7 +437,7 @@
         <di:waypoint x="940" y="885" />
         <di:waypoint x="790" y="885" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="830" y="859" width="70" height="14" />
+          <dc:Bounds x="830" y="859" width="100" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="sf_o5_di" bpmnElement="sf_o5">
@@ -492,14 +492,14 @@
         <di:waypoint x="2183" y="1360" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="mf_w6_di" bpmnElement="mf_w6">
-        <di:waypoint x="1077" y="440"/>
-        <di:waypoint x="1077" y="940"/>
-        <di:waypoint x="1215" y="940"/>
-        <di:waypoint x="1215" y="1300"/>
-        <di:waypoint x="1077" y="1300"/>
-        <di:waypoint x="1077" y="1342"/>
+        <di:waypoint x="1077" y="440" />
+        <di:waypoint x="1077" y="940" />
+        <di:waypoint x="1215" y="940" />
+        <di:waypoint x="1215" y="1300" />
+        <di:waypoint x="1077" y="1300" />
+        <di:waypoint x="1077" y="1342" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1124" y="746" width="89" height="40"/>
+          <dc:Bounds x="1095" y="1245" width="72" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="mf_w7_di" bpmnElement="mf_w7">
@@ -532,6 +532,6 @@
           <dc:Bounds x="2052" y="915" width="69" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-    </bpmndi:BPMNPlane>
+    <bpmndi:BPMNEdge id="mf_w11_di" bpmnElement="mf_w11"><di:waypoint x="2630" y="1320" /><di:waypoint x="2630" y="1185" /><di:waypoint x="2215" y="1185" /><di:waypoint x="2215" y="645" /><bpmndi:BPMNLabel><dc:Bounds x="2380" y="1164" width="120" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge><bpmndi:BPMNShape id="F_End_di" bpmnElement="F_End"><dc:Bounds x="2430" y="1342" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="2404" y="1382" width="90" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape><bpmndi:BPMNEdge id="sf_f4_di" bpmnElement="sf_f4"><di:waypoint x="2383" y="1360" /><di:waypoint x="2430" y="1360" /></bpmndi:BPMNEdge><bpmndi:BPMNShape id="F_EndRev_di" bpmnElement="F_EndRev"><dc:Bounds x="2760" y="1342" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="2736" y="1382" width="86" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape><bpmndi:BPMNEdge id="sf_f5_di" bpmnElement="sf_f5"><di:waypoint x="2700" y="1360" /><di:waypoint x="2760" y="1360" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>

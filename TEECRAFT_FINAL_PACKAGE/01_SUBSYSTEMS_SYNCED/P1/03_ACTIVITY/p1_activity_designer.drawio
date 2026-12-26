@@ -50,7 +50,7 @@
         <mxCell id="n_savem" value="Lưu mockup &amp; cấu hình giá bán&#10;(saveMockup)" style="rounded=1;arcSize=18;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.95;fontFamily=Helvetica;fontSize=8.8;fontColor=#000000;spacing=4;" vertex="1" parent="1">
           <mxGeometry x="292" y="412" width="260" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="n_sub" value="Gửi duyệt SHTT (PendingReview)&#10;(submitForApproval)" style="rounded=1;arcSize=18;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.95;fontFamily=Helvetica;fontSize=8.8;fontColor=#000000;spacing=4;" vertex="1" parent="1">
+        <mxCell id="n_sub" value="Gửi duyệt SHTT (Submitted)&#10;(submitForApproval)" style="rounded=1;arcSize=18;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.95;fontFamily=Helvetica;fontSize=8.8;fontColor=#000000;spacing=4;" vertex="1" parent="1">
           <mxGeometry x="292" y="492" width="260" height="48" as="geometry"/>
         </mxCell>
         <mxCell id="n_rev" value="Tiếp nhận &amp; kiểm duyệt&#10;5 tiêu chí SHTT" style="rounded=1;arcSize=18;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.95;fontFamily=Helvetica;fontSize=8.8;fontColor=#000000;spacing=4;" vertex="1" parent="1">
